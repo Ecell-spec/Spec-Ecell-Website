@@ -4,12 +4,27 @@ import { motion } from "framer-motion";
 import { ArrowUpRight, Target, Compass, Zap } from "lucide-react";
 import Link from "next/link";
 
+import { useState, useEffect } from "react";
+
 export default function AboutPage() {
-  const pillars = [
+  const [aboutData, setAboutData] = useState<any>(null);
+
+  useEffect(() => {
+    fetch('/api/about')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data) {
+          setAboutData(json.data);
+        }
+      })
+      .catch((err) => console.error('Failed to fetch About page API', err));
+  }, []);
+
+  const defaultPillars = [
     {
       icon: <Target className="w-6 h-6 text-white" />,
       title: "Vision & Mission",
-      desc: "To establish a self-sustaining ecosystem that transforms students into job creators, fostering leadership and commercializing ideas.",
+      desc: aboutData?.vision || "To establish a self-sustaining ecosystem that transforms students into job creators, fostering leadership and commercializing ideas.",
     },
     {
       icon: <Compass className="w-6 h-6 text-white" />,
@@ -23,35 +38,48 @@ export default function AboutPage() {
     },
   ];
 
-  const stats = [
-    { value: "15+", label: "Incubated Startups" },
-    { value: "50+", label: "Investors & Mentors" },
-    { value: "₹50L+", label: "Funding Disbursed" },
-    { value: "5,000+", label: "Students Reached" },
-  ];
+  const pillars = aboutData?.corePillars
+    ? aboutData.corePillars.map((p: any, idx: number) => ({
+        icon: idx % 3 === 0 ? <Target className="w-6 h-6 text-white" /> : idx % 3 === 1 ? <Compass className="w-6 h-6 text-white" /> : <Zap className="w-6 h-6 text-white" />,
+        title: p.title,
+        desc: p.description,
+      }))
+    : defaultPillars;
 
-  const milestones = [
-    {
-      year: "2022",
-      title: "The Genesis",
-      desc: "SPEC E-Cell was established with the goal of nurturing raw business concepts and fostering entrepreneurship on campus.",
-    },
-    {
-      year: "2023",
-      title: "Cohort 1.0 & Seed Fund",
-      desc: "Launched our first startup cohort and distributed initial prototype grants. Two student ventures achieved commercial sales.",
-    },
-    {
-      year: "2024",
-      title: "National Recognition",
-      desc: "Recognized as one of the fastest-growing college entrepreneurship cells, partnering with top angel network syndicates.",
-    },
-    {
-      year: "2025",
-      title: "Accelerator Partnerships",
-      desc: "Created partnerships with global incubators and expanded physical co-working hubs for student teams.",
-    },
-  ];
+  const stats = aboutData?.statistics
+    ? aboutData.statistics.map((s: any) => ({ value: s.value, label: s.label }))
+    : [
+        { value: "15+", label: "Incubated Startups" },
+        { value: "50+", label: "Investors & Mentors" },
+        { value: "₹50L+", label: "Funding Disbursed" },
+        { value: "5,000+", label: "Students Reached" },
+      ];
+
+  const milestones = aboutData?.milestones
+    ? aboutData.milestones.map((m: any) => ({ year: m.year, title: m.title, desc: m.description }))
+    : [
+        {
+          year: "2022",
+          title: "The Genesis",
+          desc: "SPEC E-Cell was established with the goal of nurturing raw business concepts and fostering entrepreneurship on campus.",
+        },
+        {
+          year: "2023",
+          title: "Cohort 1.0 & Seed Fund",
+          desc: "Launched our first startup cohort and distributed initial prototype grants. Two student ventures achieved commercial sales.",
+        },
+        {
+          year: "2024",
+          title: "National Recognition",
+          desc: "Recognized as one of the fastest-growing college entrepreneurship cells, partnering with top angel network syndicates.",
+        },
+        {
+          year: "2025",
+          title: "Accelerator Partnerships",
+          desc: "Created partnerships with global incubators and expanded physical co-working hubs for student teams.",
+        },
+      ];
+
 
   return (
     <div className="bg-black text-white min-h-screen pt-36 pb-24 px-6 md:px-8 relative overflow-hidden">
@@ -99,8 +127,9 @@ export default function AboutPage() {
             Our Core Pillars
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {pillars.map((pillar, idx) => (
+            {pillars.map((pillar: any, idx: number) => (
               <motion.div
+
                 key={idx}
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -133,7 +162,7 @@ export default function AboutPage() {
         {/* Stats Section with Glass Corner Hover Effects */}
         <section className="mb-32">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {stats.map((stat, idx) => (
+            {stats.map((stat: any, idx: number) => (
               <motion.div
                 key={idx}
                 initial={{ opacity: 0, scale: 0.95 }}
@@ -169,7 +198,8 @@ export default function AboutPage() {
             The Timeline
           </h2>
           <div className="relative border-l border-white/15 pl-6 md:pl-10 space-y-12 max-w-3xl mx-auto">
-            {milestones.map((milestone, idx) => (
+            {milestones.map((milestone: any, idx: number) => (
+
               <motion.div
                 key={idx}
                 initial={{ opacity: 0, x: -30 }}

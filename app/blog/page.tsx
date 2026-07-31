@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUpRight, Calendar, User, Clock, Bookmark } from "lucide-react";
 import { siteImages } from "@/config/siteImages";
@@ -18,8 +19,34 @@ export interface BlogPost {
 }
 
 export default function BlogPage() {
-  const [expandedId, setExpandedId] = useState<number | null>(null);
-  const blogPosts = siteImages.blogs;
+
+  const [expandedId, setExpandedId] = useState<number | string | null>(null);
+  const [blogPosts, setBlogPosts] = useState<any[]>(siteImages.blogs);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/blogs')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && Array.isArray(json.data)) {
+          const mapped = json.data.map((b: any, idx: number) => ({
+            id: b.id || idx + 1,
+            title: b.title,
+            category: b.category || 'Insights',
+            date: new Date(b.publishedAt || b.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+            readTime: b.readTime || '5 min read',
+            author: b.authorName,
+            excerpt: b.excerpt,
+            content: [b.content],
+            img: b.coverImage || '/images/gallery/gallery-1.jpg',
+          }));
+          setBlogPosts(mapped);
+        }
+      })
+      .catch((err) => console.error('Failed to fetch blog posts API', err))
+      .finally(() => setIsLoading(false));
+  }, []);
+
 
   return (
     <div className="pt-32 pb-32 px-6 md:px-8 min-h-screen bg-black relative">
@@ -146,11 +173,12 @@ export default function BlogPage() {
                           {post.title}
                         </h2>
 
-                        <div className="space-y-4 text-neutral-300 text-sm leading-relaxed mb-6">
-                          {post.content.map((paragraph, index) => (
-                            <p key={index}>{paragraph}</p>
-                          ))}
-                        </div>
+                        <div className="space-y-4 text-neutral-300 text-sm leading-relaxed border-t border-white/10 pt-6 mt-6">
+                        {post.content.map((paragraph: any, index: number) => (
+                          <p key={index}>{paragraph}</p>
+                        ))}
+                      </div>
+
                       </div>
 
                       <div className="pt-4 border-t border-white/10 flex justify-between items-center text-xs text-neutral-400">

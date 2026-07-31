@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { siteImages } from "@/config/siteImages";
+
 
 interface TeamMember {
   name: string;
@@ -109,8 +110,40 @@ function MemberGrid({ members }: { members: TeamMember[] }) {
 }
 
 export default function TeamPage() {
+
+
   const [hoveredIndex, setHoveredIndex] = useState(0);
-  const teamData = siteImages.teamDepartments;
+  const [teamData, setTeamData] = useState<any[]>(siteImages.teamDepartments);
+
+  useEffect(() => {
+    fetch('/api/team')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && Array.isArray(json.data)) {
+          const activeMembers = json.data.filter((m: any) => m.active);
+          const deptMap: Record<string, any[]> = {};
+          
+          activeMembers.forEach((m: any) => {
+            const dept = m.department || 'Core';
+            if (!deptMap[dept]) deptMap[dept] = [];
+            deptMap[dept].push({ name: m.name, role: m.position, img: m.photoUrl });
+          });
+
+          const formatted = Object.keys(deptMap).map((dept) => ({
+            name: dept,
+            role: dept,
+            count: deptMap[dept].length,
+            members: deptMap[dept],
+          }));
+
+          if (formatted.length > 0) {
+            setTeamData(formatted);
+          }
+        }
+      })
+      .catch((err) => console.error('Failed to fetch team API', err));
+  }, []);
+
 
   return (
     <div className="pt-32 pb-32 px-8 min-h-screen bg-black">
@@ -122,7 +155,7 @@ export default function TeamPage() {
           </h1>
 
           <div className="flex flex-col gap-4">
-            {teamData.map((team, i) => (
+            {teamData.map((team: any, i: number) => (
               <motion.div
                 key={team.name}
                 onMouseEnter={() => setHoveredIndex(i)}
@@ -161,7 +194,7 @@ export default function TeamPage() {
                       <div
                         className={`grid h-full gap-1 ${team.count === 2 ? "grid-cols-2" : team.count === 3 ? "grid-cols-3" : "grid-cols-2 grid-rows-2"}`}
                       >
-                        {team.members.map((m, mi) => (
+                        {team.members.map((m: any, mi: number) => (
                           <img
                             key={mi}
                             src={m.img}
@@ -178,26 +211,28 @@ export default function TeamPage() {
               </motion.div>
             ))}
           </div>
+
         </div>
 
         {/* Right Side: Images — shows grid of members for multi-person departments */}
         <div className="lg:w-1/2 relative h-[80vh] sticky top-32 rounded-2xl overflow-hidden border border-white/10 hidden lg:block">
           <AnimatePresence mode="popLayout">
-            <MemberGrid key={hoveredIndex} members={teamData[hoveredIndex].members} />
+            <MemberGrid key={hoveredIndex} members={teamData[hoveredIndex]?.members || []} />
           </AnimatePresence>
           {/* Overlay */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent pointer-events-none" />
           {/* Department label overlay */}
           <div className="absolute bottom-6 left-6 z-10">
             <h3 className="text-2xl font-display font-bold text-white">
-              {teamData[hoveredIndex].name}
+              {teamData[hoveredIndex]?.name || ''}
             </h3>
             <p className="text-xs uppercase tracking-widest text-neutral-300 mt-1">
-              {teamData[hoveredIndex].count}{" "}
-              {teamData[hoveredIndex].count === 1 ? "Member" : "Members"}
+              {teamData[hoveredIndex]?.count || 0}{" "}
+              {(teamData[hoveredIndex]?.count || 0) === 1 ? "Member" : "Members"}
             </p>
           </div>
         </div>
+
       </div>
     </div>
   );

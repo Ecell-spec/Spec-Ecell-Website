@@ -67,26 +67,74 @@ function CountdownDisplay({ deadline }: { deadline: string }) {
 }
 
 export default function EventsPage() {
-  const events: EventData[] = siteImages.events;
+  const [events, setEvents] = useState<EventData[]>(siteImages.events);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/events')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && Array.isArray(json.data)) {
+          const mapped = json.data.map((e: any, idx: number) => ({
+            id: e.id || idx + 1,
+            title: e.title,
+            status: e.status,
+            date: new Date(e.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+            time: e.time,
+            venue: e.venue,
+            description: e.description,
+            deadline: e.registrationDeadline,
+            img: e.bannerImage || '/images/events/startup-pitch.jpg',
+          }));
+          setEvents(mapped);
+        }
+      })
+      .catch((err) => console.error('Failed to fetch events API', err))
+      .finally(() => setIsLoading(false));
+  }, []);
 
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [formData, setFormData] = useState({ name: "", email: "", studentId: "" });
-  const [registeredEvents, setRegisteredEvents] = useState<Record<number, boolean>>({});
+  const [registeredEvents, setRegisteredEvents] = useState<Record<number | string, boolean>>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const handleRegisterSubmit = (e: React.FormEvent, eventId: number, eventTitle: string) => {
+  const handleRegisterSubmit = async (e: React.FormEvent, eventId: number | string, eventTitle: string) => {
     e.preventDefault();
     e.stopPropagation();
     if (!formData.name || !formData.email || !formData.studentId) {
       alert("Please fill in all fields before completing registration.");
       return;
     }
-    setRegisteredEvents((prev) => ({ ...prev, [eventId]: true }));
-    setToastMessage(
-      `Successfully registered for ${eventTitle}! Confirmation code sent to ${formData.email}.`,
-    );
-    setTimeout(() => setToastMessage(null), 5000);
+
+    try {
+      const res = await fetch('/api/registrations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          studentId: formData.studentId,
+          eventId: String(eventId),
+          eventTitle,
+        }),
+      });
+
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setRegisteredEvents((prev) => ({ ...prev, [eventId]: true }));
+        setToastMessage(
+          `Successfully registered for ${eventTitle}! Code: ${json.data.confirmationCode}`
+        );
+        setFormData({ name: "", email: "", studentId: "" });
+        setTimeout(() => setToastMessage(null), 5000);
+      } else {
+        alert(json.error?.message || 'Registration failed.');
+      }
+    } catch (err) {
+      alert('Network error submitting registration.');
+    }
   };
+
 
   return (
     <div className="pt-32 pb-32 px-6 md:px-8 min-h-screen bg-black relative">

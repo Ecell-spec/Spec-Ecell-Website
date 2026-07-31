@@ -15,7 +15,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
-import { siteImages } from "@/config/siteImages";
+import { siteImages, fetchSiteData } from "@/config/siteImages";
+
 
 // Social media SVG icons
 function InstagramIcon({ className }: { className?: string }) {
@@ -221,7 +222,17 @@ export default function HomePage() {
     setErrors((prev) => ({ ...prev, [field]: err }));
   };
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const [siteData, setSiteData] = useState<any>(siteImages);
+  const [isLoadingData, setIsLoadingData] = useState(true);
+
+  useEffect(() => {
+    fetchSiteData().then((data) => {
+      setSiteData({ ...data });
+      setIsLoadingData(false);
+    });
+  }, []);
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const newTouched = { firstName: true, lastName: true, email: true, message: true };
     setTouched(newTouched);
@@ -236,18 +247,32 @@ export default function HomePage() {
 
     if (Object.keys(newErrors).length === 0) {
       setIsSubmitting(true);
-      setTimeout(() => {
+      try {
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          setToastMessage(
+            `Thank you, ${formData.firstName}! Your message has been sent successfully. We'll get back to you soon.`
+          );
+          setFormData({ firstName: "", lastName: "", email: "", message: "" });
+          setTouched({});
+          setErrors({});
+          setTimeout(() => setToastMessage(null), 5000);
+        } else {
+          setErrors({ form: data.error?.message || 'Failed to send message.' });
+        }
+      } catch (err) {
+        setErrors({ form: 'Network error occurred. Please try again.' });
+      } finally {
         setIsSubmitting(false);
-        setToastMessage(
-          `Thank you, ${formData.firstName}! Your message has been sent successfully. We'll get back to you soon.`,
-        );
-        setFormData({ firstName: "", lastName: "", email: "", message: "" });
-        setTouched({});
-        setErrors({});
-        setTimeout(() => setToastMessage(null), 5000);
-      }, 600);
+      }
     }
   };
+
 
   return (
     <div className="bg-black relative">
@@ -288,9 +313,13 @@ export default function HomePage() {
               transition={{ delay: 0.2, duration: 0.8 }}
               className="text-5xl sm:text-7xl md:text-9xl font-display font-bold uppercase tracking-tighter leading-none"
             >
-              Spec's
-              <br />
-              E-Cell
+              {siteData.hero?.title || (
+                <>
+                  Spec's
+                  <br />
+                  E-Cell
+                </>
+              )}
             </motion.h1>
             <motion.p
               initial={{ opacity: 0 }}
@@ -298,8 +327,9 @@ export default function HomePage() {
               transition={{ delay: 0.4, duration: 0.8 }}
               className="mt-6 text-lg sm:text-xl text-neutral-400 max-w-md mx-auto md:mx-0"
             >
-              Empowering the next generation of innovators and entrepreneurs.
+              {siteData.hero?.subtitle || "Empowering the next generation of innovators and entrepreneurs."}
             </motion.p>
+
           </div>
           {/* 3D Logo image on the right */}
           <motion.div
@@ -492,14 +522,14 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
-            {siteImages.support.map((member, i) => (
+            {(siteData.support?.length ? siteData.support : siteImages.support).map((member: any, i: number) => (
               <div
                 key={i}
                 className="group relative aspect-[4/5] rounded-2xl overflow-hidden border border-white/15 bg-neutral-900 shadow-xl transition-all duration-500 hover:border-white/40 hover:shadow-[0_0_30px_rgba(255,255,255,0.15)] flex flex-col justify-end cursor-pointer"
               >
                 {/* Image background with Grayscale initially, color on hover */}
                 <img
-                  src={member.image}
+                  src={member.image || member.img}
                   alt={member.name}
                   loading="lazy"
                   decoding="async"
@@ -547,19 +577,20 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
-            {siteImages.facultyAdvisors.map((member, i) => (
+            {(siteData.facultyAdvisors?.length ? siteData.facultyAdvisors : siteImages.facultyAdvisors).map((member: any, i: number) => (
               <div
                 key={i}
                 className="group relative aspect-[4/5] rounded-2xl overflow-hidden border border-white/15 bg-neutral-900 shadow-xl transition-all duration-500 hover:border-white/40 hover:shadow-[0_0_30px_rgba(255,255,255,0.15)] flex flex-col justify-end cursor-pointer"
               >
                 {/* Image background with Grayscale initially, color on hover */}
                 <img
-                  src={member.image}
+                  src={member.image || member.img}
                   alt={member.name}
                   loading="lazy"
                   decoding="async"
                   className="absolute inset-0 w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700 ease-out"
                 />
+
 
                 {/* Dark gradient overlay for text readability */}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent opacity-90 group-hover:opacity-85 transition-opacity duration-500" />
