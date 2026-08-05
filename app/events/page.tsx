@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUpRight, Calendar, Clock, MapPin, CheckCircle2, Sparkles } from "lucide-react";
 import { siteImages } from "@/config/siteImages";
+import { eventService, registrationService } from "@/services";
 
 interface EventData {
   id: number;
@@ -71,25 +72,24 @@ export default function EventsPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/events.json')
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.success && Array.isArray(json.data)) {
-          const mapped = json.data.map((e: any, idx: number) => ({
+    eventService.getAllEvents({ limit: 100 })
+      .then((res) => {
+        if (res && Array.isArray(res.items)) {
+          const mapped = res.items.map((e: any, idx: number) => ({
             id: e.id || idx + 1,
             title: e.title,
-            status: e.status,
+            status: e.status === 'LIVE' ? 'Live' : e.status === 'UPCOMING' ? 'Upcoming' : 'Completed',
             date: new Date(e.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
             time: e.time,
             venue: e.venue,
             description: e.description,
-            deadline: e.registrationDeadline,
+            deadline: e.registrationDeadline || e.date,
             img: e.bannerImage || '/images/events/startup-pitch.jpg',
           }));
           setEvents(mapped);
         }
       })
-      .catch((err) => console.error('Failed to fetch events API', err))
+      .catch((err) => console.error('Failed to fetch events', err))
       .finally(() => setIsLoading(false));
   }, []);
 
@@ -107,28 +107,23 @@ export default function EventsPage() {
     }
 
     try {
-      const res = await fetch('/api/registrations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          studentId: formData.studentId,
-          eventId: String(eventId),
-          eventTitle,
-        }),
+      const json = await registrationService.createRegistration({
+        name: formData.name,
+        email: formData.email,
+        studentId: formData.studentId,
+        eventId: String(eventId),
+        eventTitle,
       });
 
-      const json = await res.json();
-      if (res.ok && json.success) {
+      if (json && json.id) {
         setRegisteredEvents((prev) => ({ ...prev, [eventId]: true }));
         setToastMessage(
-          `Successfully registered for ${eventTitle}! Code: ${json.data.confirmationCode}`
+          `Successfully registered for ${eventTitle}! Code: ${json.confirmationCode}`
         );
         setFormData({ name: "", email: "", studentId: "" });
         setTimeout(() => setToastMessage(null), 5000);
       } else {
-        alert(json.error?.message || 'Registration failed.');
+        alert('Registration failed.');
       }
     } catch (err) {
       alert('Network error submitting registration.');

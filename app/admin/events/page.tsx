@@ -19,6 +19,7 @@ import {
   CheckCircle,
 } from 'lucide-react';
 import { EventItem, EventStatus } from '@/types/event.types';
+import { eventService } from '@/services';
 
 export default function AdminEventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -55,14 +56,15 @@ export default function AdminEventsPage() {
   const fetchEvents = async () => {
     setIsLoading(true);
     try {
-      let url = `/api/events?page=${page}&limit=10`;
-      if (search) url += `&search=${encodeURIComponent(search)}`;
-      if (statusFilter) url += `&status=${encodeURIComponent(statusFilter)}`;
-
-      const res = await fetch(url).then((r) => r.json());
-      if (res.success) {
-        setEvents(res.data);
-        if (res.meta) setTotalPages(res.meta.totalPages);
+      const res = await eventService.getAllEvents({
+        page,
+        limit: 10,
+        search: search || undefined,
+        filter: statusFilter ? { status: statusFilter } : undefined,
+      });
+      if (res && res.items) {
+        setEvents(res.items);
+        setTotalPages(res.totalPages || 1);
       }
     } catch (err) {
       console.error('Failed to fetch events', err);
@@ -122,38 +124,28 @@ export default function AdminEventsPage() {
     e.preventDefault();
     setFormError('');
     setIsSubmitting(true);
-
+ 
     try {
       const isEdit = !!editingEvent;
-      const endpoint = isEdit ? `/api/events/${editingEvent.id}` : '/api/events';
-      const method = isEdit ? 'PUT' : 'POST';
-
-      const res = await fetch(endpoint, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setFormError(data.error?.message || 'Failed to save event');
-        setIsSubmitting(false);
-        return;
+      if (isEdit) {
+        await eventService.updateEvent(editingEvent.id, formData);
+      } else {
+        await eventService.createEvent(formData);
       }
-
+ 
       setIsModalOpen(false);
       fetchEvents();
     } catch (err: any) {
-      setFormError('Network error occurred.');
+      setFormError(err.message || 'Network error occurred.');
     } finally {
       setIsSubmitting(false);
     }
   };
-
+ 
   const handleDeleteConfirm = async () => {
     if (!deletingId) return;
     try {
-      await fetch(`/api/events/${deletingId}`, { method: 'DELETE' });
+      await eventService.deleteEvent(deletingId);
       fetchEvents();
     } catch (err) {
       console.error('Delete event error', err);

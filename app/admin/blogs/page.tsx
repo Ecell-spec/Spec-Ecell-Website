@@ -19,6 +19,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { BlogPost, BlogStatus } from '@/types/blog.types';
+import { blogService } from '@/services';
 
 const BLOG_CATEGORIES = ['Venture Capital', 'Tech & AI', 'Guides', 'Startups', 'Announcements'];
 
@@ -58,15 +59,18 @@ export default function AdminBlogsPage() {
   const fetchBlogs = async () => {
     setIsLoading(true);
     try {
-      let url = `/api/blogs?page=${page}&limit=10`;
-      if (search) url += `&search=${encodeURIComponent(search)}`;
-      if (statusFilter) url += `&status=${encodeURIComponent(statusFilter)}`;
-      if (categoryFilter) url += `&category=${encodeURIComponent(categoryFilter)}`;
-
-      const res = await fetch(url).then((r) => r.json());
-      if (res.success) {
-        setBlogs(res.data);
-        if (res.meta) setTotalPages(res.meta.totalPages);
+      const res = await blogService.getAllBlogs({
+        page,
+        limit: 10,
+        search: search || undefined,
+        filter: {
+          ...(statusFilter ? { status: statusFilter } : {}),
+          ...(categoryFilter ? { category: categoryFilter } : {}),
+        },
+      });
+      if (res && res.items) {
+        setBlogs(res.items);
+        setTotalPages(res.totalPages || 1);
       }
     } catch (err) {
       console.error('Failed to fetch blogs', err);
@@ -126,46 +130,38 @@ export default function AdminBlogsPage() {
     e.preventDefault();
     setFormError('');
     setIsSubmitting(true);
-
+ 
     try {
       const isEdit = !!editingBlog;
-      const endpoint = isEdit ? `/api/blogs/${editingBlog.id}` : '/api/blogs';
-      const method = isEdit ? 'PUT' : 'POST';
-
       const tagArray = formData.tags
         .split(',')
         .map((t) => t.trim())
         .filter(Boolean);
-
-      const res = await fetch(endpoint, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          tags: tagArray,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setFormError(data.error?.message || 'Failed to save blog post');
-        setIsSubmitting(false);
-        return;
+ 
+      const payload = {
+        ...formData,
+        tags: tagArray,
+      };
+ 
+      if (isEdit) {
+        await blogService.updateBlog(editingBlog.id, payload);
+      } else {
+        await blogService.createBlog(payload);
       }
-
+ 
       setIsModalOpen(false);
       fetchBlogs();
     } catch (err: any) {
-      setFormError('Network error occurred.');
+      setFormError(err.message || 'Network error occurred.');
     } finally {
       setIsSubmitting(false);
     }
   };
-
+ 
   const handleDeleteConfirm = async () => {
     if (!deletingId) return;
     try {
-      await fetch(`/api/blogs/${deletingId}`, { method: 'DELETE' });
+      await blogService.deleteBlog(deletingId);
       fetchBlogs();
     } catch (err) {
       console.error('Delete blog error', err);

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
 import { siteImages, fetchSiteData } from "@/config/siteImages";
+import { contactService } from "@/services";
 
 
 // Social media SVG icons
@@ -248,13 +249,8 @@ export default function HomePage() {
     if (Object.keys(newErrors).length === 0) {
       setIsSubmitting(true);
       try {
-        const res = await fetch('/api/contact', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(formData),
-        });
-        const data = await res.json();
-        if (res.ok && data.success) {
+        const json = await contactService.submitMessage(formData);
+        if (json && json.id) {
           setToastMessage(
             `Thank you, ${formData.firstName}! Your message has been sent successfully. We'll get back to you soon.`
           );
@@ -263,7 +259,7 @@ export default function HomePage() {
           setErrors({});
           setTimeout(() => setToastMessage(null), 5000);
         } else {
-          setErrors({ form: data.error?.message || 'Failed to send message.' });
+          setErrors({ form: 'Failed to send message.' });
         }
       } catch (err) {
         setErrors({ form: 'Network error occurred. Please try again.' });

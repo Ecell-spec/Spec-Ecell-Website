@@ -14,6 +14,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { SiteSettings } from '@/types/settings.types';
+import { settingsService } from '@/services';
 
 export default function AdminSettingsPage() {
   const [settings, setSettings] = useState<SiteSettings>({
@@ -39,9 +40,9 @@ export default function AdminSettingsPage() {
   const fetchSettings = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/settings.json').then((r) => r.json());
-      if (res.success && res.data) {
-        setSettings(res.data);
+      const data = await settingsService.getSettings();
+      if (data) {
+        setSettings(data);
       }
     } catch (err) {
       console.error('Failed to fetch site settings', err);
@@ -62,21 +63,14 @@ export default function AdminSettingsPage() {
     setErrorMessage('');
 
     try {
-      const res = await fetch('/api/settings', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settings),
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        setErrorMessage(json.error?.message || 'Failed to update settings');
-        return;
+      const data = await settingsService.updateSettings(settings);
+      if (data) {
+        setSettings(data);
+        setSuccessMessage('Global site settings updated successfully!');
+        setTimeout(() => setSuccessMessage(''), 4000);
+      } else {
+        setErrorMessage('Failed to update settings');
       }
-
-      setSettings(json.data);
-      setSuccessMessage('Global site settings updated successfully!');
-      setTimeout(() => setSuccessMessage(''), 4000);
     } catch (err) {
       setErrorMessage('Network error occurred while saving.');
     } finally {

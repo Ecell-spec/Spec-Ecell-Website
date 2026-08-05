@@ -1,24 +1,58 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Sidebar } from '@/components/admin/Sidebar';
 import { Header } from '@/components/admin/Header';
+import { subscribeToAuth, signOut } from '@/lib/auth-client';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+
+  useEffect(() => {
+    if (pathname === '/admin/login') {
+      setAuthLoading(false);
+      return;
+    }
+
+    const unsubscribe = subscribeToAuth((user, loading) => {
+      setCurrentUser(user);
+      setAuthLoading(loading);
+      if (!user && !loading) {
+        router.push('/admin/login');
+      }
+    });
+    return () => unsubscribe();
+  }, [pathname, router]);
 
   // If visiting the login page, render children cleanly without Admin Shell
   if (pathname === '/admin/login') {
     return <>{children}</>;
   }
 
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-100 font-sans">
+        <div className="flex flex-col items-center space-y-4">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+          <span className="text-sm text-slate-400">Verifying session...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return null; // Will redirect shortly
+  }
+
   const handleLogout = async () => {
     try {
-      await fetch('/api/admin/auth/logout', { method: 'POST' });
+      await signOut();
     } catch (err) {
       console.error('Logout error', err);
     } finally {

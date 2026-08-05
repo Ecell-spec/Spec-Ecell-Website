@@ -18,6 +18,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { AboutPageData } from '@/types/about.types';
+import { aboutService } from '@/services';
 
 export default function AdminAboutCMSPage() {
   const [activeTab, setActiveTab] = useState<'overview' | 'pillars' | 'stats' | 'milestones' | 'timetable'>('overview');
@@ -40,10 +41,9 @@ export default function AdminAboutCMSPage() {
   const fetchAboutData = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/about.json');
-      const json = await res.json();
-      if (json.success && json.data) {
-        setAboutData(json.data);
+      const data = await aboutService.getAboutContent();
+      if (data) {
+        setAboutData(data);
       }
     } catch (err) {
       console.error('Failed to load about page content', err);
@@ -64,21 +64,14 @@ export default function AdminAboutCMSPage() {
     setErrorMessage('');
 
     try {
-      const res = await fetch('/api/about', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(aboutData),
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        setErrorMessage(json.error?.message || 'Failed to update about page content');
-        return;
+      const data = await aboutService.updateAboutContent(aboutData);
+      if (data) {
+        setAboutData(data);
+        setSuccessMessage('About page content updated successfully!');
+        setTimeout(() => setSuccessMessage(''), 4000);
+      } else {
+        setErrorMessage('Failed to update about page content');
       }
-
-      setAboutData(json.data);
-      setSuccessMessage('About page content updated successfully!');
-      setTimeout(() => setSuccessMessage(''), 4000);
     } catch (err: any) {
       setErrorMessage('Network error occurred while saving.');
     } finally {

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 
 import { TeamMember, TeamDepartment } from '@/types/team.types';
+import { teamService } from '@/services';
 
 const DEPARTMENTS: TeamDepartment[] = ['Leadership', 'Core', 'Creative', 'Support', 'Outreach'];
 
@@ -51,13 +52,13 @@ export default function AdminTeamPage() {
   const fetchMembers = async () => {
     setIsLoading(true);
     try {
-      let url = `/api/team?limit=100`;
-      if (search) url += `&search=${encodeURIComponent(search)}`;
-      if (selectedDept) url += `&department=${encodeURIComponent(selectedDept)}`;
-
-      const res = await fetch(url).then((r) => r.json());
-      if (res.success) {
-        setMembers(res.data);
+      const res = await teamService.getAllMembers({
+        limit: 100,
+        search: search || undefined,
+        filter: selectedDept ? { department: selectedDept } : undefined,
+      });
+      if (res && res.items) {
+        setMembers(res.items);
       }
     } catch (err) {
       console.error('Failed to fetch team members', err);
@@ -109,26 +110,16 @@ export default function AdminTeamPage() {
 
     try {
       const isEdit = !!editingMember;
-      const endpoint = isEdit ? `/api/team/${editingMember.id}` : '/api/team';
-      const method = isEdit ? 'PUT' : 'POST';
-
-      const res = await fetch(endpoint, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setFormError(data.error?.message || 'Failed to save team member');
-        setIsSubmitting(false);
-        return;
+      if (isEdit) {
+        await teamService.updateMember(editingMember.id, formData);
+      } else {
+        await teamService.createMember(formData);
       }
 
       setIsModalOpen(false);
       fetchMembers();
     } catch (err: any) {
-      setFormError('Network error occurred.');
+      setFormError(err.message || 'Network error occurred.');
     } finally {
       setIsSubmitting(false);
     }
@@ -137,7 +128,7 @@ export default function AdminTeamPage() {
   const handleDeleteConfirm = async () => {
     if (!deletingId) return;
     try {
-      await fetch(`/api/team/${deletingId}`, { method: 'DELETE' });
+      await teamService.deleteMember(deletingId);
       fetchMembers();
     } catch (err) {
       console.error('Delete member error', err);
@@ -158,15 +149,11 @@ export default function AdminTeamPage() {
 
     // Batch update backend reorder
     try {
-      await fetch('/api/team/reorder', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: [
-            { id: newMembers[index].id, displayOrder: newMembers[index].displayOrder },
-            { id: newMembers[targetIdx].id, displayOrder: newMembers[targetIdx].displayOrder },
-          ],
-        }),
+      await teamService.reorderMembers({
+        items: [
+          { id: newMembers[index].id, displayOrder: newMembers[index].displayOrder },
+          { id: newMembers[targetIdx].id, displayOrder: newMembers[targetIdx].displayOrder },
+        ],
       });
       fetchMembers();
     } catch (err) {
@@ -176,11 +163,7 @@ export default function AdminTeamPage() {
 
   const handleToggleActive = async (member: TeamMember) => {
     try {
-      await fetch(`/api/team/${member.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ active: !member.active }),
-      });
+      await teamService.updateMember(member.id, { active: !member.active });
       fetchMembers();
     } catch (err) {
       console.error('Toggle active error', err);

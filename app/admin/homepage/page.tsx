@@ -18,6 +18,7 @@ import {
   Link as LinkIcon,
 } from 'lucide-react';
 import { HomepageData, FacultyMember, LeaderMember, FaqItem } from '@/types/homepage.types';
+import { homepageService } from '@/services';
 
 export default function AdminHomepageCMSPage() {
   const [activeTab, setActiveTab] = useState<'hero' | 'faculty' | 'leadership' | 'faq' | 'contact'>('hero');
@@ -53,10 +54,9 @@ export default function AdminHomepageCMSPage() {
   const fetchHomepageData = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/homepage.json');
-      const json = await res.json();
-      if (json.success && json.data) {
-        setHomepage(json.data);
+      const data = await homepageService.getHomepageData();
+      if (data) {
+        setHomepage(data);
       }
     } catch (err) {
       console.error('Failed to load homepage content', err);
@@ -77,21 +77,14 @@ export default function AdminHomepageCMSPage() {
     setErrorMessage('');
 
     try {
-      const res = await fetch('/api/homepage', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(homepage),
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        setErrorMessage(json.error?.message || 'Failed to update homepage content');
-        return;
+      const data = await homepageService.updateHomepageData(homepage);
+      if (data) {
+        setHomepage(data);
+        setSuccessMessage('Homepage content updated successfully!');
+        setTimeout(() => setSuccessMessage(''), 4000);
+      } else {
+        setErrorMessage('Failed to update homepage content');
       }
-
-      setHomepage(json.data);
-      setSuccessMessage('Homepage content updated successfully!');
-      setTimeout(() => setSuccessMessage(''), 4000);
     } catch (err: any) {
       setErrorMessage('Network error occurred while saving.');
     } finally {

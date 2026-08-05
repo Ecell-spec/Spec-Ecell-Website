@@ -1,8 +1,19 @@
 import { getDirectImageUrl } from '@/lib/imageUtils';
+import {
+  homepageService,
+  aboutService,
+  eventService,
+  blogService,
+  galleryService,
+  teamService,
+  settingsService,
+} from '@/services';
+import { isFirebaseConfigured } from '@/lib/firebase';
+import { seedFirebaseIfEmpty } from '@/lib/firebase-seeder';
 
 /**
  * Dynamic API Data Fetcher for Site Configuration & Datasets
- * All static data has been replaced with dynamic API fetching.
+ * All static data has been replaced with dynamic API fetching via local services.
  */
 
 // Global cache object for fast synchronous client fallbacks after API hydration
@@ -30,28 +41,30 @@ const dynamicCache = {
 
 export const fetchSiteData = async () => {
   try {
-    const baseUrl = typeof window !== 'undefined' ? '' : (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000');
+    // If Firebase is configured and running client-side, seed it if empty
+    if (isFirebaseConfigured) {
+      await seedFirebaseIfEmpty();
+    }
 
-    const fetchOptions: RequestInit = { cache: 'no-store' };
-    
-    const [homepageRes, aboutRes, eventsRes, blogsRes, galleryRes, teamRes, settingsRes] = await Promise.all([
-      fetch(`${baseUrl}/api/homepage.json`, fetchOptions).then((r) => r.json()).catch(() => null),
-      fetch(`${baseUrl}/api/about.json`, fetchOptions).then((r) => r.json()).catch(() => null),
-      fetch(`${baseUrl}/api/events.json`, fetchOptions).then((r) => r.json()).catch(() => null),
-      fetch(`${baseUrl}/api/blogs.json`, fetchOptions).then((r) => r.json()).catch(() => null),
-      fetch(`${baseUrl}/api/gallery.json`, fetchOptions).then((r) => r.json()).catch(() => null),
-      fetch(`${baseUrl}/api/team.json`, fetchOptions).then((r) => r.json()).catch(() => null),
-      fetch(`${baseUrl}/api/settings.json`, fetchOptions).then((r) => r.json()).catch(() => null),
-    ]);
+    const [homepageData, aboutData, eventsRes, blogsRes, galleryRes, teamRes, settingsData] =
+      await Promise.all([
+        homepageService.getHomepageData().catch(() => null),
+        aboutService.getAboutContent().catch(() => null),
+        eventService.getAllEvents({ limit: 100 }).catch(() => null),
+        blogService.getAllBlogs({ limit: 100 }).catch(() => null),
+        galleryService.getAllImages({ limit: 100 }).catch(() => null),
+        teamService.getAllMembers({ limit: 100 }).catch(() => null),
+        settingsService.getSettings().catch(() => null),
+      ]);
 
-    if (settingsRes?.success && settingsRes.data) {
-      if (settingsRes.data.logoUrl) {
-        dynamicCache.logo = getDirectImageUrl(settingsRes.data.logoUrl);
+    if (settingsData) {
+      if (settingsData.logoUrl) {
+        dynamicCache.logo = getDirectImageUrl(settingsData.logoUrl);
       }
     }
 
-    if (homepageRes?.success && homepageRes.data) {
-      const data = homepageRes.data;
+    if (homepageData) {
+      const data = homepageData;
       if (data.hero) {
         dynamicCache.hero = data.hero;
         if (data.hero.backgroundImageUrl) {
@@ -97,11 +110,11 @@ export const fetchSiteData = async () => {
       }
     }
 
-    const teamList = Array.isArray(teamRes?.data) ? teamRes.data : teamRes?.data?.items || [];
+    const teamList = teamRes?.items || [];
     if (teamList.length > 0) {
       const activeMembers = teamList.filter((m: any) => m.active);
       dynamicCache.teamCollage = activeMembers.map((m: any) => getDirectImageUrl(m.photoUrl));
-      
+
       const deptMap: Record<string, any[]> = {};
       activeMembers.forEach((m: any) => {
         const dept = m.department || 'Core';
@@ -123,7 +136,7 @@ export const fetchSiteData = async () => {
       }));
     }
 
-    const eventsList = Array.isArray(eventsRes?.data) ? eventsRes.data : eventsRes?.data?.items || [];
+    const eventsList = eventsRes?.items || [];
     if (eventsList.length > 0) {
       dynamicCache.events = eventsList.map((e: any) => {
         const imgUrl = getDirectImageUrl(e.bannerImage || '/images/events/event-1.jpg');
@@ -131,7 +144,11 @@ export const fetchSiteData = async () => {
           id: e.id,
           title: e.title,
           status: e.status === 'LIVE' ? 'Live' : e.status === 'UPCOMING' ? 'Upcoming' : 'Completed',
-          date: new Date(e.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+          date: new Date(e.date).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          }),
           time: e.time,
           venue: e.venue,
           description: e.description,
@@ -142,7 +159,7 @@ export const fetchSiteData = async () => {
       });
     }
 
-    const blogsList = Array.isArray(blogsRes?.data) ? blogsRes.data : blogsRes?.data?.items || [];
+    const blogsList = blogsRes?.items || [];
     if (blogsList.length > 0) {
       dynamicCache.blogs = blogsList.map((b: any) => {
         const imgUrl = getDirectImageUrl(b.coverImage || '/images/gallery/gallery-1.jpg');
@@ -150,7 +167,11 @@ export const fetchSiteData = async () => {
           id: b.id,
           title: b.title,
           category: b.category,
-          date: new Date(b.publishedAt || b.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+          date: new Date(b.publishedAt || b.createdAt).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          }),
           readTime: b.readTime,
           author: b.authorName,
           excerpt: b.excerpt,
@@ -161,14 +182,14 @@ export const fetchSiteData = async () => {
       });
     }
 
-    const galleryList = Array.isArray(galleryRes?.data) ? galleryRes.data : galleryRes?.data?.items || [];
+    const galleryList = galleryRes?.items || [];
     if (galleryList.length > 0) {
       dynamicCache.gallery = galleryList.map((g: any) => getDirectImageUrl(g.imageUrl));
     }
 
     return dynamicCache;
   } catch (err) {
-    console.error('Error fetching site data from API', err);
+    console.error('Error fetching site data from repositories', err);
     return dynamicCache;
   }
 };

@@ -22,6 +22,13 @@ import {
   Radio,
 } from 'lucide-react';
 import { EventItem } from '@/types/event.types';
+import {
+  eventService,
+  registrationService,
+  blogService,
+  teamService,
+  contactService,
+} from '@/services';
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<any>(null);
@@ -31,13 +38,34 @@ export default function AdminDashboardPage() {
   const fetchDashboardData = async () => {
     setIsLoading(true);
     try {
-      const [statsRes, eventsRes] = await Promise.all([
-        fetch('/api/admin/stats.json').then((r) => r.json()),
-        fetch('/api/events.json').then((r) => r.json()),
+      const [
+        eventStats,
+        regStats,
+        blogStats,
+        teamRes,
+        contactStats,
+        recentEventsRes
+      ] = await Promise.all([
+        eventService.getEventStats().catch(() => ({ total: 0, upcoming: 0, live: 0, completed: 0, cancelled: 0 })),
+        registrationService.getRegistrationStats().catch(() => ({ total: 0, confirmed: 0, pending: 0, attended: 0, cancelled: 0 })),
+        blogService.getBlogStats().catch(() => ({ total: 0, published: 0, draft: 0, archived: 0 })),
+        teamService.getAllMembers({ limit: 1 }).catch(() => ({ total: 0 })),
+        contactService.getMessageStats().catch(() => ({ total: 0, unread: 0, read: 0, resolved: 0 })),
+        eventService.getAllEvents({ page: 1, limit: 5 }).catch(() => ({ items: [] })),
       ]);
-
-      if (statsRes.success) setStats(statsRes.data);
-      if (eventsRes.success) setRecentEvents(eventsRes.data);
+ 
+      const computedStats = {
+        events: eventStats,
+        registrations: regStats,
+        blogs: blogStats,
+        teamCount: teamRes.total,
+        contact: contactStats,
+      };
+ 
+      setStats(computedStats);
+      if (recentEventsRes && Array.isArray(recentEventsRes.items)) {
+        setRecentEvents(recentEventsRes.items);
+      }
     } catch (err) {
       console.error('Error fetching dashboard data', err);
     } finally {

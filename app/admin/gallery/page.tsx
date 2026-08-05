@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { GalleryItem } from '@/types/gallery.types';
+import { galleryService } from '@/services';
 
 const CATEGORIES = ['Summits', 'Hackathons', 'Pitch Days', 'General', 'Workshops'];
 
@@ -46,13 +47,13 @@ export default function AdminGalleryPage() {
   const fetchGallery = async () => {
     setIsLoading(true);
     try {
-      let url = `/api/gallery?limit=50`;
-      if (search) url += `&search=${encodeURIComponent(search)}`;
-      if (selectedCategory) url += `&category=${encodeURIComponent(selectedCategory)}`;
-
-      const res = await fetch(url).then((r) => r.json());
-      if (res.success) {
-        setItems(res.data);
+      const res = await galleryService.getAllImages({
+        limit: 50,
+        search: search || undefined,
+        filter: selectedCategory ? { category: selectedCategory } : undefined,
+      });
+      if (res && res.items) {
+        setItems(res.items);
       }
     } catch (err) {
       console.error('Failed to fetch gallery items', err);
@@ -99,26 +100,16 @@ export default function AdminGalleryPage() {
 
     try {
       const isEdit = !!editingItem;
-      const endpoint = isEdit ? `/api/gallery/${editingItem.id}` : '/api/gallery';
-      const method = isEdit ? 'PUT' : 'POST';
-
-      const res = await fetch(endpoint, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setFormError(data.error?.message || 'Failed to save gallery image');
-        setIsSubmitting(false);
-        return;
+      if (isEdit) {
+        await galleryService.updateImage(editingItem.id, formData);
+      } else {
+        await galleryService.addImage(formData);
       }
 
       setIsModalOpen(false);
       fetchGallery();
     } catch (err: any) {
-      setFormError('Network error occurred.');
+      setFormError(err.message || 'Network error occurred.');
     } finally {
       setIsSubmitting(false);
     }
@@ -127,7 +118,7 @@ export default function AdminGalleryPage() {
   const handleDeleteConfirm = async () => {
     if (!deletingId) return;
     try {
-      await fetch(`/api/gallery/${deletingId}`, { method: 'DELETE' });
+      await galleryService.deleteImage(deletingId);
       fetchGallery();
     } catch (err) {
       console.error('Delete gallery error', err);

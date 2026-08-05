@@ -4,6 +4,7 @@ import React, { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ShieldCheck, Lock, Mail, ArrowRight, AlertCircle, Info } from 'lucide-react';
 import { DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_PASSWORD } from '@/lib/constants';
+import { signIn } from '@/lib/auth-client';
 
 function LoginForm() {
   const router = useRouter();
@@ -21,16 +22,10 @@ function LoginForm() {
     setIsLoading(true);
 
     try {
-      const res = await fetch('/api/admin/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
+      const res = await signIn(email, password);
 
-      const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        setError(data.error?.message || 'Login failed. Please check your credentials.');
+      if (!res.success) {
+        setError(res.error || 'Login failed. Please check your credentials.');
         setIsLoading(false);
         return;
       }
@@ -38,7 +33,7 @@ function LoginForm() {
       router.push(callbackUrl);
       router.refresh();
     } catch (err: any) {
-      setError('A network error occurred. Please try again.');
+      setError('An error occurred during authentication.');
       setIsLoading(false);
     }
   };

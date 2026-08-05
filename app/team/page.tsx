@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { siteImages } from "@/config/siteImages";
+import { teamService } from "@/services";
 
 
 interface TeamMember {
@@ -116,11 +117,10 @@ export default function TeamPage() {
   const [teamData, setTeamData] = useState<any[]>(siteImages.teamDepartments);
 
   useEffect(() => {
-    fetch('/api/team.json')
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.success && Array.isArray(json.data)) {
-          const activeMembers = json.data.filter((m: any) => m.active);
+    teamService.getAllMembers({ limit: 100 })
+      .then((res) => {
+        if (res && Array.isArray(res.items)) {
+          const activeMembers = res.items.filter((m: any) => m.active);
           const deptMap: Record<string, any[]> = {};
           
           activeMembers.forEach((m: any) => {
@@ -141,7 +141,7 @@ export default function TeamPage() {
           }
         }
       })
-      .catch((err) => console.error('Failed to fetch team API', err));
+      .catch((err) => console.error('Failed to fetch team members', err));
   }, []);
 
 

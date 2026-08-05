@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ContactMessage, ContactStatus } from '@/types/contact.types';
+import { contactService } from '@/services';
 
 export default function AdminMessagesPage() {
   const [messages, setMessages] = useState<ContactMessage[]>([]);
@@ -32,14 +33,15 @@ export default function AdminMessagesPage() {
   const fetchMessages = async () => {
     setIsLoading(true);
     try {
-      let url = `/api/contact?page=${page}&limit=10`;
-      if (search) url += `&search=${encodeURIComponent(search)}`;
-      if (statusFilter) url += `&status=${encodeURIComponent(statusFilter)}`;
-
-      const res = await fetch(url).then((r) => r.json());
-      if (res.success) {
-        setMessages(res.data);
-        if (res.meta) setTotalPages(res.meta.totalPages);
+      const res = await contactService.getAllMessages({
+        page,
+        limit: 10,
+        search: search || undefined,
+        filter: statusFilter ? { status: statusFilter } : undefined,
+      });
+      if (res && res.items) {
+        setMessages(res.items);
+        setTotalPages(res.totalPages || 1);
       }
     } catch (err) {
       console.error('Failed to fetch contact messages', err);
@@ -54,11 +56,7 @@ export default function AdminMessagesPage() {
 
   const handleUpdateStatus = async (id: string, status: ContactStatus) => {
     try {
-      await fetch(`/api/contact/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
-      });
+      await contactService.updateMessageStatus(id, { status });
       fetchMessages();
       if (viewingMessage && viewingMessage.id === id) {
         setViewingMessage({ ...viewingMessage, status });
@@ -78,7 +76,7 @@ export default function AdminMessagesPage() {
   const handleDeleteConfirm = async () => {
     if (!deletingId) return;
     try {
-      await fetch(`/api/contact/${deletingId}`, { method: 'DELETE' });
+      await contactService.deleteMessage(deletingId);
       fetchMessages();
     } catch (err) {
       console.error('Delete message error', err);

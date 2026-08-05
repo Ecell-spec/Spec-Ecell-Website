@@ -23,6 +23,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Registration, RegistrationStatus } from '@/types/registration.types';
+import { registrationService, eventService } from '@/services';
 import { EventItem } from '@/types/event.types';
 
 export default function AdminRegistrationsPage() {
@@ -37,9 +38,9 @@ export default function AdminRegistrationsPage() {
 
   const fetchEventsList = async () => {
     try {
-      const res = await fetch('/api/events.json').then((r) => r.json());
-      if (res.success) {
-        setEvents(res.data);
+      const res = await eventService.getAllEvents({ limit: 100 });
+      if (res && res.items) {
+        setEvents(res.items);
       }
     } catch (err) {
       console.error('Failed to fetch events list', err);
@@ -49,14 +50,15 @@ export default function AdminRegistrationsPage() {
   const fetchRegistrations = async () => {
     setIsLoading(true);
     try {
-      let url = `/api/registrations?page=${page}&limit=10`;
-      if (search) url += `&search=${encodeURIComponent(search)}`;
-      if (selectedEventId) url += `&eventId=${encodeURIComponent(selectedEventId)}`;
-
-      const res = await fetch(url).then((r) => r.json());
-      if (res.success) {
-        setRegistrations(res.data);
-        if (res.meta) setTotalPages(res.meta.totalPages);
+      const res = await registrationService.getAllRegistrations({
+        page,
+        limit: 10,
+        search: search || undefined,
+        filter: selectedEventId ? { eventId: selectedEventId } : undefined,
+      });
+      if (res && res.items) {
+        setRegistrations(res.items);
+        setTotalPages(res.totalPages || 1);
       }
     } catch (err) {
       console.error('Failed to fetch registrations', err);
@@ -160,11 +162,7 @@ export default function AdminRegistrationsPage() {
 
   const handleStatusChange = async (id: string, newStatus: RegistrationStatus) => {
     try {
-      await fetch(`/api/registrations/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus }),
-      });
+      await registrationService.updateRegistrationStatus(id, { status: newStatus });
       fetchRegistrations();
     } catch (err) {
       console.error('Failed to update registration status', err);
@@ -174,7 +172,7 @@ export default function AdminRegistrationsPage() {
   const handleDeleteConfirm = async () => {
     if (!deletingId) return;
     try {
-      await fetch(`/api/registrations/${deletingId}`, { method: 'DELETE' });
+      await registrationService.deleteRegistration(deletingId);
       fetchRegistrations();
     } catch (err) {
       console.error('Delete registration error', err);

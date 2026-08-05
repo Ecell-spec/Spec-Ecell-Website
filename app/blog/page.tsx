@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from "react";
+import { blogService } from "@/services";
 
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUpRight, Calendar, User, Clock, Bookmark } from "lucide-react";
@@ -25,11 +26,10 @@ export default function BlogPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/blogs.json')
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.success && Array.isArray(json.data)) {
-          const mapped = json.data.map((b: any, idx: number) => ({
+    blogService.getAllBlogs({ limit: 100 })
+      .then((res) => {
+        if (res && Array.isArray(res.items)) {
+          const mapped = res.items.map((b: any, idx: number) => ({
             id: b.id || idx + 1,
             title: b.title,
             category: b.category || 'Insights',
@@ -43,7 +43,7 @@ export default function BlogPage() {
           setBlogPosts(mapped);
         }
       })
-      .catch((err) => console.error('Failed to fetch blog posts API', err))
+      .catch((err) => console.error('Failed to fetch blogs', err))
       .finally(() => setIsLoading(false));
   }, []);
 

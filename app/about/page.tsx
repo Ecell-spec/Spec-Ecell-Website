@@ -5,19 +5,19 @@ import { ArrowUpRight, Target, Compass, Zap } from "lucide-react";
 import Link from "next/link";
 
 import { useState, useEffect } from "react";
+import { aboutService } from "@/services";
 
 export default function AboutPage() {
   const [aboutData, setAboutData] = useState<any>(null);
 
   useEffect(() => {
-    fetch('/api/about.json')
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.success && json.data) {
-          setAboutData(json.data);
+    aboutService.getAboutContent()
+      .then((data) => {
+        if (data) {
+          setAboutData(data);
         }
       })
-      .catch((err) => console.error('Failed to fetch About page API', err));
+      .catch((err) => console.error('Failed to fetch About page data', err));
   }, []);
 
   const defaultPillars = [
