@@ -1,14 +1,14 @@
-# SPA Router Conversion - Task List
+# Split Layout Conversion - Task List
 
 ## Foundation
-- [x] Merge admin styles into `css/styles.css`
-- [x] Create `js/views.js` — All public views (Home, About, Events, Team, Blog)
-- [x] Create `js/admin-views.js` — All admin CMS views
-- [x] Rewrite `js/app.js` — SPA Hash Router, authentication checks, dynamic navbar/footer injection
-- [x] Rewrite `index.html` — Dynamic container with base head configuration
+- [ ] Update `task.md` with current progress
+- [ ] Rebuild `site/index.html` — All public sections on a single continuous page with smooth anchors
+- [ ] Create `site/admin.html` — The Admin CMS dashboard mount point
+- [ ] Rewrite `site/js/app.js` — Public landing hydrator, form submit triggers, interactive team grid selectors, and blog modals
+- [ ] Create `site/js/admin.js` — All admin SPA router states (login, dashboard, CRUD widgets)
 
-## Verification & Cleanup
-- [x] Remove obsolete HTML files (`about.html`, `events.html`, `team.html`, `blog.html`, and `admin/` folder)
-- [x] Test hash transitions (`#/about`, `#/events`, `#/admin`)
-- [x] Verify form submissions & admin CRUD
+## Cleanup & Verification
+- [ ] Remove temporary files (`js/views.js`, `js/admin-views.js`)
+- [ ] Test public links smooth-scrolling to anchors
+- [ ] Test admin panel login and CRUD forms
 - [ ] Push to Git

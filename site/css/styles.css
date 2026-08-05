@@ -1159,21 +1159,50 @@ a:hover .glass-corner svg { color: #fff; }
 
 .bounce-card:hover { animation: bounceCard 0.8s cubic-bezier(0.28, 0.84, 0.42, 1) forwards; }
 
+/* ── Basic Layout & Spacing Helpers ────────────────────────────── */
+.grid { display: grid; }
+.grid-cols-1 { grid-template-columns: repeat(1, 1fr); }
+.grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
+.grid-cols-5 { grid-template-columns: repeat(5, 1fr); }
+
+.gap-2 { gap: 0.5rem; }
+.gap-4 { gap: 1rem; }
+.gap-6 { gap: 1.5rem; }
+.gap-8 { gap: 2rem; }
+
+.space-y-2 > * + * { margin-top: 0.5rem; }
+.space-y-4 > * + * { margin-top: 1rem; }
+.space-y-6 > * + * { margin-top: 1.5rem; }
+
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.flex-row { flex-direction: row; }
+.justify-between { justify-content: space-between; }
+.items-center { align-items: center; }
+
+
 /* ══════════════════════════════════════════════════════════════════
    RESPONSIVE
-   ══════════════════════════════════════════════════════════════════ */
+   ================================================================== */
 
 @media (min-width: 640px) {
+  .sm\:grid-cols-1 { grid-template-columns: repeat(1, 1fr); }
   .sm\:grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
   .sm\:grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .sm\:grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .sm\:grid-cols-5 { grid-template-columns: repeat(5, 1fr); }
   .sm\:flex-row { flex-direction: row; }
   .masonry-grid { column-count: 2; }
 }
 
 @media (min-width: 768px) {
+  .md\:grid-cols-1 { grid-template-columns: repeat(1, 1fr); }
   .md\:grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
   .md\:grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
   .md\:grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .md\:grid-cols-5 { grid-template-columns: repeat(5, 1fr); }
   .md\:flex-row { flex-direction: row; }
   .md\:text-left { text-align: left; }
   .md\:w-1\/3 { width: 33.333%; }
@@ -1201,6 +1230,7 @@ a:hover .glass-corner svg { color: #fff; }
 }
 
 @media (min-width: 1024px) {
+  .lg\:grid-cols-1 { grid-template-columns: repeat(1, 1fr); }
   .lg\:grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
   .lg\:grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
   .lg\:grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
@@ -1208,6 +1238,7 @@ a:hover .glass-corner svg { color: #fff; }
   .lg\:flex-row { flex-direction: row; }
   .masonry-grid { column-count: 3; }
 }
+
 
 /* ── SVG Icons (inline) ─────────────────────────────────────────── */
 .icon { display: inline-block; width: 1em; height: 1em; vertical-align: middle; }
