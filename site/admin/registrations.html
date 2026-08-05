@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Registrations — SPEC E-Cell CMS</title>
+  <link rel="icon" href="../images/logo.png" type="image/png">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+
+  <!-- MAIN WRAPPER -->
+  <main class="admin-main">
+    <div class="admin-header">
+      <div>
+        <h1 class="admin-title">Manage Registrations</h1>
+        <p style="color:var(--admin-text-muted);font-size:0.875rem;margin-top:0.25rem;">View and approve student event signups</p>
+      </div>
+    </div>
+
+    <!-- REGISTRATIONS TABLE -->
+    <div class="admin-table-container">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Roll No.</th>
+            <th>Email</th>
+            <th>Registered Event</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="registrationsTableBody">
+          <tr>
+            <td colspan="7" style="text-align:center;color:var(--admin-text-muted);">Loading registrations...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- SCRIPTS -->
+  <script type="module" src="js/admin-core.js"></script>
+  <script type="module" src="js/admin-registrations.js"></script>
+</body>
+</html>

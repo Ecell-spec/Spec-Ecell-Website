@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPEC E-Cell — Entrepreneurship Cell</title>
+  <meta name="description" content="SPEC E-Cell: Empowering the next generation of innovators and entrepreneurs at SPEC Hyderabad.">
+  <link rel="icon" href="images/logo.png" type="image/png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- ═══ HERO SECTION ═══ -->
+  <section class="hero">
+    <div class="hero-bg">
+      <img src="images/spec_low_elevation.avif" alt="SPEC College Building">
+      <div class="hero-bg-overlay"></div>
+    </div>
+    <div class="hero-content">
+      <div style="max-width:40rem;">
+        <h1 id="heroTitle" class="hero-title">Spec's<br>E-Cell</h1>
+        <p id="heroSubtitle" class="hero-subtitle">Empowering the next generation of innovators and entrepreneurs.</p>
+      </div>
+      <div class="hero-logo-circle">
+        <img src="images/hero-3d-logo.png" alt="E-CELL 3D Logo">
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ LIVE EVENT BANNER ═══ -->
+  <section style="padding:3rem 1.5rem;background:#000;position:relative;z-index:20;">
+    <div style="max-width:80rem;margin:0 auto;" id="liveEventBanner">
+      <!-- Populated by JS from Firebase -->
+      <a href="events.html" class="live-banner glass-card" style="display:block;padding:2rem 2.5rem;">
+        <div class="glass-corner">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+        </div>
+        <div style="position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2rem;">
+          <div style="max-width:40rem;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;margin-bottom:1rem;">
+              <span class="live-badge">
+                <span class="live-dot"></span>
+                Live Event Registration
+              </span>
+            </div>
+            <h2 class="font-display font-bold" style="font-size:clamp(1.5rem,4vw,3rem);text-transform:uppercase;letter-spacing:-0.025em;margin-bottom:0.75rem;">
+              IPL Mega Auction 2026
+            </h2>
+            <p style="color:#a3a3a3;font-size:0.875rem;line-height:1.625;">
+              Experience a once-in-a-lifetime opportunity to form your franchise, strategize player bids, and compete to build the ultimate winning squad.
+            </p>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:1.5rem;flex-shrink:0;">
+            <div>
+              <span style="font-size:0.625rem;text-transform:uppercase;letter-spacing:0.1em;color:#a3a3a3;display:block;margin-bottom:0.5rem;text-align:right;">Registration Deadline</span>
+              <div id="countdown" class="countdown"></div>
+            </div>
+            <span class="btn-primary">Register Now
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+            </span>
+          </div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- ═══ ABOUT US SECTION ═══ -->
+  <section style="padding:8rem 2rem;background:#000;">
+    <div style="max-width:80rem;margin:0 auto;">
+      <h2 class="section-heading reveal" style="margin-bottom:4rem;text-align:center;">About Us</h2>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4" style="gap:1.5rem;" id="aboutCards">
+        <a href="about.html" class="about-card glass-card reveal">
+          <div class="glass-corner"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></div>
+          <h3 class="font-display font-bold" style="font-size:1.5rem;margin-bottom:0.75rem;">Who are we</h3>
+          <p class="card-desc" style="color:#a3a3a3;font-size:0.875rem;line-height:1.625;">A collective of visionary students driven by the passion to build, create, and scale.</p>
+        </a>
+        <a href="about.html" class="about-card glass-card reveal" style="transition-delay:0.1s;">
+          <div class="glass-corner"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></div>
+          <h3 class="font-display font-bold" style="font-size:1.5rem;margin-bottom:0.75rem;">What is E-Cell</h3>
+          <p class="card-desc" style="color:#a3a3a3;font-size:0.875rem;line-height:1.625;">The entrepreneurial hub of the college, bridging the gap between ideas and execution.</p>
+        </a>
+        <a href="about.html" class="about-card glass-card reveal" style="transition-delay:0.2s;">
+          <div class="glass-corner"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></div>
+          <h3 class="font-display font-bold" style="font-size:1.5rem;margin-bottom:0.75rem;">Mission</h3>
+          <p class="card-desc" style="color:#a3a3a3;font-size:0.875rem;line-height:1.625;">To cultivate an entrepreneurial mindset and provide resources for student startups to thrive.</p>
+        </a>
+        <a href="about.html" class="about-card glass-card reveal" style="transition-delay:0.3s;">
+          <div class="glass-corner"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></div>
+          <h3 class="font-display font-bold" style="font-size:1.5rem;margin-bottom:0.75rem;">Vision</h3>
+          <p class="card-desc" style="color:#a3a3a3;font-size:0.875rem;line-height:1.625;">To be the premier ecosystem for fostering globally competitive student enterprises.</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ MARQUEE 1 ═══ -->
+  <div id="marquee1"></div>
+
+  <!-- ═══ OUR SUPPORT SECTION ═══ -->
+  <section style="padding:8rem 2rem;background:rgba(10,10,10,0.8);border-top:1px solid rgba(255,255,255,0.05);">
+    <div style="max-width:80rem;margin:0 auto;">
+      <div class="reveal" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;margin-bottom:4rem;gap:1rem;">
+        <div>
+          <span class="section-label">Institutional Leadership</span>
+          <h2 class="section-heading">Our Support</h2>
+        </div>
+        <p style="color:#a3a3a3;font-size:0.875rem;max-width:28rem;line-height:1.625;">Guided by the vision, wisdom, and steadfast encouragement of our college management.</p>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-5" style="gap:1.5rem;" id="supportGrid">
+        <!-- Populated by JS from Firebase -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ OUR FACULTY ADVISORS ═══ -->
+  <section style="padding:6rem 2rem;background:#000;border-top:1px solid rgba(255,255,255,0.05);">
+    <div style="max-width:80rem;margin:0 auto;">
+      <div class="reveal" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;margin-bottom:4rem;gap:1rem;">
+        <div>
+          <span class="section-label">Academic Guidance &amp; Mentorship</span>
+          <h2 class="section-heading">Our Faculty Advisors</h2>
+        </div>
+        <p style="color:#a3a3a3;font-size:0.875rem;max-width:28rem;line-height:1.625;">Guiding student innovation, steering incubation initiatives, and fostering technical excellence.</p>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-5" style="gap:1.5rem;" id="facultyGrid">
+        <!-- Populated by JS from Firebase -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ MEET OUR TEAM SECTION ═══ -->
+  <section style="padding:8rem 2rem;overflow:hidden;border-top:1px solid rgba(255,255,255,0.05);">
+    <div style="max-width:80rem;margin:0 auto;display:flex;flex-wrap:wrap;gap:4rem;align-items:flex-start;">
+      <div style="flex:0 0 33%;min-width:280px;" class="reveal">
+        <h2 class="section-heading" style="margin-bottom:1.5rem;">Meet Our Team</h2>
+        <p style="color:#a3a3a3;margin-bottom:2rem;line-height:1.625;">The minds and makers behind the operations. A diverse group of thinkers and doers.</p>
+        <a href="team.html" class="btn-outline">
+          View All
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+        </a>
+      </div>
+      <div style="flex:1;min-width:300px;">
+        <!-- Mobile: scrollable grid -->
+        <div id="teamCollageMobile" class="team-collage-mobile" style="display:flex;">
+          <!-- Populated by JS -->
+        </div>
+        <!-- Desktop: scattered collage -->
+        <div id="teamCollageDesktop" class="team-collage" style="display:none;">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ MARQUEE 2 ═══ -->
+  <div id="marquee2"></div>
+
+  <!-- ═══ EVENTS SECTION ═══ -->
+  <section style="padding:8rem 2rem;background:#0a0a0a;">
+    <div style="max-width:80rem;margin:0 auto;">
+      <div class="reveal" style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:4rem;">
+        <h2 class="section-heading">Events</h2>
+        <a href="events.html" style="font-size:0.875rem;text-transform:uppercase;letter-spacing:0.1em;color:#a3a3a3;border-bottom:1px solid rgba(255,255,255,0.3);padding-bottom:0.25rem;transition:color 0.3s;">All Events</a>
+      </div>
+      <div class="grid md:grid-cols-3" style="gap:2rem;" id="eventsGrid">
+        <!-- Populated by JS from Firebase -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ BLOG SECTION ═══ -->
+  <section style="padding:8rem 2rem;">
+    <div style="max-width:80rem;margin:0 auto;">
+      <div class="reveal" style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:4rem;">
+        <h2 class="section-heading">Latest Insights</h2>
+        <a href="blog.html" style="font-size:0.875rem;text-transform:uppercase;letter-spacing:0.1em;color:#a3a3a3;border-bottom:1px solid rgba(255,255,255,0.3);padding-bottom:0.25rem;transition:color 0.3s;display:flex;align-items:center;gap:0.25rem;">
+          View All Insights
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+        </a>
+      </div>
+      <div class="grid md:grid-cols-2" style="gap:3rem;" id="blogsGrid">
+        <!-- Populated by JS from Firebase -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ GALLERY SECTION ═══ -->
+  <section style="padding:8rem 2rem;background:#0a0a0a;">
+    <div style="max-width:80rem;margin:0 auto;">
+      <h2 class="section-heading reveal" style="margin-bottom:4rem;">Gallery</h2>
+      <div class="masonry-grid" id="galleryGrid">
+        <!-- Populated by JS from Firebase -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ FAQ SECTION ═══ -->
+  <section style="padding:8rem 2rem;background:#000;border-top:1px solid rgba(255,255,255,0.05);">
+    <div style="max-width:56rem;margin:0 auto;">
+      <div class="reveal" style="text-align:center;margin-bottom:4rem;">
+        <span class="section-label" style="display:flex;align-items:center;justify-content:center;gap:0.5rem;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:rgba(255,255,255,0.6);"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Frequently Asked Questions
+        </span>
+        <h2 class="section-heading">Got Questions?</h2>
+        <p style="color:#a3a3a3;margin-top:1rem;max-width:32rem;margin-left:auto;margin-right:auto;font-size:0.875rem;">
+          Everything you need to know about joining SPEC E-Cell, pitching your startup idea, and accessing incubation resources.
+        </p>
+      </div>
+      <div id="faqList" style="display:flex;flex-direction:column;gap:1rem;">
+        <!-- Static FAQ (will be replaced by Firebase data if available) -->
+        <div class="faq-item open">
+          <button class="faq-question">
+            <span>How to join E-Cell?</span>
+            <div class="faq-toggle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+          </button>
+          <div class="faq-answer"><div class="faq-answer-inner">Applications open at the beginning of each academic semester. We host recruitment drives featuring online screening, skill-based tasks, and interactive interviews. Keep an eye on our Instagram and LinkedIn for official recruitment announcements!</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question">
+            <span>How to pitch a startup idea?</span>
+            <div class="faq-toggle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+          </button>
+          <div class="faq-answer"><div class="faq-answer-inner">You can submit your pitch deck through our incubation portal or register for our flagship 'Startup Pitch' event. Selected founders get 1-on-1 feedback, mentorship from industry leaders, and direct access to seed funding opportunities.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question">
+            <span>What incubation support is provided?</span>
+            <div class="faq-toggle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+          </button>
+          <div class="faq-answer"><div class="faq-answer-inner">SPEC E-Cell offers complete 360-degree incubation support including pitch deck refinement, patent &amp; IP legal assistance, dedicated co-working space, cloud computing credits, MVP technical guidance, and connections with angel investor networks.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question">
+            <span>Can non-technical students join?</span>
+            <div class="faq-toggle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+          </button>
+          <div class="faq-answer"><div class="faq-answer-inner">KERNEL &amp; core team positions are open to students across all branches! Whether you specialize in design, finance, marketing, content writing, PR, or software, every startup team needs diverse perspectives to succeed.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question">
+            <span>Are workshops open to all?</span>
+            <div class="faq-toggle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+          </button>
+          <div class="faq-answer"><div class="faq-answer-inner">Yes, the majority of our workshops, speaker panels, and flagship hackathons are open to all students across institutions who are passionate about technology, innovation, and entrepreneurship.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ CONNECT & CONTACT SECTION ═══ -->
+  <section style="padding:8rem 2rem;border-top:1px solid rgba(255,255,255,0.05);">
+    <div style="max-width:80rem;margin:0 auto;display:grid;grid-template-columns:1fr;gap:6rem;">
+      <!-- Connect With Us -->
+      <div class="reveal">
+        <h2 class="section-heading" style="margin-bottom:3rem;">Connect With Us</h2>
+        <div class="grid sm:grid-cols-3" style="gap:1.5rem;">
+          <a href="https://www.instagram.com/ecell.spec/" target="_blank" rel="noopener" class="glass-card" style="aspect-ratio:1;border-radius:1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.75rem;padding:1rem;transition:all 0.5s;">
+            <div class="glass-corner"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></div>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:rgba(255,255,255,0.7);transition:all 0.5s;"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            <span style="font-size:0.875rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;">Instagram</span>
+          </a>
+          <a href="https://www.linkedin.com/in/e-cell-spec-ba8600379" target="_blank" rel="noopener" class="glass-card" style="aspect-ratio:1;border-radius:1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.75rem;padding:1rem;transition:all 0.5s;">
+            <div class="glass-corner"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></div>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:rgba(255,255,255,0.7);transition:all 0.5s;"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+            <span style="font-size:0.875rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;">LinkedIn</span>
+          </a>
+          <a href="https://www.spechyd.ac.in/" target="_blank" rel="noopener" class="glass-card" style="aspect-ratio:1;border-radius:1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.75rem;padding:1rem;transition:all 0.5s;">
+            <div class="glass-corner"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></div>
+            <div style="width:3rem;height:3rem;border-radius:50%;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;padding:0.375rem;overflow:hidden;">
+              <img src="images/logo.png" alt="SPEC" style="width:100%;height:100%;object-fit:contain;">
+            </div>
+            <span style="font-size:0.875rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;">SPEC Website</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Contact Us -->
+      <div class="reveal">
+        <h2 class="section-heading" style="margin-bottom:3rem;">Contact Us</h2>
+        <div class="glass-card" style="border-radius:1rem;padding:2rem 2.5rem;">
+          <div class="glass-corner"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></div>
+          <form id="contactForm" class="contact-form" novalidate style="display:flex;flex-direction:column;gap:1.5rem;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+              <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                <label>
+                  <span>First Name *</span>
+                  <span id="firstNameError" class="form-error"></span>
+                </label>
+                <input type="text" name="firstName" placeholder="Jane">
+              </div>
+              <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                <label>
+                  <span>Last Name *</span>
+                  <span id="lastNameError" class="form-error"></span>
+                </label>
+                <input type="text" name="lastName" placeholder="Doe">
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+              <label>
+                <span>Email Address *</span>
+                <span id="emailError" class="form-error"></span>
+              </label>
+              <input type="email" name="email" placeholder="jane@example.com">
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+              <label>
+                <span>Message *</span>
+                <span id="messageError" class="form-error"></span>
+              </label>
+              <textarea name="message" rows="4" placeholder="How can we help your startup journey?"></textarea>
+            </div>
+            <button type="submit" class="btn-primary" style="width:100%;justify-content:center;margin-top:1rem;">
+              <span>Send Message</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ SCRIPTS ═══ -->
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/home.js"></script>
+
+  <!-- Desktop/Mobile team collage toggle -->
+  <script>
+    function toggleCollage() {
+      const d = document.getElementById('teamCollageDesktop');
+      const m = document.getElementById('teamCollageMobile');
+      if (!d || !m) return;
+      if (window.innerWidth >= 768) {
+        d.style.display = 'block';
+        m.style.display = 'none';
+      } else {
+        d.style.display = 'none';
+        m.style.display = 'flex';
+      }
+    }
+    window.addEventListener('resize', toggleCollage);
+    document.addEventListener('DOMContentLoaded', toggleCollage);
+  </script>
+
+</body>
+</html>
