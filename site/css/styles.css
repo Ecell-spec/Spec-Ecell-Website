@@ -229,6 +229,7 @@ input, textarea, select { font-family: inherit; }
   font-size: 0.875rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  white-space: nowrap;
 }
 
 .navbar-links {
@@ -660,13 +661,16 @@ a:hover .glass-corner svg { color: #fff; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: grayscale(100%);
   transition: all 0.7s;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+  transform: translateZ(0);
+  filter: grayscale(100%);
 }
 
 .people-card:hover img {
+  transform: scale(1.05) translateZ(0);
   filter: grayscale(0%);
-  transform: scale(1.05);
 }
 
 .people-card-overlay {
@@ -1260,6 +1264,10 @@ a:hover .glass-corner svg { color: #fff; }
 }
 
 @media (max-width: 767px) {
+  .navbar {
+    width: calc(100% - 2rem);
+    justify-content: space-between;
+  }
   .navbar-links { display: none; }
   .navbar-toggle { display: flex; }
   .hero-title { font-size: 3rem; }
@@ -1368,6 +1376,11 @@ body.admin-body {
   background: rgba(255,255,255,0.06);
 }
 
+.form-group select option {
+  background-color: var(--admin-bg);
+  color: #fff;
+}
+
 .admin-sidebar {
   width: 16rem;
   background: #000;
@@ -1413,12 +1426,17 @@ body.admin-body {
 .sidebar-links a:hover,
 .sidebar-links a.active {
   color: #fff;
-  background: rgba(251,191,36,0.08);
+  background: linear-gradient(135deg, rgba(251,191,36,0.1) 0%, rgba(251,191,36,0.02) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 1px rgba(251,191,36,0.2), 0 4px 12px rgba(0,0,0,0.2);
 }
 
 .sidebar-links a.active {
   color: var(--admin-primary);
-  border: 1px solid rgba(251,191,36,0.15);
+  border: 1px solid rgba(251,191,36,0.25);
+  background: linear-gradient(135deg, rgba(251,191,36,0.15) 0%, rgba(251,191,36,0.05) 100%);
+  box-shadow: inset 0 1.5px 1.5px rgba(251,191,36,0.35), 0 8px 20px rgba(0,0,0,0.3);
 }
 
 .sidebar-footer {
@@ -1645,3 +1663,37 @@ body.admin-body {
   }
 }
 
+/* ── Registration filter tabs ─────────────────── */
+.reg-tab {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 9999px;
+  padding: 0.4rem 1rem;
+  color: var(--admin-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.reg-tab:hover {
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+}
+.reg-tab.active {
+  background: rgba(251,191,36,0.15);
+  border-color: rgba(251,191,36,0.4);
+  color: #fbbf24;
+}
+
+/* QR Pass modal email sent badge */
+.email-sent-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.7rem;
+  color: #34d399;
+  font-weight: 600;
+}

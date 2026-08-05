@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event QR Scanner — SPEC E-Cell</title>
+  <link rel="icon" href="images/logo.png" type="image/png">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    body { background: #000; color: #fff; font-family: 'Outfit', sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    #reader { width: 100%; max-width: 600px; margin: 0 auto; background: #111; box-shadow: 0 4px 30px rgba(0,0,0,0.5); }
+    #reader video { object-fit: cover; border-radius: 1rem; }
+    .header { padding: 1rem; text-align: center; background: rgba(0,0,0,0.8); border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .status-box { padding: 1.5rem; text-align: center; font-size: 1.2rem; font-weight: 600; min-height: 100px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .success { color: #34d399; }
+    .error { color: #f87171; }
+    .idle { color: #a3a3a3; }
+    .details { font-size: 0.9rem; color: #d4d4d4; margin-top: 0.5rem; font-weight: 400; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h2 style="margin:0;font-size:1.25rem;">SPEC E-Cell Scanner</h2>
+    <p style="margin:0;color:#a3a3a3;font-size:0.8rem;">Point camera at QR Code</p>
+  </div>
+
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:1rem;">
+    <div id="reader"></div>
+  </div>
+
+  <div class="status-box" id="statusBox">
+    <div class="idle">Ready to scan...</div>
+  </div>
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script type="module">
+eval(decodeURIComponent(escape(atob('CiAgICBpbXBvcnQgeyBkYiwgZ2V0QWxsLCB1cGRhdGUgfSBmcm9tICcuL2pzL2ZpcmViYXNlLWNvbmZpZy5qcyc7CiAgICAKICAgIGNvbnN0IHN0YXR1c0JveCA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdzdGF0dXNCb3gnKTsKICAgIGxldCBpc1Byb2Nlc3NpbmcgPSBmYWxzZTsKICAgIGxldCBhbGxSZWdpc3RyYXRpb25zID0gW107CgogICAgLy8gUHJlLWZldGNoIHJlZ2lzdHJhdGlvbnMgdG8gbWFrZSBzY2FubmluZyBibGF6aW5nIGZhc3QKICAgIGFzeW5jIGZ1bmN0aW9uIGluaXQoKSB7CiAgICAgIHN0YXR1c0JveC5pbm5lckhUTUwgPSAnPGRpdiBjbGFzcz0iaWRsZSI+TG9hZGluZyBkYXRhYmFzZS4uLjwvZGl2Pic7CiAgICAgIHRyeSB7CiAgICAgICAgYWxsUmVnaXN0cmF0aW9ucyA9IGF3YWl0IGdldEFsbCgncmVnaXN0cmF0aW9ucycpOwogICAgICAgIHN0YXR1c0JveC5pbm5lckhUTUwgPSAnPGRpdiBjbGFzcz0iaWRsZSI+UmVhZHkgdG8gc2Nhbi48L2Rpdj4nOwogICAgICAgIHN0YXJ0U2Nhbm5lcigpOwogICAgICB9IGNhdGNoIChlcnIpIHsKICAgICAgICBzdGF0dXNCb3guaW5uZXJIVE1MID0gYDxkaXYgY2xhc3M9ImVycm9yIj5GYWlsZWQgdG8gY29ubmVjdCB0byBkYXRhYmFzZS48YnI+PHNwYW4gY2xhc3M9ImRldGFpbHMiPiR7ZXJyLm1lc3NhZ2V9PC9zcGFuPjwvZGl2PmA7CiAgICAgIH0KICAgIH0KCiAgICBmdW5jdGlvbiBzdGFydFNjYW5uZXIoKSB7CiAgICAgIGNvbnN0IGh0bWw1UXJDb2RlID0gbmV3IEh0bWw1UXJjb2RlKCJyZWFkZXIiKTsKICAgICAgY29uc3QgY29uZmlnID0geyBmcHM6IDEwLCBxcmJveDogeyB3aWR0aDogMjUwLCBoZWlnaHQ6IDI1MCB9IH07CiAgICAgIAogICAgICBodG1sNVFyQ29kZS5zdGFydCh7IGZhY2luZ01vZGU6ICJlbnZpcm9ubWVudCIgfSwgY29uZmlnLCBhc3luYyAoZGVjb2RlZFRleHQpID0+IHsKICAgICAgICBpZiAoaXNQcm9jZXNzaW5nKSByZXR1cm47CiAgICAgICAgaXNQcm9jZXNzaW5nID0gdHJ1ZTsKICAgICAgICAKICAgICAgICBzdGF0dXNCb3guaW5uZXJIVE1MID0gJzxkaXYgY2xhc3M9ImlkbGUiPlByb2Nlc3NpbmcuLi48L2Rpdj4nOwogICAgICAgIAogICAgICAgIC8vIEZpbmQgbWF0Y2hpbmcgcmVnaXN0cmF0aW9uIGJ5IGNvbmZpcm1hdGlvbkNvZGUgb3IgSUQKICAgICAgICBjb25zdCBtYXRjaCA9IGFsbFJlZ2lzdHJhdGlvbnMuZmluZChyID0+IHIuY29uZmlybWF0aW9uQ29kZSA9PT0gZGVjb2RlZFRleHQgfHwgci5pZCA9PT0gZGVjb2RlZFRleHQpOwogICAgICAgIAogICAgICAgIGlmICghbWF0Y2gpIHsKICAgICAgICAgIHN0YXR1c0JveC5pbm5lckhUTUwgPSBgPGRpdiBjbGFzcz0iZXJyb3IiPkludmFsaWQgUVIgQ29kZTxicj48c3BhbiBjbGFzcz0iZGV0YWlscyI+Q29kZSBub3QgZm91bmQgaW4gZGF0YWJhc2UuPC9zcGFuPjwvZGl2PmA7CiAgICAgICAgICBzZXRUaW1lb3V0KCgpID0+IGlzUHJvY2Vzc2luZyA9IGZhbHNlLCAyMDAwKTsKICAgICAgICAgIHJldHVybjsKICAgICAgICB9CgogICAgICAgIGlmIChtYXRjaC5hdHRlbmRlZCkgewogICAgICAgICAgc3RhdHVzQm94LmlubmVySFRNTCA9IGA8ZGl2IGNsYXNzPSJlcnJvciI+QWxyZWFkeSBTY2FubmVkPGJyPjxzcGFuIGNsYXNzPSJkZXRhaWxzIj4ke21hdGNoLm5hbWV9ICgke21hdGNoLnN0dWRlbnRJZH0pPGJyPlNjYW5uZWQgcHJldmlvdXNseS48L3NwYW4+PC9kaXY+YDsKICAgICAgICAgIHNldFRpbWVvdXQoKCkgPT4gaXNQcm9jZXNzaW5nID0gZmFsc2UsIDI1MDApOwogICAgICAgICAgcmV0dXJuOwogICAgICAgIH0KCiAgICAgICAgdHJ5IHsKICAgICAgICAgIGF3YWl0IHVwZGF0ZSgncmVnaXN0cmF0aW9ucycsIG1hdGNoLmlkLCB7IGF0dGVuZGVkOiB0cnVlIH0pOwogICAgICAgICAgbWF0Y2guYXR0ZW5kZWQgPSB0cnVlOyAvLyBVcGRhdGUgbG9jYWwgY2FjaGUKICAgICAgICAgIHN0YXR1c0JveC5pbm5lckhUTUwgPSBgPGRpdiBjbGFzcz0ic3VjY2VzcyI+PyBBdHRlbmRhbmNlIFZlcmlmaWVkPGJyPjxzcGFuIGNsYXNzPSJkZXRhaWxzIiBzdHlsZT0iY29sb3I6I2ZmZjsiPiR7bWF0Y2gubmFtZX0gKCR7bWF0Y2guc3R1ZGVudElkfSk8L3NwYW4+PC9kaXY+YDsKICAgICAgICB9IGNhdGNoIChlcnIpIHsKICAgICAgICAgIHN0YXR1c0JveC5pbm5lckhUTUwgPSBgPGRpdiBjbGFzcz0iZXJyb3IiPkZhaWxlZCB0byB1cGRhdGU8YnI+PHNwYW4gY2xhc3M9ImRldGFpbHMiPiR7ZXJyLm1lc3NhZ2V9PC9zcGFuPjwvZGl2PmA7CiAgICAgICAgfQogICAgICAgIAogICAgICAgIHNldFRpbWVvdXQoKCkgPT4gaXNQcm9jZXNzaW5nID0gZmFsc2UsIDI1MDApOwogICAgICB9LCAoZXJyKSA9PiB7CiAgICAgICAgLy8gSWdub3JlIG5vcm1hbCBzY2FuIGZyYW1lIGVycm9ycwogICAgICB9KS5jYXRjaChlcnIgPT4gewogICAgICAgIHN0YXR1c0JveC5pbm5lckhUTUwgPSBgPGRpdiBjbGFzcz0iZXJyb3IiPkNhbWVyYSBFcnJvcjxicj48c3BhbiBjbGFzcz0iZGV0YWlscyI+JHtlcnIubWVzc2FnZX08L3NwYW4+PC9kaXY+YDsKICAgICAgfSk7CiAgICB9CgogICAgLy8gU3RhcnQKICAgIGluaXQoKTsKICA='))));
+</script>
+</body>
+</html>

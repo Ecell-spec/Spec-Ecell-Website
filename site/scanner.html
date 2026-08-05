@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event QR Scanner — SPEC E-Cell</title>
+  <link rel="icon" href="images/logo.png" type="image/png">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    body { background: #000; color: #fff; font-family: 'Outfit', sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    #reader { width: 100%; max-width: 600px; margin: 0 auto; background: #111; box-shadow: 0 4px 30px rgba(0,0,0,0.5); }
+    #reader video { object-fit: cover; border-radius: 1rem; }
+    .header { padding: 1rem; text-align: center; background: rgba(0,0,0,0.8); border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .status-box { padding: 1.5rem; text-align: center; font-size: 1.2rem; font-weight: 600; min-height: 100px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .success { color: #34d399; }
+    .error { color: #f87171; }
+    .idle { color: #a3a3a3; }
+    .details { font-size: 0.9rem; color: #d4d4d4; margin-top: 0.5rem; font-weight: 400; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h2 style="margin:0;font-size:1.25rem;">SPEC E-Cell Scanner</h2>
+    <p style="margin:0;color:#a3a3a3;font-size:0.8rem;">Point camera at QR Code</p>
+  </div>
+
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:1rem;">
+    <div id="reader"></div>
+  </div>
+
+  <div class="status-box" id="statusBox">
+    <div class="idle">Ready to scan...</div>
+  </div>
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script type="module">
+    import { db, getAll, update } from './js/firebase-config.js';
+    
+    const statusBox = document.getElementById('statusBox');
+    let isProcessing = false;
+    let allRegistrations = [];
+
+    // Pre-fetch registrations to make scanning blazing fast
+    async function init() {
+      statusBox.innerHTML = '<div class="idle">Loading database...</div>';
+      try {
+        allRegistrations = await getAll('registrations');
+        statusBox.innerHTML = '<div class="idle">Ready to scan.</div>';
+        startScanner();
+      } catch (err) {
+        statusBox.innerHTML = `<div class="error">Failed to connect to database.<br><span class="details">${err.message}</span></div>`;
+      }
+    }
+
+    function startScanner() {
+      const html5QrCode = new Html5Qrcode("reader");
+      const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+      
+      html5QrCode.start({ facingMode: "environment" }, config, async (decodedText) => {
+        if (isProcessing) return;
+        isProcessing = true;
+        
+        statusBox.innerHTML = '<div class="idle">Processing...</div>';
+        
+        // Find matching registration by confirmationCode or ID
+        const match = allRegistrations.find(r => r.confirmationCode === decodedText || r.id === decodedText);
+        
+        if (!match) {
+          statusBox.innerHTML = `<div class="error">Invalid QR Code<br><span class="details">Code not found in database.</span></div>`;
+          setTimeout(() => isProcessing = false, 2000);
+          return;
+        }
+
+        if (match.attended) {
+          statusBox.innerHTML = `<div class="error">Already Scanned<br><span class="details">${match.name} (${match.studentId})<br>Scanned previously.</span></div>`;
+          setTimeout(() => isProcessing = false, 2500);
+          return;
+        }
+
+        try {
+          await update('registrations', match.id, { attended: true });
+          match.attended = true; // Update local cache
+          statusBox.innerHTML = `<div class="success">? Attendance Verified<br><span class="details" style="color:#fff;">${match.name} (${match.studentId})</span></div>`;
+        } catch (err) {
+          statusBox.innerHTML = `<div class="error">Failed to update<br><span class="details">${err.message}</span></div>`;
+        }
+        
+        setTimeout(() => isProcessing = false, 2500);
+      }, (err) => {
+        // Ignore normal scan frame errors
+      }).catch(err => {
+        statusBox.innerHTML = `<div class="error">Camera Error<br><span class="details">${err.message}</span></div>`;
+      });
+    }
+
+    // Start
+    init();
+  </script>
+</body>
+</html>

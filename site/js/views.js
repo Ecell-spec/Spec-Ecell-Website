@@ -275,34 +275,42 @@ async function loadHomeData() {
 
     // Render supports
     const supportGrid = document.getElementById('supportGrid');
-    if (supportGrid && homepageContent?.leadership) {
-      supportGrid.innerHTML = homepageContent.leadership.map(l => `
-        <div class="people-card reveal">
-          <img src="${l.photoUrl || 'images/support/support-1.jpg'}" alt="${l.name}" loading="lazy">
-          <div class="people-card-overlay"></div>
-          <div class="glass-corner">${Icons.arrowUpRight}</div>
-          <div class="people-card-info">
-            <span class="people-role-badge">${l.role}</span>
-            <h3 class="font-display font-bold" style="font-size:1.125rem;">${l.name}</h3>
+    if (supportGrid) {
+      if (homepageContent?.leadership && homepageContent.leadership.length > 0) {
+        supportGrid.innerHTML = homepageContent.leadership.map(l => `
+          <div class="people-card reveal">
+            <img src="${l.photoUrl || 'images/support/support-1.jpg'}" alt="${l.name}" loading="lazy">
+            <div class="people-card-overlay"></div>
+            <div class="glass-corner">${Icons.arrowUpRight}</div>
+            <div class="people-card-info">
+              <span class="people-role-badge">${l.role}</span>
+              <h3 class="font-display font-bold" style="font-size:1.125rem;">${l.name}</h3>
+            </div>
           </div>
-        </div>
-      `).join('');
+        `).join('');
+      } else {
+        supportGrid.innerHTML = `<p style="grid-column:1/-1;color:#737373;text-align:center;padding:2rem;">Data coming soon.</p>`;
+      }
     }
 
     // Render Faculty
     const facultyGrid = document.getElementById('facultyGrid');
-    if (facultyGrid && homepageContent?.faculty) {
-      facultyGrid.innerHTML = homepageContent.faculty.map(f => `
-        <div class="people-card reveal">
-          <img src="${f.photoUrl || 'images/support/support-1.jpg'}" alt="${f.name}" loading="lazy">
-          <div class="people-card-overlay"></div>
-          <div class="glass-corner">${Icons.arrowUpRight}</div>
-          <div class="people-card-info">
-            <span class="people-role-badge">${f.role || f.title || ''}</span>
-            <h3 class="font-display font-bold" style="font-size:1.125rem;">${f.name}</h3>
+    if (facultyGrid) {
+      if (homepageContent?.faculty && homepageContent.faculty.length > 0) {
+        facultyGrid.innerHTML = homepageContent.faculty.map(f => `
+          <div class="people-card reveal">
+            <img src="${f.photoUrl || 'images/support/support-1.jpg'}" alt="${f.name}" loading="lazy">
+            <div class="people-card-overlay"></div>
+            <div class="glass-corner">${Icons.arrowUpRight}</div>
+            <div class="people-card-info">
+              <span class="people-role-badge">${f.role || f.title || ''}</span>
+              <h3 class="font-display font-bold" style="font-size:1.125rem;">${f.name}</h3>
+            </div>
           </div>
-        </div>
-      `).join('');
+        `).join('');
+      } else {
+        facultyGrid.innerHTML = `<p style="grid-column:1/-1;color:#737373;text-align:center;padding:2rem;">Data coming soon.</p>`;
+      }
     }
 
     // Render Collage
@@ -310,76 +318,92 @@ async function loadHomeData() {
 
     // Render Events List
     const evGrid = document.getElementById('eventsGrid');
-    if (evGrid && eventsList.length > 0) {
-      evGrid.innerHTML = eventsList.slice(0, 3).map(e => `
-        <a href="#/events" class="event-card reveal">
-          <img src="${e.bannerImage || 'images/events/event-1.jpg'}" alt="${e.title}" loading="lazy">
-          <div class="event-card-overlay"></div>
-          <span class="event-status-badge">${e.status}</span>
-          <div class="glass-corner">${Icons.arrowUpRight}</div>
-          <div class="event-card-content">
-            <h3 class="font-display font-bold" style="font-size:1.5rem;">${e.title}</h3>
-            <div class="event-card-cta">
-              <span style="font-size:0.875rem;text-transform:uppercase;letter-spacing:0.05em;font-weight:600;display:flex;align-items:center;gap:0.5rem;">
-                View Details ${Icons.arrowUpRight}
-              </span>
+    if (evGrid) {
+      if (eventsList.length > 0) {
+        evGrid.innerHTML = eventsList.slice(0, 3).map(e => `
+          <a href="#/events" class="event-card reveal">
+            <img src="${e.bannerImage || 'images/events/event-1.jpg'}" alt="${e.title}" loading="lazy">
+            <div class="event-card-overlay"></div>
+            <span class="event-status-badge">${e.status}</span>
+            <div class="glass-corner">${Icons.arrowUpRight}</div>
+            <div class="event-card-content">
+              <h3 class="font-display font-bold" style="font-size:1.5rem;">${e.title}</h3>
+              <div class="event-card-cta">
+                <span style="font-size:0.875rem;text-transform:uppercase;letter-spacing:0.05em;font-weight:600;display:flex;align-items:center;gap:0.5rem;">
+                  View Details ${Icons.arrowUpRight}
+                </span>
+              </div>
             </div>
-          </div>
-        </a>
-      `).join('');
+          </a>
+        `).join('');
+      } else {
+        evGrid.innerHTML = `<p style="grid-column:1/-1;color:#737373;text-align:center;padding:2rem;">No events scheduled at the moment.</p>`;
+      }
     }
 
     // Render Blogs List
     const blGrid = document.getElementById('blogsGrid');
-    if (blGrid && blogsList.length > 0) {
-      blGrid.innerHTML = blogsList.slice(0, 2).map(b => `
-        <a href="#/blog" class="blog-card reveal">
-          <div class="blog-card-image">
-            <img src="${b.coverImage || 'images/gallery/gallery-1.jpg'}" alt="${b.title}" loading="lazy">
-          </div>
-          <div class="blog-meta">
-            <span>${new Date(b.createdAt).toLocaleDateString()}</span>
-            <span class="blog-meta-dot"></span>
-            <span>${b.category || 'Article'}</span>
-          </div>
-          <h3 class="font-display font-bold" style="font-size:1.5rem;">${b.title}</h3>
-        </a>
-      `).join('');
+    if (blGrid) {
+      if (blogsList.length > 0) {
+        blGrid.innerHTML = blogsList.slice(0, 2).map(b => `
+          <a href="#/blog" class="blog-card reveal">
+            <div class="blog-card-image">
+              <img src="${b.coverImage || 'images/gallery/gallery-1.jpg'}" alt="${b.title}" loading="lazy">
+            </div>
+            <div class="blog-meta">
+              <span>${new Date(b.createdAt).toLocaleDateString()}</span>
+              <span class="blog-meta-dot"></span>
+              <span>${b.category || 'Article'}</span>
+            </div>
+            <h3 class="font-display font-bold" style="font-size:1.5rem;">${b.title}</h3>
+          </a>
+        `).join('');
+      } else {
+        blGrid.innerHTML = `<p style="grid-column:1/-1;color:#737373;text-align:center;padding:2rem;">No insights published yet.</p>`;
+      }
     }
 
     // Render Gallery
     const galGrid = document.getElementById('galleryGrid');
-    if (galGrid && galleryList.length > 0) {
-      galGrid.innerHTML = galleryList.map((g, i) => `
-        <div class="masonry-item glass-card reveal">
-          <img src="${g.imageUrl || g}" alt="Highlight photo ${i + 1}" loading="lazy">
-        </div>
-      `).join('');
+    if (galGrid) {
+      if (galleryList.length > 0) {
+        galGrid.innerHTML = galleryList.map((g, i) => `
+          <div class="masonry-item glass-card reveal">
+            <img src="${g.imageUrl || g}" alt="Highlight photo ${i + 1}" loading="lazy">
+          </div>
+        `).join('');
+      } else {
+        galGrid.innerHTML = `<p style="grid-column:1/-1;color:#737373;text-align:center;padding:2rem;">Gallery is empty.</p>`;
+      }
     }
 
     // Render FAQ
     const faqGrid = document.getElementById('faqList');
-    if (faqGrid && homepageContent?.faq) {
-      faqGrid.innerHTML = homepageContent.faq.map((f, i) => `
-        <div class="faq-item ${i === 0 ? 'open' : ''}">
-          <button class="faq-question">
-            <span>${f.question}</span>
-            <div class="faq-toggle">${Icons.chevronDown}</div>
-          </button>
-          <div class="faq-answer">
-            <div class="faq-answer-inner">${f.answer}</div>
+    if (faqGrid) {
+      if (homepageContent?.faq && homepageContent.faq.length > 0) {
+        faqGrid.innerHTML = homepageContent.faq.map((f, i) => `
+          <div class="faq-item ${i === 0 ? 'open' : ''}">
+            <button class="faq-question">
+              <span>${f.question}</span>
+              <div class="faq-toggle">${Icons.chevronDown}</div>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">${f.answer}</div>
+            </div>
           </div>
-        </div>
-      `).join('');
+        `).join('');
 
-      // Accordion click bindings
-      faqGrid.querySelectorAll('.faq-item').forEach(item => {
-        item.querySelector('.faq-question').addEventListener('click', () => {
-          const isOpen = item.classList.contains('open');
-          faqGrid.querySelectorAll('.faq-item').forEach(el => el.classList.remove('open'));
-          if (!isOpen) item.classList.add('open');
+        // Accordion click bindings
+        faqGrid.querySelectorAll('.faq-item').forEach(item => {
+          item.querySelector('.faq-question').addEventListener('click', () => {
+            const isOpen = item.classList.contains('open');
+            faqGrid.querySelectorAll('.faq-item').forEach(el => el.classList.remove('open'));
+            if (!isOpen) item.classList.add('open');
+          });
         });
-      });
+      } else {
+        faqGrid.innerHTML = `<p style="color:#737373;text-align:center;padding:2rem;">No FAQs available.</p>`;
+      }
     }
 
   } catch (err) {
@@ -497,17 +521,22 @@ function renderHomeTeamCollage() {
 
   const filtered = teamMembers.filter(m => m.active !== false).slice(0, 19);
 
-  desktop.innerHTML = filtered.map((m, i) => `
-    <div class="team-collage-card" style="top:${positions[i].top};left:${positions[i].left};z-index:${positions[i].z};transform:rotate(${positions[i].rotate}deg);opacity:0;animation:fadeInUp 0.4s ${i * 40}ms forwards;">
-      <img src="${m.photoUrl}" alt="${m.name}" loading="lazy">
-    </div>
-  `).join('');
+  if (filtered.length === 0) {
+    desktop.innerHTML = `<p style="color:#737373;text-align:center;width:100%;">Team members coming soon.</p>`;
+    mobile.innerHTML = `<p style="color:#737373;text-align:center;width:100%;">Team members coming soon.</p>`;
+  } else {
+    desktop.innerHTML = filtered.map((m, i) => `
+      <div class="team-collage-card" style="top:${positions[i]?.top || '0'};left:${positions[i]?.left || '0'};z-index:${positions[i]?.z || '0'};transform:rotate(${positions[i]?.rotate || '0'}deg);opacity:0;animation:fadeInUp 0.4s ${i * 40}ms forwards;">
+        <img src="${m.photoUrl}" alt="${m.name}" loading="lazy">
+      </div>
+    `).join('');
 
-  mobile.innerHTML = filtered.map(m => `
-    <div class="team-collage-card bounce-card" style="position:relative;width:6rem;height:7rem;">
-      <img src="${m.photoUrl}" alt="${m.name}" loading="lazy">
-    </div>
-  `).join('');
+    mobile.innerHTML = filtered.map(m => `
+      <div class="team-collage-card bounce-card" style="position:relative;width:6rem;height:7rem;">
+        <img src="${m.photoUrl}" alt="${m.name}" loading="lazy">
+      </div>
+    `).join('');
+  }
 
   // Toggle visible block
   if (window.innerWidth >= 768) {
