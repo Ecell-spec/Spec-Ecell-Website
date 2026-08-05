@@ -39,7 +39,7 @@ export default function AdminSettingsPage() {
   const fetchSettings = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/settings').then((r) => r.json());
+      const res = await fetch('/api/settings.json').then((r) => r.json());
       if (res.success && res.data) {
         setSettings(res.data);
       }

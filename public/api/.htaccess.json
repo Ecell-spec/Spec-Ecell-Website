@@ -1,0 +1,2 @@
+# Force Apache to serve all files in this directory with application/json mime-type
+ForceType application/json

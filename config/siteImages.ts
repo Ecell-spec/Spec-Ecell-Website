@@ -35,13 +35,13 @@ export const fetchSiteData = async () => {
     const fetchOptions: RequestInit = { cache: 'no-store' };
     
     const [homepageRes, aboutRes, eventsRes, blogsRes, galleryRes, teamRes, settingsRes] = await Promise.all([
-      fetch(`${baseUrl}/api/homepage`, fetchOptions).then((r) => r.json()).catch(() => null),
-      fetch(`${baseUrl}/api/about`, fetchOptions).then((r) => r.json()).catch(() => null),
-      fetch(`${baseUrl}/api/events`, fetchOptions).then((r) => r.json()).catch(() => null),
-      fetch(`${baseUrl}/api/blogs`, fetchOptions).then((r) => r.json()).catch(() => null),
-      fetch(`${baseUrl}/api/gallery`, fetchOptions).then((r) => r.json()).catch(() => null),
-      fetch(`${baseUrl}/api/team`, fetchOptions).then((r) => r.json()).catch(() => null),
-      fetch(`${baseUrl}/api/settings`, fetchOptions).then((r) => r.json()).catch(() => null),
+      fetch(`${baseUrl}/api/homepage.json`, fetchOptions).then((r) => r.json()).catch(() => null),
+      fetch(`${baseUrl}/api/about.json`, fetchOptions).then((r) => r.json()).catch(() => null),
+      fetch(`${baseUrl}/api/events.json`, fetchOptions).then((r) => r.json()).catch(() => null),
+      fetch(`${baseUrl}/api/blogs.json`, fetchOptions).then((r) => r.json()).catch(() => null),
+      fetch(`${baseUrl}/api/gallery.json`, fetchOptions).then((r) => r.json()).catch(() => null),
+      fetch(`${baseUrl}/api/team.json`, fetchOptions).then((r) => r.json()).catch(() => null),
+      fetch(`${baseUrl}/api/settings.json`, fetchOptions).then((r) => r.json()).catch(() => null),
     ]);
 
     if (settingsRes?.success && settingsRes.data) {

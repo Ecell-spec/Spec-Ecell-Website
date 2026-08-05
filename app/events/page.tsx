@@ -71,7 +71,7 @@ export default function EventsPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/events')
+    fetch('/api/events.json')
       .then((res) => res.json())
       .then((json) => {
         if (json.success && Array.isArray(json.data)) {

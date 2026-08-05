@@ -40,7 +40,7 @@ export default function AdminAboutCMSPage() {
   const fetchAboutData = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/about');
+      const res = await fetch('/api/about.json');
       const json = await res.json();
       if (json.success && json.data) {
         setAboutData(json.data);

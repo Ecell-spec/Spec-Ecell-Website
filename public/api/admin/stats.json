@@ -1,0 +1,27 @@
+{
+  "success": true,
+  "data": {
+    "events": {
+      "total": 0,
+      "upcoming": 0,
+      "live": 0,
+      "completed": 0,
+      "cancelled": 0
+    },
+    "blogs": {
+      "total": 0,
+      "published": 0,
+      "draft": 0,
+      "archived": 0
+    },
+    "teamCount": 0,
+    "contact": {
+      "unread": 0,
+      "total": 0
+    },
+    "registrations": {
+      "confirmed": 0,
+      "total": 0
+    }
+  }
+}

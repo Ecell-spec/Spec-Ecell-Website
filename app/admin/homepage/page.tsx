@@ -53,7 +53,7 @@ export default function AdminHomepageCMSPage() {
   const fetchHomepageData = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/homepage');
+      const res = await fetch('/api/homepage.json');
       const json = await res.json();
       if (json.success && json.data) {
         setHomepage(json.data);

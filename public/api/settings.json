@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "collegeName": "National Institute of Technology & Entrepreneurship",
+    "logoUrl": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&q=80&w=250",
+    "email": "contact@ecell.edu.in",
+    "phone": "+91 98765 43210",
+    "address": "E-Cell Incubation Block, Innovation Center Campus, New Delhi 110001",
+    "footerText": "© 2026 E-Cell. Fostering future founders & technology innovators worldwide.",
+    "instagramUrl": "https://instagram.com/ecell_official",
+    "linkedinUrl": "https://linkedin.com/company/ecell-official",
+    "twitterUrl": "https://twitter.com/ecell_official",
+    "youtubeUrl": "https://youtube.com/@ecell_official",
+    "githubUrl": "https://github.com/ecell-official",
+    "updatedAt": "2026-08-04T09:48:44.946Z"
+  }
+}

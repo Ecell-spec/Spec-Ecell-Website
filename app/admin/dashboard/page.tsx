@@ -32,8 +32,8 @@ export default function AdminDashboardPage() {
     setIsLoading(true);
     try {
       const [statsRes, eventsRes] = await Promise.all([
-        fetch('/api/admin/stats').then((r) => r.json()),
-        fetch('/api/events?limit=5').then((r) => r.json()),
+        fetch('/api/admin/stats.json').then((r) => r.json()),
+        fetch('/api/events.json').then((r) => r.json()),
       ]);
 
       if (statsRes.success) setStats(statsRes.data);

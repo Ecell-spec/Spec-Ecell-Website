@@ -25,7 +25,7 @@ export default function BlogPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/blogs')
+    fetch('/api/blogs.json')
       .then((res) => res.json())
       .then((json) => {
         if (json.success && Array.isArray(json.data)) {

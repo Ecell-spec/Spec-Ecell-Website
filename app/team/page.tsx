@@ -116,7 +116,7 @@ export default function TeamPage() {
   const [teamData, setTeamData] = useState<any[]>(siteImages.teamDepartments);
 
   useEffect(() => {
-    fetch('/api/team')
+    fetch('/api/team.json')
       .then((res) => res.json())
       .then((json) => {
         if (json.success && Array.isArray(json.data)) {

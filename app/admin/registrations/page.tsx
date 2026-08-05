@@ -37,7 +37,7 @@ export default function AdminRegistrationsPage() {
 
   const fetchEventsList = async () => {
     try {
-      const res = await fetch('/api/events?limit=50').then((r) => r.json());
+      const res = await fetch('/api/events.json').then((r) => r.json());
       if (res.success) {
         setEvents(res.data);
       }

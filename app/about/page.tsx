@@ -10,7 +10,7 @@ export default function AboutPage() {
   const [aboutData, setAboutData] = useState<any>(null);
 
   useEffect(() => {
-    fetch('/api/about')
+    fetch('/api/about.json')
       .then((res) => res.json())
       .then((json) => {
         if (json.success && json.data) {

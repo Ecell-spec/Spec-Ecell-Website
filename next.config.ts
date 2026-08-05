@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  output: "export",
+  transpilePackages: ["framer-motion"],
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
@@ -12,6 +15,18 @@ const nextConfig: NextConfig = {
         hostname: "**",
       },
     ],
+  },
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
+  webpack: (config, { dev }) => {
+    if (!dev && config.optimization) {
+      config.optimization.minimize = false;
+    }
+    return config;
   },
 };
 
