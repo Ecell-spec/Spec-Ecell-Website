@@ -186,11 +186,22 @@ input, textarea, select { font-family: inherit; }
    ══════════════════════════════════════════════════════════════════ */
 
 /* ── Navbar ─────────────────────────────────────────────────────── */
+@keyframes slideDownNavbar {
+  from {
+    transform: translate(-50%, -100px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
 .navbar {
   position: fixed;
   top: 1rem;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -100px);
   z-index: 100;
   display: flex;
   align-items: center;
@@ -201,7 +212,7 @@ input, textarea, select { font-family: inherit; }
   background: rgba(0,0,0,0.6);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  animation: navbar-glow 3s ease-in-out infinite;
+  animation: slideDownNavbar 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards, navbar-glow 3s ease-in-out infinite;
 }
 
 .navbar:hover { animation-duration: 2s; border-color: rgba(255,255,255,0.4); }
@@ -228,16 +239,42 @@ input, textarea, select { font-family: inherit; }
 }
 
 .navbar-links a {
+  position: relative;
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: rgba(255,255,255,0.7);
   transition: color 0.3s;
   font-weight: 500;
+  padding-bottom: 4px;
 }
 
-.navbar-links a:hover,
-.navbar-links a.active { color: #fff; }
+.navbar-links a::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background-color: #fbbf24;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.navbar-links a:hover {
+  color: #fff;
+}
+
+.navbar-links a:hover::after,
+.navbar-links a.active::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.navbar-links a.active {
+  color: #fbbf24 !important;
+}
 
 /* Mobile menu toggle */
 .navbar-toggle {
