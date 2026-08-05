@@ -7,334 +7,35 @@
   <meta name="description" content="SPEC E-Cell: Empowering the next generation of innovators and entrepreneurs at SPEC Hyderabad.">
   <link rel="icon" href="images/logo.png" type="image/png">
   <link rel="stylesheet" href="css/styles.css">
-  <style>
-    /* Public landing smooth scrolling behavior */
-    html {
-      scroll-behavior: smooth;
-    }
-  </style>
 </head>
 <body>
 
-  <!-- ═══ HEADER NAVBAR ═══ -->
-  <nav class="navbar" id="spaNavbar">
-    <a href="#hero" style="display:flex;align-items:center;gap:0.5rem;">
-      <img src="images/logo.png" alt="E-CELL Logo" class="navbar-logo">
-      <span class="navbar-brand">SPEC E-CELL</span>
-    </a>
-    <ul class="navbar-links">
-      <li><a href="#hero" class="nav-link active">Home</a></li>
-      <li><a href="#about" class="nav-link">About Us</a></li>
-      <li><a href="#events" class="nav-link">Events</a></li>
-      <li><a href="#team" class="nav-link">Our Team</a></li>
-      <li><a href="#blog" class="nav-link">Blog</a></li>
-      <li><a href="#contact" class="nav-link">Contact</a></li>
-    </ul>
-    <button class="navbar-toggle" onclick="toggleMobileMenu()" aria-label="Toggle menu">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-    </button>
-  </nav>
-
-  <!-- MOBILE NAVIGATION -->
-  <div id="spaMobileMenu" class="mobile-menu">
-    <button onclick="toggleMobileMenu()" style="position:absolute;top:1.5rem;right:1.5rem;background:none;border:none;color:#fff;cursor:pointer;">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-    </button>
-    <a href="#hero" onclick="toggleMobileMenu()">Home</a>
-    <a href="#about" onclick="toggleMobileMenu()">About Us</a>
-    <a href="#events" onclick="toggleMobileMenu()">Events</a>
-    <a href="#team" onclick="toggleMobileMenu()">Our Team</a>
-    <a href="#blog" onclick="toggleMobileMenu()">Blog</a>
-    <a href="#contact" onclick="toggleMobileMenu()">Contact</a>
-  </div>
-
-  <!-- ═══ HERO SECTION ═══ -->
-  <section class="hero" id="hero">
-    <div class="hero-bg">
-      <img src="images/spec_low_elevation.avif" alt="SPEC College Building">
-      <div class="hero-bg-overlay"></div>
-    </div>
-    <div class="hero-content">
-      <div style="max-width:40rem;">
-        <h1 id="heroTitle" class="hero-title">Spec's<br>E-Cell</h1>
-        <p id="heroSubtitle" class="hero-subtitle">Empowering the next generation of innovators and entrepreneurs.</p>
-      </div>
-      <div class="hero-logo-circle">
-        <img src="images/hero-3d-logo.png" alt="E-CELL 3D Logo">
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══ LIVE EVENT BANNER ═══ -->
-  <section style="padding:3rem 1.5rem;background:#000;position:relative;z-index:20;">
-    <div style="max-width:80rem;margin:0 auto;" id="liveEventBanner">
-      <!-- Populated by JS -->
-    </div>
-  </section>
-
-  <!-- ═══ ABOUT US / CORE PILLARS ═══ -->
-  <section style="padding:8rem 2rem;background:#000;" id="about">
-    <div style="max-width:80rem;margin:0 auto;">
-      <h2 class="section-heading reveal" style="margin-bottom:4rem;text-align:center;">About Us</h2>
-      
-      <!-- Core Pillars Grid -->
-      <div class="grid sm:grid-cols-2 lg:grid-cols-4" style="gap:1.5rem;margin-bottom:6rem;" id="pillarsGrid">
-        <!-- Populated by JS -->
-      </div>
-
-      <!-- Stats Grid -->
-      <div class="grid grid-cols-2 md:grid-cols-4" style="gap:1.5rem;margin-bottom:6rem;" id="statsGrid">
-        <!-- Populated by JS -->
-      </div>
-
-      <!-- Timeline Milestones -->
-      <h2 class="section-heading reveal" style="text-align:center;margin-bottom:4rem;">Our Journey</h2>
-      <div style="position:relative;border-left:1px solid rgba(255,255,255,0.15);padding-left:2rem;display:flex;flex-direction:column;gap:3rem;max-width:48rem;margin:0 auto;" id="milestoneTimeline">
-        <!-- Populated by JS -->
-      </div>
-
-    </div>
-  </section>
-
-  <!-- MARQUEE 1 -->
-  <div id="marquee1"></div>
-
-  <!-- ═══ INSTITUTIONAL LEADERSHIP (SUPPORT) ═══ -->
-  <section style="padding:8rem 2rem;background:rgba(10,10,10,0.8);border-top:1px solid rgba(255,255,255,0.05);">
-    <div style="max-width:80rem;margin:0 auto;">
-      <div class="reveal" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;margin-bottom:4rem;gap:1rem;">
-        <div>
-          <span class="section-label">Institutional Leadership</span>
-          <h2 class="section-heading">Our Support</h2>
-        </div>
-        <p style="color:#a3a3a3;font-size:0.875rem;max-width:28rem;line-height:1.625;">Guided by the vision, wisdom, and steadfast encouragement of our college management.</p>
-      </div>
-      <div class="grid sm:grid-cols-2 lg:grid-cols-5" style="gap:1.5rem;" id="supportGrid">
-        <!-- Populated by JS -->
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══ FACULTY ADVISORS ═══ -->
-  <section style="padding:6rem 2rem;background:#000;border-top:1px solid rgba(255,255,255,0.05);">
-    <div style="max-width:80rem;margin:0 auto;">
-      <div class="reveal" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;margin-bottom:4rem;gap:1rem;">
-        <div>
-          <span class="section-label">Academic Guidance &amp; Mentorship</span>
-          <h2 class="section-heading">Our Faculty Advisors</h2>
-        </div>
-        <p style="color:#a3a3a3;font-size:0.875rem;max-width:28rem;line-height:1.625;">Guiding student innovation, steering incubation initiatives, and fostering technical excellence.</p>
-      </div>
-      <div class="grid sm:grid-cols-2 lg:grid-cols-5" style="gap:1.5rem;" id="facultyGrid">
-        <!-- Populated by JS -->
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══ OUR TEAM SECTION ═══ -->
-  <section style="padding:8rem 2rem;overflow:hidden;border-top:1px solid rgba(255,255,255,0.05);" id="team">
-    <div class="flex flex-col lg:flex-row" style="max-width:80rem;margin:0 auto;gap:4rem;">
-      
-      <!-- Left side: selector list -->
-      <div class="team-left-side" style="flex:1;">
-        <span style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.2em;color:#a3a3a3;font-family:monospace;display:block;margin-bottom:0.5rem;">The Minds &amp; Makers</span>
-        <h2 class="section-heading" style="margin-bottom:4rem;">Our Team</h2>
-        
-        <div id="departmentsList" style="display:flex;flex-direction:column;gap:1.5rem;">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-
-      <!-- Right side sticky desktop viewer -->
-      <div class="team-right-side-viewer" style="flex:1;position:relative;display:none;">
-        <div style="position:sticky;top:7.5rem;height:calc(100vh - 15rem);border:1px solid rgba(255,255,255,0.1);border-radius:1.5rem;overflow:hidden;background:#050505;">
-          <div id="desktopMemberGrid" style="position:absolute;inset:0;overflow:hidden;"></div>
-          <div style="position:absolute;inset:0;background:linear-gradient(to top, rgba(0,0,0,0.7), transparent);pointer-events:none;"></div>
-          <div style="position:absolute;bottom:2rem;left:2rem;z-index:10;pointer-events:none;">
-            <h3 id="deptTitleOverlay" class="font-display font-bold text-white" style="font-size:1.75rem;text-transform:uppercase;letter-spacing:-0.025em;margin-bottom:0.25rem;">Core Team</h3>
-            <p id="deptCountOverlay" style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:#d4d4d4;">0 Members</p>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- MARQUEE 2 -->
-  <div id="marquee2"></div>
-
-  <!-- ═══ EVENTS SECTION ═══ -->
-  <section style="padding:8rem 2rem;background:#0a0a0a;" id="events">
-    <div style="max-width:80rem;margin:0 auto;">
-      <h2 class="section-heading reveal" style="margin-bottom:4rem;">Events &amp; Registrations</h2>
-      
-      <!-- Interactive Events listing with collapsible forms -->
-      <div id="eventsListContainer" style="margin-bottom:8rem;">
-        <!-- Populated by JS -->
-      </div>
-
-      <!-- Highlights Gallery -->
-      <h3 class="section-heading reveal" style="margin-bottom:3rem;font-size:1.5rem;">Highlights Gallery</h3>
-      <div class="masonry-grid" id="highlightsGrid">
-        <!-- Populated by JS -->
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══ BLOG SECTION ═══ -->
-  <section style="padding:8rem 2rem;" id="blog">
-    <div style="max-width:80rem;margin:0 auto;">
-      <h2 class="section-heading reveal" style="margin-bottom:4rem;">Latest Insights</h2>
-      
-      <div id="blogListContainer" style="display:grid;grid-template-columns:1fr;gap:2rem;">
-        <!-- Populated by JS -->
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══ FAQ SECTION ═══ -->
-  <section style="padding:8rem 2rem;background:#000;border-top:1px solid rgba(255,255,255,0.05);">
-    <div style="max-width:56rem;margin:0 auto;">
-      <div class="reveal" style="text-align:center;margin-bottom:4rem;">
-        <span class="section-label">Frequently Asked Questions</span>
-        <h2 class="section-heading">Got Questions?</h2>
-      </div>
-      <div id="faqList" style="display:flex;flex-direction:column;gap:1rem;">
-        <!-- Populated by JS -->
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══ CONNECT & CONTACT ═══ -->
-  <section style="padding:8rem 2rem;border-top:1px solid rgba(255,255,255,0.05);" id="contact">
-    <div class="grid grid-cols-1 lg:grid-cols-2" style="max-width:80rem;margin:0 auto;gap:6rem;">
-      
-      <!-- Connect Links -->
-      <div class="reveal">
-        <h2 class="section-heading" style="margin-bottom:3rem;">Connect With Us</h2>
-        <div class="grid grid-cols-3" style="gap:1.5rem;">
-          <a href="https://www.instagram.com/ecell.spec/" target="_blank" rel="noopener" class="glass-card" style="aspect-ratio:1;border-radius:1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.75rem;padding:1rem;">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-            <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;">Instagram</span>
-          </a>
-          <a href="https://www.linkedin.com/in/e-cell-spec-ba8600379" target="_blank" rel="noopener" class="glass-card" style="aspect-ratio:1;border-radius:1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.75rem;padding:1rem;">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
-            <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;">LinkedIn</span>
-          </a>
-          <a href="https://www.spechyd.ac.in/" target="_blank" rel="noopener" class="glass-card" style="aspect-ratio:1;border-radius:1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.75rem;padding:1rem;">
-            <div style="width:2.5rem;height:2.5rem;border-radius:50%;overflow:hidden;background:#fff;padding:0.25rem;display:flex;align-items:center;justify-content:center;">
-              <img src="images/logo.png" alt="SPEC logo" style="width:100%;height:100%;object-fit:contain;">
-            </div>
-            <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;">SPEC Site</span>
-          </a>
-        </div>
-      </div>
-
-      <!-- Contact Form -->
-      <div class="reveal">
-        <h2 class="section-heading" style="margin-bottom:3rem;">Contact Us</h2>
-        <div class="glass-card" style="border-radius:1rem;padding:2rem 2.5rem;">
-          <form id="contactForm" class="contact-form" style="display:flex;flex-direction:column;gap:1.5rem;">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
-              <div style="display:flex;flex-direction:column;gap:0.5rem;">
-                <label style="font-size:0.75rem;text-transform:uppercase;color:#a3a3a3;">First Name *</label>
-                <input type="text" name="firstName" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.875rem;">
-              </div>
-              <div style="display:flex;flex-direction:column;gap:0.5rem;">
-                <label style="font-size:0.75rem;text-transform:uppercase;color:#a3a3a3;">Last Name *</label>
-                <input type="text" name="lastName" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.875rem;">
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:0.5rem;">
-              <label style="font-size:0.75rem;text-transform:uppercase;color:#a3a3a3;">Email Address *</label>
-              <input type="email" name="email" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.875rem;">
-            </div>
-            <div style="display:flex;flex-direction:column;gap:0.5rem;">
-              <label style="font-size:0.75rem;text-transform:uppercase;color:#a3a3a3;">Message *</label>
-              <textarea name="message" rows="4" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.875rem;"></textarea>
-            </div>
-            <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:0.75rem 1.5rem;border-radius:0.75rem;font-size:0.875rem;">
-              Send Message
-            </button>
-          </form>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- FOOTER -->
-  <footer class="footer" id="spaFooter">
-    <div class="footer-grid">
-      <div class="footer-brand">
-        <h3>SPEC E-Cell</h3>
-        <p>Fostering innovation, entrepreneurship, and leadership among students.</p>
-      </div>
-      <div class="footer-links">
-        <h4>Quick Links</h4>
-        <ul>
-          <li><a href="#hero">Home</a></li>
-          <li><a href="#about">About Us</a></li>
-          <li><a href="#events">Events</a></li>
-          <li><a href="#team">Our Team</a></li>
-          <li><a href="#blog">Blog</a></li>
-        </ul>
-      </div>
-      <div class="footer-links">
-        <h4>Connect</h4>
-        <ul>
-          <li><a href="https://www.instagram.com/ecell.spec/" target="_blank" rel="noopener">Instagram</a></li>
-          <li><a href="https://www.linkedin.com/in/e-cell-spec-ba8600379" target="_blank" rel="noopener">LinkedIn</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <span>&copy; 2026 SPEC E-Cell. All rights reserved.</span>
-      <span>Designed with premium craft</span>
-    </div>
-  </footer>
-
-  <!-- ═══ POPUP MODALS ═══ -->
-  
-  <!-- Blog Article Full Modal -->
-  <div id="blogOverlay" class="admin-modal-overlay" style="z-index: 5000;">
-    <div class="admin-modal" style="max-width:44rem;">
-      <div class="modal-header">
-        <h3 id="modalBlogTitle" class="modal-title">Read Article</h3>
-        <button onclick="closeBlogModal()" class="modal-close">✕</button>
-      </div>
-      <div style="margin-bottom:1.5rem;display:flex;gap:1rem;font-size:0.75rem;color:#a3a3a3;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:1rem;">
-        <span id="modalBlogAuthor">Author Name</span>
-        <span>•</span>
-        <span id="modalBlogDate">Date</span>
-        <span>•</span>
-        <span id="modalBlogCategory">Category</span>
-      </div>
-      <div id="modalBlogContent" style="color:#cbd5e1;font-size:0.875rem;line-height:1.75;white-space:pre-wrap;max-height:28rem;overflow-y:auto;padding-right:0.5rem;">
-        <!-- Filled by JS -->
-      </div>
-      <div style="display:flex;justify-content:flex-end;margin-top:2rem;">
-        <button onclick="closeBlogModal()" class="admin-btn admin-btn-secondary">Close Article</button>
-      </div>
+  <!-- SPA ROOT MOUNT CONTAINER -->
+  <div id="app-root">
+    <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;color:#a3a3a3;font-size:0.875rem;">
+      <div class="live-dot" style="background:#fff;margin-right:0.5rem;width:0.5rem;height:0.5rem;border-radius:50%;"></div>
+      Launching E-Cell site...
     </div>
   </div>
 
-  <!-- Global toast messages -->
-  <div id="globalToast" class="toast"></div>
-
-  <!-- SCRIPTS -->
+  <!-- MAIN SCRIPT MODULE -->
   <script type="module" src="js/app.js"></script>
 
-  <!-- Mobile menu helper script -->
+  <!-- COLLAGE SCATTER TOGGLE FOR HOMEPAGE VIEW -->
   <script>
-    function toggleMobileMenu() {
-      const menu = document.getElementById('spaMobileMenu');
-      if (menu) menu.classList.toggle('open');
+    function handleCollageResize() {
+      const desktop = document.getElementById('teamCollageDesktop');
+      const mobile = document.getElementById('teamCollageMobile');
+      if (!desktop || !mobile) return;
+      if (window.innerWidth >= 768) {
+        desktop.style.display = 'block';
+        mobile.style.display = 'none';
+      } else {
+        desktop.style.display = 'none';
+        mobile.style.display = 'flex';
+      }
     }
-
-    function closeBlogModal() {
-      document.getElementById('blogOverlay').classList.remove('open');
-    }
+    window.addEventListener('resize', handleCollageResize);
   </script>
 
 </body>
