@@ -1714,3 +1714,26 @@ body.admin-body {
   color: #34d399;
   font-weight: 600;
 }
+
+/* Expanded event card (Side by side on desktop) */
+.event-item-wrapper { transition: max-width 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+@media (min-width: 1024px) {
+  .event-item-wrapper.expanded-card {
+    max-width: 900px !important;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .event-item-wrapper.expanded-card .ev-img-part {
+    flex: 1;
+    max-width: 50%;
+  }
+  .event-item-wrapper.expanded-card .ev-form-part {
+    flex: 1;
+    border-top: none !important;
+    border-left: 1px solid rgba(255,255,255,0.1);
+    display: flex !important;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
