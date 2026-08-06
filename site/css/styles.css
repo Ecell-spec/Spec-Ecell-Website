@@ -1411,6 +1411,16 @@ body.admin-body {
   position: fixed;
   top: 0; left: 0;
   z-index: 100;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body.sidebar-collapsed .admin-sidebar {
+  width: 5rem;
+}
+
+body.sidebar-collapsed .sidebar-brand-text,
+body.sidebar-collapsed .sidebar-link-text {
+  display: none;
 }
 
 .sidebar-header {
@@ -1470,6 +1480,11 @@ body.admin-body {
   padding: 2.5rem;
   min-height: 100vh;
   background: var(--admin-bg);
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body.sidebar-collapsed .admin-main {
+  margin-left: 5rem;
 }
 
 .admin-header {
