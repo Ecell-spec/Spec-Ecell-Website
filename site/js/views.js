@@ -29,15 +29,6 @@ async function HomeView() {
         <img src="images/SPEC-ECELL.png" alt="SPEC College Building">
         <div class="hero-bg-overlay"></div>
       </div>
-      <div class="hero-content">
-        <div style="max-width:40rem;">
-          <h1 id="heroTitle" class="hero-title">Spec's<br>E-Cell</h1>
-          <p id="heroSubtitle" class="hero-subtitle">Empowering the next generation of innovators and entrepreneurs.</p>
-        </div>
-        <div class="hero-logo-circle">
-          <img src="images/hero-3d-logo.png" alt="E-CELL 3D Logo">
-        </div>
-      </div>
     </section>
 
     <!-- Live Event Registration -->
