@@ -1283,6 +1283,7 @@ async function sendAllPasses() {
 }
 
 let regFilter = 'ALL';
+let statusFilter = 'ALL';
 let passFilter = 'ALL';
 let attendanceFilter = 'ALL';
 
@@ -1290,16 +1291,19 @@ function renderRegistrationsTable() {
   const tbody = document.getElementById('registrationsCMSBody');
   if (!tbody) return;
   
-  // Apply both Event filter and Email Status filter
+  // Apply all filters
   const filtered = cmsRegistrations.filter(r => {
     const matchEvent = regFilter === 'ALL' || r.eventTitle === regFilter;
+    const matchStatus = statusFilter === 'ALL' || 
+                        (statusFilter === 'APPROVED' && r.status === 'APPROVED') ||
+                        (statusFilter === 'PENDING' && r.status !== 'APPROVED');
     const matchPass = passFilter === 'ALL' || 
                      (passFilter === 'SENT' && r.emailSent) || 
                      (passFilter === 'PENDING' && !r.emailSent && r.status === 'APPROVED');
     const matchAtt = attendanceFilter === 'ALL' ||
                      (attendanceFilter === 'ATTENDED' && r.attended) ||
                      (attendanceFilter === 'UNSCANNED' && !r.attended);
-    return matchEvent && matchPass && matchAtt;
+    return matchEvent && matchStatus && matchPass && matchAtt;
   });
 
   // Update dynamic stats
@@ -1400,6 +1404,18 @@ async function RegistrationsView() {
           });
         });
       }
+      // Status filter tabs
+      const statusTabs = document.getElementById('statusFilterTabs');
+      if (statusTabs) {
+        statusTabs.querySelectorAll('.reg-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            statusFilter = btn.dataset.statusFilter;
+            statusTabs.querySelectorAll('.reg-tab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderRegistrationsTable();
+          });
+        });
+      }
       // Attendance filter tabs
       const attTabs = document.getElementById('attendanceFilterTabs');
       if (attTabs) {
@@ -1432,8 +1448,15 @@ async function RegistrationsView() {
 
       <!-- Filters -->
       <div id="regFilterTabs" style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;"></div>
-      <div id="passFilterTabs" style="display:flex;gap:0.5rem;margin-bottom:1.5rem;">
-        <button class="reg-tab ${passFilter === 'ALL' ? 'active' : ''}" data-pass-filter="ALL">All Statuses</button>
+      
+      <div id="statusFilterTabs" style="display:flex;gap:0.5rem;margin-bottom:1rem;">
+        <button class="reg-tab ${statusFilter === 'ALL' ? 'active' : ''}" data-status-filter="ALL">All Statuses</button>
+        <button class="reg-tab ${statusFilter === 'APPROVED' ? 'active' : ''}" data-status-filter="APPROVED">Approved ✓</button>
+        <button class="reg-tab ${statusFilter === 'PENDING' ? 'active' : ''}" data-status-filter="PENDING">Pending ⏳</button>
+      </div>
+
+      <div id="passFilterTabs" style="display:flex;gap:0.5rem;margin-bottom:1rem;">
+        <button class="reg-tab ${passFilter === 'ALL' ? 'active' : ''}" data-pass-filter="ALL">All Passes</button>
         <button class="reg-tab ${passFilter === 'PENDING' ? 'active' : ''}" data-pass-filter="PENDING">Pending Pass ⏳</button>
         <button class="reg-tab ${passFilter === 'SENT' ? 'active' : ''}" data-pass-filter="SENT">Pass Sent ✓</button>
       </div>
@@ -1470,9 +1493,10 @@ window.exportFilteredCSV = () => {
   
   const filtered = cmsRegistrations.filter(r => {
     const matchEvent = regFilter === 'ALL' || r.eventTitle === regFilter;
+    const matchStatus = statusFilter === 'ALL' || (statusFilter === 'APPROVED' && r.status === 'APPROVED') || (statusFilter === 'PENDING' && r.status !== 'APPROVED');
     const matchPass = passFilter === 'ALL' || (passFilter === 'SENT' && r.emailSent) || (passFilter === 'PENDING' && !r.emailSent && r.status === 'APPROVED');
     const matchAtt = attendanceFilter === 'ALL' || (attendanceFilter === 'ATTENDED' && r.attended) || (attendanceFilter === 'UNSCANNED' && !r.attended);
-    return matchEvent && matchPass && matchAtt;
+    return matchEvent && matchStatus && matchPass && matchAtt;
   });
 
   if (!filtered.length) return alert('No registrations to export.');
