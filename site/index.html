@@ -1008,6 +1008,21 @@ function renderTeamGrid() {
   const map = {};
   active.forEach(m=>{ const d=m.department||'Core'; if(!map[d]) map[d]=[]; map[d].push({name:m.name,role:m.position||'Member',img:m.photoUrl}); });
   const depts = Object.keys(map).map(name=>({name,count:map[name].length,members:map[name]}));
+  
+  const getOrder = (name) => {
+    const n = name.toLowerCase();
+    if (n.includes('vice president')) return 2;
+    if (n.includes('president')) return 1;
+    if (n.includes('operation')) return 3;
+    if (n.includes('finance')) return 4;
+    if (n.includes('design')) return 5;
+    if (n.includes('social')) return 6;
+    if (n.includes('document')) return 7;
+    if (n.includes('public') || n.includes('pr')) return 8;
+    if (n.includes('campus') || n.includes('ambassador')) return 9;
+    return 999;
+  };
+  depts.sort((a,b) => getOrder(a.name) - getOrder(b.name));
   if (!depts.length) { list.innerHTML=`<p style="color:#737373;">No team members yet.</p>`; return; }
   list.innerHTML = depts.map((d,i)=>`
     <div class="team-dept-row" data-i="${i}" style="cursor:pointer;padding-bottom:1.5rem;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;gap:1.5rem;opacity:${_hovered===i?1:0.4};transition:opacity 0.3s;">
