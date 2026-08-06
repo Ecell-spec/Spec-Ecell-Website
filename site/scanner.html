@@ -52,9 +52,6 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 
-// ── Firestore Helpers ──────────────────────────────────────────────
-
-/** Get all documents from a collection */
 async function getAll(collectionName, options = {}) {
   try {
     const constraints = [];
@@ -73,7 +70,6 @@ async function getAll(collectionName, options = {}) {
   }
 }
 
-/** Get a single document */
 async function getById(collectionName, docId) {
   try {
     const snap = await getDoc(doc(db, collectionName, docId));
@@ -84,12 +80,10 @@ async function getById(collectionName, docId) {
   }
 }
 
-/** Get a single document from site_content */
 async function getSiteContent(docId) {
   return getById('site_content', docId);
 }
 
-/** Add a new document */
 async function create(collectionName, data) {
   try {
     const ref = await addDoc(collection(db, collectionName), {
@@ -104,7 +98,6 @@ async function create(collectionName, data) {
   }
 }
 
-/** Update an existing document */
 async function update(collectionName, docId, data) {
   try {
     await updateDoc(doc(db, collectionName, docId), {
@@ -118,7 +111,6 @@ async function update(collectionName, docId, data) {
   }
 }
 
-/** Delete a document */
 async function remove(collectionName, docId) {
   try {
     await deleteDoc(doc(db, collectionName, docId));
@@ -129,7 +121,6 @@ async function remove(collectionName, docId) {
   }
 }
 
-/** Set a site_content document */
 async function setSiteContent(docId, data) {
   try {
     const { setDoc } = await import('https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js');
@@ -143,8 +134,6 @@ async function setSiteContent(docId, data) {
     throw err;
   }
 }
-
-// ── Auth Helpers ───────────────────────────────────────────────────
 
 async function loginAdmin(email, password) {
   return signInWithEmailAndPassword(auth, email, password);
