@@ -287,6 +287,21 @@ input, textarea, select { font-family: inherit; }
   border-radius: 0.5rem;
   padding: 0.5rem;
   color: #fff;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .navbar-links {
+    display: none;
+  }
+  .navbar-toggle {
+    display: block;
+  }
+  .navbar {
+    width: 90vw;
+    max-width: 90vw;
+    justify-content: space-between;
+  }
 }
 
 .mobile-menu {
