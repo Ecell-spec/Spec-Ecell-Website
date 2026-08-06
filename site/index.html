@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=1.1">
 </head>
 <body>
   <div id="app-root">
@@ -148,7 +148,7 @@ function renderNavbar(hash) {
       <img src="images/logo.png" alt="Logo" class="navbar-logo">
       <span class="navbar-brand">SPEC E-CELL</span>
     </a>
-    <ul class="navbar-links">
+    <ul class="navbar-links" style="flex-shrink:0;">
       <li><a href="#/"      class="${hash==='#/'||hash===''||hash==='#/contact'?'active':''}">Home</a></li>
       <li><a href="#/about" class="${hash==='#/about'?'active':''}">About Us</a></li>
       <li><a href="#/events"class="${hash==='#/events'?'active':''}">Events</a></li>
