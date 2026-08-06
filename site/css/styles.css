@@ -1263,7 +1263,7 @@ a:hover .glass-corner svg { color: #fff; }
   .footer-grid { grid-template-columns: 2fr 1fr 1fr; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 991px) {
   .navbar {
     width: calc(100% - 2rem);
     justify-content: space-between;
