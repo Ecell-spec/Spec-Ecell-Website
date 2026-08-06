@@ -26,7 +26,7 @@ async function HomeView() {
     <!-- Hero Section -->
     <section class="hero">
       <div class="hero-bg">
-        <img src="images/spec_low_elevation.avif" alt="SPEC College Building">
+        <img src="images/SPEC-ECELL.png" alt="SPEC College Building">
         <div class="hero-bg-overlay"></div>
       </div>
       <div class="hero-content">
