@@ -169,9 +169,23 @@ function isLoggedIn() {
 
     function startScanner() {
       const html5QrCode = new Html5Qrcode("reader");
-      const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+      // Request higher resolution and larger scan area to allow scanning from further away
+      const config = { 
+        fps: 10, 
+        qrbox: (viewfinderWidth, viewfinderHeight) => {
+          const minEdgeSize = Math.min(viewfinderWidth, viewfinderHeight);
+          const qrboxSize = Math.floor(minEdgeSize * 0.85); // 85% of screen width
+          return { width: qrboxSize, height: qrboxSize };
+        }
+      };
       
-      html5QrCode.start({ facingMode: "environment" }, config, async (decodedText) => {
+      const cameraConstraints = { 
+        facingMode: "environment",
+        width: { ideal: 1920 }, // Request 1080p for better distant clarity
+        height: { ideal: 1080 } 
+      };
+      
+      html5QrCode.start(cameraConstraints, config, async (decodedText) => {
         if (isProcessing) return;
         isProcessing = true;
         
