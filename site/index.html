@@ -645,9 +645,11 @@ async function loadAbout() {
     </div>`).join('');
 
   const milestones = (ab && ab.milestones && ab.milestones.length) ? ab.milestones : [
-    {year:'2022',title:'The Genesis',description:'SPEC E-Cell was established with the goal of nurturing raw business concepts and fostering entrepreneurship on campus.'},
-    {year:'2023',title:'Cohort 1.0 & Seed Fund',description:'Launched our first startup cohort and distributed initial prototype grants. Two student ventures achieved commercial sales.'},
-    {year:'2024',title:'National Recognition',description:'Recognized as one of the fastest-growing college entrepreneurship cells, partnering with top angel network syndicates.'},
+    {year:'Jul 2025',title:'E-Cell Starting',description:'The beginning of our journey to foster entrepreneurship and innovation on campus.'},
+    {year:'18th Aug 2025',title:'Eureka',description:'Organized our flagship startup pitching and business modeling competition.'},
+    {year:'13th Oct 2025',title:'Illuminate',description:'Hosted the Illuminate event to guide and inspire future student founders.'},
+    {year:'Dec 2025',title:'IITB E-Summit Finals',description:'Visited the IIT Bombay E-Summit and proudly participated in the grand finals.'},
+    {year:'Jul 2026',title:'Participating in NEC',description:'Currently participating and competing in the National Entrepreneurship Challenge (Ongoing).'},
   ];
   const tGrid = document.getElementById('timelineBox');
   if (tGrid) tGrid.innerHTML = milestones.map((m,i)=>`
