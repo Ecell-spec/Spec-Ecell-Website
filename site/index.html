@@ -1101,6 +1101,8 @@ function renderBlogFeed() {
     card.querySelector('.bl-img').addEventListener('click',()=>{ _expandedBlog=post.id; renderBlogFeed(); });
     card.querySelectorAll('.bl-close').forEach(btn=>btn.addEventListener('click',ev=>{ ev.stopPropagation(); _expandedBlog=null; renderBlogFeed(); }));
   });
+  
+  if (typeof revealObserver === 'function') revealObserver();
 }
 
 // ═══════════════════════════════════════════════════════════════════
