@@ -478,6 +478,15 @@ async function EventsView() {
         const teamType = form.querySelector('[name="teamType"]').value;
         const isTeam = teamType === 'team' || teamType === 'both';
         const rawBanner = form.querySelector('[name="bannerImage"]').value.trim();
+        
+        const minSz = isTeam ? parseInt(form.querySelector('[name="minTeamSize"]').value) || 2 : 1;
+        const maxSz = isTeam ? parseInt(form.querySelector('[name="maxTeamSize"]').value) || 5 : 1;
+        
+        if (isTeam && maxSz < minSz) {
+          alert('Max Team Size cannot be smaller than Min Team Size! Please adjust it and try again.');
+          return;
+        }
+
         const data = {
           title: form.querySelector('[name="title"]').value.trim(),
           status: form.querySelector('[name="status"]').value,
@@ -488,8 +497,8 @@ async function EventsView() {
           registrationDeadline: form.querySelector('[name="registrationDeadline"]').value,
           description: form.querySelector('[name="description"]').value.trim(),
           teamType,
-          minTeamSize: isTeam ? parseInt(form.querySelector('[name="minTeamSize"]').value) || 2 : 1,
-          maxTeamSize: isTeam ? parseInt(form.querySelector('[name="maxTeamSize"]').value) || 5 : 1,
+          minTeamSize: minSz,
+          maxTeamSize: maxSz,
         };
 
         const saveBtn = form.querySelector('[type="submit"]');
