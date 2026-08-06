@@ -209,13 +209,7 @@ function isLoggedIn() {
     }
 
     // Start
-    onAuthChange(user => {
-      if (user) {
-        init();
-      } else {
-        statusBox.innerHTML = `<div class="error">Not Logged In!<br><span class="details">You must be logged in as an admin to scan tickets. <br><br><a href="admin.html" style="color:#34d399;text-decoration:underline;">Click here to log in</a>, then come back to the scanner.</span></div>`;
-      }
-    });
+    init();
   </script>
 </body>
 </html>
