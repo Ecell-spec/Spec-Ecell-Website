@@ -609,8 +609,6 @@ function aboutHTML() {
       <h2 style="font-family:'Space Grotesk',sans-serif;font-size:2rem;font-weight:700;text-align:center;margin-bottom:3rem;">Our Core Pillars</h2>
       <div id="pillarsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:2rem;margin-bottom:5rem;">${SPIN}</div>
 
-      <div id="statsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1.5rem;margin-bottom:5rem;">${SPIN}</div>
-
       <h2 style="font-family:'Space Grotesk',sans-serif;font-size:2rem;font-weight:700;text-align:center;margin-bottom:4rem;">The Timeline</h2>
       <div id="timelineBox" style="position:relative;border-left:1px solid rgba(255,255,255,0.15);padding-left:2rem;display:flex;flex-direction:column;gap:3rem;max-width:48rem;margin:0 auto;">${SPIN}</div>
     </div>
@@ -632,17 +630,6 @@ async function loadAbout() {
       <p style="color:#a3a3a3;font-size:0.875rem;line-height:1.7;">${p.description||p.desc||''}</p>
     </div>`).join('');
 
-  const stats = (ab && ab.statistics && ab.statistics.length) ? ab.statistics : [
-    {value:'15+',label:'Incubated Startups'},{value:'50+',label:'Investors & Mentors'},
-    {value:'₹50L+',label:'Funding Disbursed'},{value:'5,000+',label:'Students Reached'},
-  ];
-  const sGrid = document.getElementById('statsGrid');
-  if (sGrid) sGrid.innerHTML = stats.map(s=>`
-    <div class="glass-card reveal" style="border-radius:1rem;padding:1.5rem;text-align:center;position:relative;">
-      <div class="glass-corner">${IC.arrow}</div>
-      <span style="display:block;font-size:2.5rem;font-weight:900;font-family:'Space Grotesk',sans-serif;background:linear-gradient(to bottom,#fff,#d4d4d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:0.5rem;">${s.value}</span>
-      <span style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:#a3a3a3;">${s.label}</span>
-    </div>`).join('');
 
   const milestones = (ab && ab.milestones && ab.milestones.length) ? ab.milestones : [
     {year:'Jul 2025',title:'E-Cell Starting',description:'The beginning of our journey to foster entrepreneurship and innovation on campus.'},
