@@ -435,6 +435,7 @@ function renderHomeLiveBanner() {
       <div style="position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2rem;">
         <div style="max-width:40rem;">
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;margin-bottom:1rem;">
+            ${liveEvent.status === 'LIVE' ? `
             <span class="live-badge">
               <span class="live-dot"></span>
               Live Event Registration
@@ -442,6 +443,11 @@ function renderHomeLiveBanner() {
             <span style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:#a3a3a3;display:flex;align-items:center;gap:0.25rem;">
               ${Icons.sparkles} Registration Open
             </span>
+            ` : `
+            <span class="live-badge" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">
+              Upcoming Event
+            </span>
+            `}
           </div>
           <h2 class="font-display font-bold" style="font-size:clamp(1.5rem,4vw,3rem);text-transform:uppercase;letter-spacing:-0.025em;margin-bottom:0.75rem;">
             ${liveEvent.title || 'Upcoming Event'}
@@ -456,6 +462,7 @@ function renderHomeLiveBanner() {
           </div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:1.5rem;flex-shrink:0;">
+          ${liveEvent.status === 'LIVE' ? `
           <div>
             <span style="font-size:0.625rem;text-transform:uppercase;letter-spacing:0.1em;color:#a3a3a3;display:block;margin-bottom:0.5rem;text-align:right;">Registration Deadline</span>
             <div id="countdown" class="countdown"></div>
@@ -463,17 +470,24 @@ function renderHomeLiveBanner() {
           <span class="btn-primary">
             Register Now ${Icons.arrowUpRight}
           </span>
+          ` : `
+          <div style="text-align:right;background:rgba(255,255,255,0.05);padding:1rem 1.5rem;border-radius:0.75rem;border:1px solid rgba(255,255,255,0.1);">
+            <h3 class="font-display" style="font-size:1.1rem;color:#fff;margin:0 0 0.25rem 0;font-weight:600;">Dates will be released soon</h3>
+            <p style="color:#a3a3a3;font-size:0.8rem;margin:0;">Stay tuned for more updates</p>
+          </div>
+          `}
         </div>
       </div>
     </a>
   `;
 
-  // Start ticking countdown
-  const deadline = liveEvent.registrationDeadline || liveEvent.date || '2026-12-31T23:59:59';
-  const target = new Date(deadline).getTime();
-  const ctd = document.getElementById('countdown');
-  if (ctd) {
-    const clockTimer = setInterval(() => {
+  if (liveEvent.status === 'LIVE') {
+    // Start ticking countdown
+    const deadline = liveEvent.registrationDeadline || liveEvent.date || '2026-12-31T23:59:59';
+    const target = new Date(deadline).getTime();
+    const ctd = document.getElementById('countdown');
+    if (ctd) {
+      const clockTimer = setInterval(() => {
       const diff = Math.max(0, target - Date.now());
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
       const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
@@ -489,6 +503,7 @@ function renderHomeLiveBanner() {
         <div class="countdown-unit"><span class="countdown-value">${String(seconds).padStart(2,'0')}</span><span class="countdown-label">Sec</span></div>
       `;
     }, 1000);
+  }
   }
 }
 
