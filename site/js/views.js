@@ -819,7 +819,7 @@ function renderEventsFeed() {
                 ${e.venue ? `<span class="info-chip">${Icons.mapPin} ${e.venue}</span>` : ''}
               </div>
               <div class="click-to-register-hint" style="margin-top:1rem;font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#fff;opacity:0.8;display:inline-flex;align-items:center;gap:0.25rem;">
-                Click to open registration form
+                ${(e.status==='COMPLETED'||e.status==='Completed') ? 'View Details' : 'Click to open registration form'}
                 ${Icons.arrowUpRight}
               </div>
             </div>
@@ -834,7 +834,12 @@ function renderEventsFeed() {
             <p style="color:#a3a3a3;font-size:0.875rem;line-height:1.625;margin-bottom:1.5rem;">${e.description}</p>
 
             <div class="form-container-box">
-              ${isRegistered ? `
+              ${(e.status==='COMPLETED'||e.status==='Completed') ? `
+                <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:1.5rem;text-align:center;">
+                  <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registrations Closed</h5>
+                  <p style="color:#a3a3a3;font-size:0.75rem;">This event has been completed.</p>
+                </div>
+              ` : (isRegistered ? `
                 <div style="background:rgba(6,78,59,0.3);border:1px solid rgba(52,211,153,0.3);border-radius:1rem;padding:1.5rem;text-align:center;">
                   <span style="font-size:1.5rem;color:#34d399;display:block;margin-bottom:0.5rem;">✓</span>
                   <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registration Confirmed!</h5>

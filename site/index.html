@@ -716,7 +716,9 @@ function renderEventsFeed() {
             ${e.time?`<span class="info-chip">${IC.clock} ${e.time}</span>`:''}
             ${e.venue?`<span class="info-chip">${IC.pin} ${e.venue}</span>`:''}
           </div>
-          <div style="margin-top:0.75rem;font-size:0.75rem;color:#fff;opacity:0.7;font-weight:600;text-transform:uppercase;">Click to register ${IC.arrow}</div>
+          <div style="margin-top:0.75rem;font-size:0.75rem;color:#fff;opacity:0.7;font-weight:600;text-transform:uppercase;">
+            ${(e.status==='COMPLETED'||e.status==='Completed') ? `View Details ${IC.arrow}` : `Click to register ${IC.arrow}`}
+          </div>
         </div>
       </div>
       <div class="ev-form-part" style="display:none;padding:2.5rem;background:#050505;border-top:1px solid rgba(255,255,255,0.1);">
@@ -725,7 +727,11 @@ function renderEventsFeed() {
           <button class="ev-close-btn" style="background:none;border:1px solid rgba(255,255,255,0.2);border-radius:9999px;padding:0.25rem 1rem;color:#a3a3a3;font-size:0.75rem;text-transform:uppercase;cursor:pointer;">Close ✕</button>
         </div>
         <p style="color:#a3a3a3;font-size:0.875rem;line-height:1.625;margin-bottom:1.5rem;">${e.description||''}</p>
-        ${_registeredEvents[e.id]?`
+        ${(e.status==='COMPLETED'||e.status==='Completed')?`
+        <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:1.5rem;text-align:center;">
+          <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registrations Closed</h5>
+          <p style="color:#a3a3a3;font-size:0.75rem;">This event has been completed.</p>
+        </div>` : (_registeredEvents[e.id]?`
         <div style="background:rgba(6,78,59,0.3);border:1px solid rgba(52,211,153,0.3);border-radius:1rem;padding:1.5rem;text-align:center;">
           <div style="font-size:1.5rem;color:#34d399;margin-bottom:0.5rem;">✓</div>
           <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registration Confirmed!</h5>
@@ -775,7 +781,7 @@ function renderEventsFeed() {
           </div>
           `})() : ''}
           <button type="submit" class="btn-primary" style="width:100%;justify-content:center;border-radius:0.75rem;font-size:0.8rem;">Complete Registration</button>
-        </form>`}
+        </form>`)}
       </div>
     </div>`;
   }).join('');
