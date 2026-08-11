@@ -387,8 +387,10 @@ async function loadHome() {
   // Live banner
   const liveBanner = document.getElementById('liveBanner');
   if (liveBanner) {
-    const live = _events.find(e=>e.status==='LIVE')||_events[0];
+    const safeStatus = (st) => (st || '').toLowerCase();
+    const live = _events.find(e => safeStatus(e.status) === 'live') || _events[0];
     if (live) {
+      const isLive = safeStatus(live.status) === 'live';
       const dl = live.registrationDeadline||live.date||'2027-01-01';
       liveBanner.innerHTML = `
         <a href="#/events" class="live-banner glass-card" style="display:block;padding:2rem 2.5rem;">
@@ -397,7 +399,7 @@ async function loadHome() {
           <div style="position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2rem;">
             <div style="max-width:40rem;">
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;margin-bottom:1rem;">
-                ${live.status === 'LIVE' ? `
+                ${isLive ? `
                 <span class="live-badge"><span class="live-dot"></span>Live Event</span>
                 <span style="font-size:0.75rem;text-transform:uppercase;color:#a3a3a3;">${IC.spark} Registration Open</span>
                 ` : `
@@ -413,7 +415,7 @@ async function loadHome() {
               </div>
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:1.5rem;flex-shrink:0;">
-              ${live.status === 'LIVE' ? `
+              ${isLive ? `
               <div><span style="font-size:0.6rem;text-transform:uppercase;color:#a3a3a3;display:block;margin-bottom:0.5rem;text-align:right;">Deadline</span><div id="ctd" class="countdown"></div></div>
               <span class="btn-primary">Register Now ${IC.arrow}</span>
               ` : `
@@ -425,7 +427,7 @@ async function loadHome() {
             </div>
           </div>
         </a>`;
-      if (live.status === 'LIVE') {
+      if (isLive) {
         startCountdown('ctd', dl);
       }
     } else {
@@ -476,8 +478,9 @@ async function loadHome() {
   if (evGrid) {
     if (_events.length) {
       evGrid.innerHTML = _events.slice(0,3).map(e=>{
-        const live = e.status==='LIVE'||e.status==='Live';
-        const statusText = live?'Live':(e.status==='UPCOMING'||e.status==='Upcoming'?'Upcoming':'Completed');
+        const sStatus = (e.status || '').toLowerCase();
+        const live = sStatus === 'live';
+        const statusText = live ? 'Live' : (sStatus === 'upcoming' ? 'Upcoming' : 'Completed');
         return `
         <a href="#/events" class="glass-card reveal ev-img-part" style="width:100%;max-width:380px;display:block;border-radius:1.5rem;overflow:hidden;position:relative;background:#0d0d0d;text-decoration:none;">
           <div style="position:relative;min-height:20rem;overflow:hidden;background:#111;">

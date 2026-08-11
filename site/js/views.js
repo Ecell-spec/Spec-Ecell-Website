@@ -417,7 +417,9 @@ function renderHomeLiveBanner() {
   const container = document.getElementById('liveEventBanner');
   if (!container) return;
 
-  const liveEvent = eventsList.find(e => e.status === 'LIVE') || eventsList[0];
+  const safeStatus = (st) => (st || '').toLowerCase();
+  const liveEvent = eventsList.find(e => safeStatus(e.status) === 'live') || eventsList[0];
+  const isLive = liveEvent ? safeStatus(liveEvent.status) === 'live' : false;
   if (!liveEvent) {
     container.innerHTML = `<p style="color:#737373;text-align:center;">Stay tuned for our upcoming announcements!</p>`;
     return;
@@ -435,7 +437,7 @@ function renderHomeLiveBanner() {
       <div style="position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2rem;">
         <div style="max-width:40rem;">
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;margin-bottom:1rem;">
-            ${liveEvent.status === 'LIVE' ? `
+            ${isLive ? `
             <span class="live-badge">
               <span class="live-dot"></span>
               Live Event Registration
@@ -462,7 +464,7 @@ function renderHomeLiveBanner() {
           </div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:1.5rem;flex-shrink:0;">
-          ${liveEvent.status === 'LIVE' ? `
+          ${isLive ? `
           <div>
             <span style="font-size:0.625rem;text-transform:uppercase;letter-spacing:0.1em;color:#a3a3a3;display:block;margin-bottom:0.5rem;text-align:right;">Registration Deadline</span>
             <div id="countdown" class="countdown"></div>
@@ -792,8 +794,9 @@ function renderEventsFeed() {
   }
 
   container.innerHTML = eventsList.map((e) => {
-    const isLive = e.status === 'LIVE' || e.status === 'Live';
-    const statusText = isLive ? 'Live' : e.status === 'UPCOMING' || e.status === 'Upcoming' ? 'Upcoming' : 'Completed';
+    const safeStatus = (e.status || '').toLowerCase();
+    const isLive = safeStatus === 'live';
+    const statusText = isLive ? 'Live' : (safeStatus === 'upcoming' ? 'Upcoming' : 'Completed');
     const isRegistered = registeredEvents[e.id];
 
     return `
@@ -819,7 +822,7 @@ function renderEventsFeed() {
                 ${e.venue ? `<span class="info-chip">${Icons.mapPin} ${e.venue}</span>` : ''}
               </div>
               <div class="click-to-register-hint" style="margin-top:1rem;font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#fff;opacity:0.8;display:inline-flex;align-items:center;gap:0.25rem;">
-                ${(e.status==='COMPLETED'||e.status==='Completed') ? 'View Details' : 'Click to open registration form'}
+                ${statusText === 'Completed' ? 'View Details' : 'Click to open registration form'}
                 ${Icons.arrowUpRight}
               </div>
             </div>
@@ -834,7 +837,7 @@ function renderEventsFeed() {
             <p style="color:#a3a3a3;font-size:0.875rem;line-height:1.625;margin-bottom:1.5rem;">${e.description}</p>
 
             <div class="form-container-box">
-              ${(e.status==='COMPLETED'||e.status==='Completed') ? `
+              ${statusText === 'Completed' ? `
                 <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:1.5rem;text-align:center;">
                   <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registrations Closed</h5>
                   <p style="color:#a3a3a3;font-size:0.75rem;">This event has been completed.</p>
