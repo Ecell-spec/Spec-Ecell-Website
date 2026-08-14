@@ -388,7 +388,15 @@ async function loadHome() {
   const liveBanner = document.getElementById('liveBanner');
   if (liveBanner) {
     const safeStatus = (st) => (st || '').toLowerCase();
-    const live = _events.find(e => safeStatus(e.status) === 'live') || _events[0];
+    const now = new Date();
+    const isNotCompleted = (e) => {
+      const st = safeStatus(e.status);
+      if (st === 'completed') return false;
+      // Also hide events whose date has already passed (even if status wasn't updated)
+      if (e.date && new Date(e.date) < now && st !== 'live') return false;
+      return true;
+    };
+    const live = _events.find(e => safeStatus(e.status) === 'live') || _events.find(e => isNotCompleted(e));
     if (live) {
       const isLive = safeStatus(live.status) === 'live';
       const dl = live.registrationDeadline||live.date||'2027-01-01';

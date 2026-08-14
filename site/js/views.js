@@ -418,7 +418,14 @@ function renderHomeLiveBanner() {
   if (!container) return;
 
   const safeStatus = (st) => (st || '').toLowerCase();
-  const liveEvent = eventsList.find(e => safeStatus(e.status) === 'live') || eventsList[0];
+  const now = new Date();
+  const isNotCompleted = (e) => {
+    const st = safeStatus(e.status);
+    if (st === 'completed') return false;
+    if (e.date && new Date(e.date) < now && st !== 'live') return false;
+    return true;
+  };
+  const liveEvent = eventsList.find(e => safeStatus(e.status) === 'live') || eventsList.find(e => isNotCompleted(e));
   const isLive = liveEvent ? safeStatus(liveEvent.status) === 'live' : false;
   if (!liveEvent) {
     container.innerHTML = `<p style="color:#737373;text-align:center;">Stay tuned for our upcoming announcements!</p>`;
