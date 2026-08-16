@@ -497,22 +497,22 @@ function renderHomeLiveBanner() {
     const ctd = document.getElementById('countdown');
     if (ctd) {
       const clockTimer = setInterval(() => {
-      const diff = Math.max(0, target - Date.now());
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-      const minutes = Math.floor((diff / (1000 * 60)) % 60);
-      const seconds = Math.floor((diff / 1000) % 60);
+        const diff = Math.max(0, target - Date.now());
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
 
-      if (diff === 0) clearInterval(clockTimer);
+        if (diff === 0) clearInterval(clockTimer);
 
-      ctd.innerHTML = `
-        <div class="countdown-unit"><span class="countdown-value">${String(days).padStart(2,'0')}</span><span class="countdown-label">Days</span></div>
-        <div class="countdown-unit"><span class="countdown-value">${String(hours).padStart(2,'0')}</span><span class="countdown-label">Hrs</span></div>
-        <div class="countdown-unit"><span class="countdown-value">${String(minutes).padStart(2,'0')}</span><span class="countdown-label">Min</span></div>
-        <div class="countdown-unit"><span class="countdown-value">${String(seconds).padStart(2,'0')}</span><span class="countdown-label">Sec</span></div>
+        ctd.innerHTML = `
+        <div class="countdown-unit"><span class="countdown-value">${String(days).padStart(2, '0')}</span><span class="countdown-label">Days</span></div>
+        <div class="countdown-unit"><span class="countdown-value">${String(hours).padStart(2, '0')}</span><span class="countdown-label">Hrs</span></div>
+        <div class="countdown-unit"><span class="countdown-value">${String(minutes).padStart(2, '0')}</span><span class="countdown-label">Min</span></div>
+        <div class="countdown-unit"><span class="countdown-value">${String(seconds).padStart(2, '0')}</span><span class="countdown-label">Sec</span></div>
       `;
-    }, 1000);
-  }
+      }, 1000);
+    }
   }
 }
 
@@ -522,16 +522,16 @@ function renderHomeTeamCollage() {
   if (!desktop || !mobile) return;
 
   const positions = [
-    { top:'2%',left:'0%',rotate:-5,z:5 },{ top:'0%',left:'22%',rotate:3,z:8 },
-    { top:'5%',left:'48%',rotate:-2,z:3 },{ top:'3%',left:'72%',rotate:6,z:6 },
-    { top:'18%',left:'8%',rotate:4,z:10 },{ top:'20%',left:'35%',rotate:-7,z:2 },
-    { top:'16%',left:'60%',rotate:2,z:9 },{ top:'22%',left:'80%',rotate:-4,z:4 },
-    { top:'38%',left:'0%',rotate:5,z:7 },{ top:'35%',left:'25%',rotate:-3,z:11 },
-    { top:'40%',left:'50%',rotate:7,z:1 },{ top:'36%',left:'75%',rotate:-6,z:12 },
-    { top:'55%',left:'10%',rotate:-1,z:6 },{ top:'52%',left:'38%',rotate:4,z:13 },
-    { top:'58%',left:'62%',rotate:-5,z:3 },{ top:'70%',left:'0%',rotate:3,z:8 },
-    { top:'68%',left:'28%',rotate:-4,z:5 },{ top:'72%',left:'55%',rotate:6,z:10 },
-    { top:'65%',left:'78%',rotate:-2,z:7 },
+    { top: '2%', left: '0%', rotate: -5, z: 5 }, { top: '0%', left: '22%', rotate: 3, z: 8 },
+    { top: '5%', left: '48%', rotate: -2, z: 3 }, { top: '3%', left: '72%', rotate: 6, z: 6 },
+    { top: '18%', left: '8%', rotate: 4, z: 10 }, { top: '20%', left: '35%', rotate: -7, z: 2 },
+    { top: '16%', left: '60%', rotate: 2, z: 9 }, { top: '22%', left: '80%', rotate: -4, z: 4 },
+    { top: '38%', left: '0%', rotate: 5, z: 7 }, { top: '35%', left: '25%', rotate: -3, z: 11 },
+    { top: '40%', left: '50%', rotate: 7, z: 1 }, { top: '36%', left: '75%', rotate: -6, z: 12 },
+    { top: '55%', left: '10%', rotate: -1, z: 6 }, { top: '52%', left: '38%', rotate: 4, z: 13 },
+    { top: '58%', left: '62%', rotate: -5, z: 3 }, { top: '70%', left: '0%', rotate: 3, z: 8 },
+    { top: '68%', left: '28%', rotate: -4, z: 5 }, { top: '72%', left: '55%', rotate: 6, z: 10 },
+    { top: '65%', left: '78%', rotate: -2, z: 7 },
   ];
 
   const filtered = teamMembers.filter(m => m.active !== false).slice(0, 19);
@@ -655,7 +655,7 @@ async function AboutView() {
 async function loadAboutData() {
   try {
     aboutContent = await getSiteContent('about');
-    
+
     // Core pillars
     const pillars = aboutContent?.corePillars || [
       { title: "Vision & Mission", desc: "To establish a self-sustaining ecosystem that transforms students into job creators, fostering leadership and commercializing ideas." },
@@ -829,7 +829,7 @@ function renderEventsFeed() {
                 ${e.venue ? `<span class="info-chip">${Icons.mapPin} ${e.venue}</span>` : ''}
               </div>
               <div class="click-to-register-hint" style="margin-top:1rem;font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#fff;opacity:0.8;display:inline-flex;align-items:center;gap:0.25rem;">
-                ${statusText === 'Completed' ? 'View Details' : 'Click to open registration form'}
+                ${statusText === 'Completed' ? 'View Details' : (isLive ? 'Click to open registration form' : 'Coming Soon')}
                 ${Icons.arrowUpRight}
               </div>
             </div>
@@ -849,6 +849,11 @@ function renderEventsFeed() {
                   <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registrations Closed</h5>
                   <p style="color:#a3a3a3;font-size:0.75rem;">This event has been completed.</p>
                 </div>
+              ` : (statusText === 'Upcoming' ? `
+                <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:1.5rem;text-align:center;">
+                  <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registrations Opening Soon</h5>
+                  <p style="color:#a3a3a3;font-size:0.75rem;">Stay tuned! Registrations will open when this event goes live.</p>
+                </div>
               ` : (isRegistered ? `
                 <div style="background:rgba(6,78,59,0.3);border:1px solid rgba(52,211,153,0.3);border-radius:1rem;padding:1.5rem;text-align:center;">
                   <span style="font-size:1.5rem;color:#34d399;display:block;margin-bottom:0.5rem;">✓</span>
@@ -864,7 +869,7 @@ function renderEventsFeed() {
                   </div>
                   <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:0.75rem 1.5rem;border-radius:0.75rem;font-size:0.75rem;margin-top:0.5rem;">Complete Registration</button>
                 </form>
-              `}
+               `))}
             </div>
           </div>
         </div>
@@ -996,7 +1001,7 @@ function renderTeamGrid() {
     const activeClass = isHovered ? 'opacity-100' : 'opacity-40';
     return `
       <div class="team-dept-row group ${activeClass}" data-idx="${idx}" style="cursor:pointer;padding-bottom:1.5rem;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;gap:1.5rem;transition:opacity 0.3s;">
-        <span style="font-family:monospace;font-size:0.875rem;color:#737373;width:2rem;margin-top:0.375rem;">${(idx + 1).toString().padStart(2,'0')}</span>
+        <span style="font-family:monospace;font-size:0.875rem;color:#737373;width:2rem;margin-top:0.375rem;">${(idx + 1).toString().padStart(2, '0')}</span>
         <div style="flex:1;">
           <div style="display:flex;align-items:center;gap:0.75rem;">
             <h2 class="font-display font-bold text-white dept-hover-translate" style="font-size:clamp(1.25rem, 3vw, 1.75rem);transition:transform 0.5s;">${team.name}</h2>
@@ -1019,7 +1024,7 @@ function renderTeamGrid() {
   if (cur && desktopGrid) {
     if (deptTitle) deptTitle.textContent = cur.name;
     if (deptCount) deptCount.textContent = `${cur.count} Members`;
-    
+
     desktopGrid.innerHTML = `
       <div style="position:absolute;inset:0;display:grid;grid-template-columns:repeat(2, 1fr);gap:0.25rem;">
         ${cur.members.map(m => `<img src="${m.img}" alt="${m.name}" style="width:100%;height:100%;object-fit:cover;filter:grayscale(100%);">`).join('')}

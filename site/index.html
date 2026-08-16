@@ -729,7 +729,7 @@ function renderEventsFeed() {
             ${e.venue?`<span class="info-chip">${IC.pin} ${e.venue}</span>`:''}
           </div>
           <div style="margin-top:0.75rem;font-size:0.75rem;color:#fff;opacity:0.7;font-weight:600;text-transform:uppercase;">
-            ${statusText === 'Completed' ? `View Details ${IC.arrow}` : `Click to register ${IC.arrow}`}
+            ${statusText === 'Completed' ? `View Details ${IC.arrow}` : (live ? `Click to register ${IC.arrow}` : `Coming soon ${IC.arrow}`)}
           </div>
         </div>
       </div>
@@ -743,6 +743,10 @@ function renderEventsFeed() {
         <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:1.5rem;text-align:center;">
           <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registrations Closed</h5>
           <p style="color:#a3a3a3;font-size:0.75rem;">This event has been completed.</p>
+        </div>` : (statusText === 'Upcoming' ?`
+        <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:1.5rem;text-align:center;">
+          <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registrations Opening Soon</h5>
+          <p style="color:#a3a3a3;font-size:0.75rem;">Stay tuned! Registrations will open when this event goes live.</p>
         </div>` : (_registeredEvents[e.id]?`
         <div style="background:rgba(6,78,59,0.3);border:1px solid rgba(52,211,153,0.3);border-radius:1rem;padding:1.5rem;text-align:center;">
           <div style="font-size:1.5rem;color:#34d399;margin-bottom:0.5rem;">✓</div>
@@ -793,7 +797,7 @@ function renderEventsFeed() {
           </div>
           `})() : ''}
           <button type="submit" class="btn-primary" style="width:100%;justify-content:center;border-radius:0.75rem;font-size:0.8rem;">Complete Registration</button>
-        </form>`)}
+        </form>`))}
       </div>
     </div>`;
   }).join('');
