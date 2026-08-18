@@ -1161,12 +1161,14 @@ async function sendPassEmail(r) {
   const btn = document.getElementById('qrSendEmailBtn');
   btn.disabled = true; btn.textContent = 'Sending...';
   try {
+    const eventObj = cmsEvents.find(e => String(e.id) === String(r.eventId)) || {};
     const payload = {
       to_email: r.email,
       to_name: r.name,
       event_title: r.eventTitle || 'E-Cell Event',
       confirmation_code: r.confirmationCode || r.id,
-      qr_url: getQRUrl(r.confirmationCode || r.id, 300)
+      qr_url: getQRUrl(r.confirmationCode || r.id, 300),
+      whatsapp_link: eventObj.whatsappLink || ''
     };
     
     // GAS requires text/plain and no-cors to prevent CORS preflight blocks
@@ -1251,9 +1253,11 @@ async function sendAllPasses() {
     let sent = 0;
     for (const r of approved) {
       try {
+        const eventObj = cmsEvents.find(e => String(e.id) === String(r.eventId)) || {};
         const payload = {
           to_email: r.email, to_name: r.name, event_title: r.eventTitle || 'E-Cell Event',
-          confirmation_code: r.confirmationCode || r.id, qr_url: getQRUrl(r.confirmationCode || r.id, 300)
+          confirmation_code: r.confirmationCode || r.id, qr_url: getQRUrl(r.confirmationCode || r.id, 300),
+          whatsapp_link: eventObj.whatsappLink || ''
         };
         await fetch(scriptUrl, {
           method: 'POST',
