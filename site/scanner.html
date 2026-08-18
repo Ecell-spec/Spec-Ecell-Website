@@ -16,6 +16,25 @@
     .error { color: #f87171; }
     .idle { color: #a3a3a3; }
     .details { font-size: 0.9rem; color: #d4d4d4; margin-top: 0.5rem; font-weight: 400; }
+    .details { font-size: 0.9rem; color: #d4d4d4; margin-top: 0.5rem; font-weight: 400; }
+    
+    /* Result Overlay Modal */
+    #resultOverlay {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.85); z-index: 100; flex-direction: column; 
+      align-items: center; justify-content: center; padding: 1.5rem; 
+      backdrop-filter: blur(8px);
+    }
+    .result-card {
+      background: #111; border-radius: 1.5rem; padding: 2.5rem 2rem; width: 100%; 
+      max-width: 380px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.5); 
+      border: 1px solid rgba(255,255,255,0.1);
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
   </style>
 </head>
 <body>
@@ -29,8 +48,14 @@
     <div id="reader"></div>
   </div>
 
-  <div class="status-box" id="statusBox">
+  <div class="status-box" id="statusBox" style="display:none;">
     <div class="idle">Ready to scan...</div>
+  </div>
+
+  <div id="resultOverlay">
+    <div class="result-card" id="resultCard">
+      <!-- Result content injected here -->
+    </div>
   </div>
 
   <script src="https://unpkg.com/html5-qrcode"></script>
@@ -152,18 +177,21 @@ function isLoggedIn() {
 }
     
     const statusBox = document.getElementById('statusBox');
+    const resultOverlay = document.getElementById('resultOverlay');
+    const resultCard = document.getElementById('resultCard');
     let isProcessing = false;
     let allRegistrations = [];
 
     // Pre-fetch registrations to make scanning blazing fast
     async function init() {
-      statusBox.innerHTML = '<div class="idle">Loading database...</div>';
+      resultOverlay.style.display = 'flex';
+      resultCard.innerHTML = '<div class="idle">Loading database...</div>';
       try {
         allRegistrations = await getAll('registrations');
-        statusBox.innerHTML = '<div class="idle">Ready to scan.</div>';
+        resultOverlay.style.display = 'none';
         startScanner();
       } catch (err) {
-        statusBox.innerHTML = `<div class="error">Failed to connect to database.<br><span class="details">${err.message}</span></div>`;
+        resultCard.innerHTML = `<div class="error">Failed to connect to database.<br><span class="details">${err.message}</span></div>`;
       }
     }
 
@@ -192,41 +220,50 @@ function isLoggedIn() {
         // Find matching registration by confirmationCode or ID
         const match = allRegistrations.find(r => r.confirmationCode === decodedText || r.id === decodedText);
         
+        resultOverlay.style.display = 'flex';
+        
         if (!match) {
-          statusBox.innerHTML = `<div class="error">Invalid QR Code<br><span class="details">Code not found in database.</span></div>
-            <button onclick="resetScanner()" style="margin-top:1rem;padding:0.75rem 2rem;background:#444;color:#fff;border:none;border-radius:0.5rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Next Scan</button>`;
+          resultCard.innerHTML = `<div class="error" style="font-size:1.5rem;margin-bottom:1rem;">❌ Invalid QR Code</div><span class="details" style="display:block;margin-bottom:1.5rem;">Code not found in database.</span>
+            <button onclick="resetScanner()" style="width:100%;padding:1rem;background:#444;color:#fff;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Next Scan</button>`;
           return;
         }
 
         if (match.attended) {
-          document.body.style.backgroundColor = '#7f1d1d';
-          statusBox.innerHTML = `<div class="error" style="color:#fca5a5;">Already Scanned<br><span class="details" style="color:#fff;">${match.name} (${match.studentId || 'N/A'})<br>Scanned previously.</span></div>
-            <button onclick="resetScanner()" style="margin-top:1rem;padding:0.75rem 2rem;background:#fca5a5;color:#7f1d1d;border:none;border-radius:0.5rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Next Scan</button>`;
+          resultCard.innerHTML = `<div class="error" style="color:#fca5a5;font-size:1.5rem;margin-bottom:1rem;">⚠️ Already Scanned</div><span class="details" style="color:#fff;font-size:1.1rem;display:block;margin-bottom:1.5rem;">${match.name}<br>(${match.studentId || 'N/A'})<br><br>This pass was already used.</span>
+            <button onclick="resetScanner()" style="width:100%;padding:1rem;background:#fca5a5;color:#7f1d1d;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Next Scan</button>`;
           return;
         }
 
         try {
           await update('registrations', match.id, { attended: true });
           match.attended = true; // Update local cache
-          document.body.style.backgroundColor = '#064e3b';
-          document.body.style.transition = 'background-color 0.2s';
-          statusBox.innerHTML = `<div class="success" style="font-size:1.5rem; color:#10b981;">✅ Verified!<br><span class="details" style="color:#fff; font-size:1.2rem; font-weight: 500;">${match.name}<br>${match.studentId || 'N/A'}</span></div>
-            <button onclick="resetScanner()" style="margin-top:1rem;padding:0.75rem 2rem;background:#10b981;color:#000;border:none;border-radius:0.5rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Next Scan</button>`;
+          resultCard.innerHTML = `
+            <div style="width:4rem;height:4rem;border-radius:50%;background:linear-gradient(135deg,rgba(6,78,59,0.6),rgba(16,185,129,0.3));border:2px solid rgba(52,211,153,0.5);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="success" style="font-size:1.5rem; color:#10b981; margin-bottom: 0.5rem; font-weight:700;">Verified!</div>
+            <div style="background:rgba(255,255,255,0.05);border-radius:1rem;padding:1rem;margin-bottom:1.5rem;">
+              <span class="details" style="color:#fff; font-size:1.25rem; font-weight: 600; display:block;">${match.name}</span>
+              <span class="details" style="color:#a3a3a3; font-size:0.9rem; display:block; margin-top:0.25rem;">Roll No: ${match.studentId || 'N/A'}</span>
+            </div>
+            <button onclick="resetScanner()" style="width:100%;padding:1rem;background:#10b981;color:#000;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Next Scan</button>`;
         } catch (err) {
-          statusBox.innerHTML = `<div class="error">❌ Failed to update<br><span class="details">${err.message}</span></div>
-            <button onclick="resetScanner()" style="margin-top:1rem;padding:0.75rem 2rem;background:#444;color:#fff;border:none;border-radius:0.5rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Try Again</button>`;
+          resultCard.innerHTML = `<div class="error" style="font-size:1.5rem;margin-bottom:1rem;">❌ Failed to update</div><span class="details" style="display:block;margin-bottom:1.5rem;">${err.message}</span>
+            <button onclick="resetScanner()" style="width:100%;padding:1rem;background:#444;color:#fff;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Try Again</button>`;
         }
       }, (err) => {
         // Ignore normal scan frame errors
       }).catch(err => {
-        statusBox.innerHTML = `<div class="error">❌ Camera Error<br><span class="details">${err.message}</span></div>`;
+        resultOverlay.style.display = 'flex';
+        resultCard.innerHTML = `<div class="error" style="font-size:1.5rem;margin-bottom:1rem;">❌ Camera Error</div><span class="details" style="display:block;margin-bottom:1.5rem;">${err.message}</span>
+          <button onclick="resetScanner()" style="width:100%;padding:1rem;background:#444;color:#fff;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Try Again</button>`;
       });
     }
 
     window.resetScanner = function() {
       isProcessing = false;
-      document.body.style.backgroundColor = '#000';
-      statusBox.innerHTML = '<div class="idle">Ready to scan...</div>';
+      resultOverlay.style.display = 'none';
+      resultCard.innerHTML = '';
     };
 
     // Start
