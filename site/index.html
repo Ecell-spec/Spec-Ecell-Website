@@ -777,6 +777,7 @@ function renderEventsFeed() {
           })() : ''}
           <input type="text" name="fname" placeholder="${(e.teamType === 'team' || e.teamType === 'both') ? 'Leader Full Name *' : 'Full Name *'}" required style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;">
           <input type="email" name="femail" placeholder="${(e.teamType === 'team' || e.teamType === 'both') ? 'Leader Email Address *' : 'Email Address *'}" required style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;">
+          <input type="tel" name="fphone" placeholder="${(e.teamType === 'team' || e.teamType === 'both') ? 'Leader Phone Number *' : 'Phone Number *'}" required style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;">
           <input type="text" name="froll" placeholder="${(e.teamType === 'team' || e.teamType === 'both') ? 'Leader Roll No. *' : 'Student Roll No. *'}" required style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;">
           ${(e.teamType === 'team' || e.teamType === 'both') ? (() => {
             const minSz = parseInt(e.minTeamSize||2, 10);
@@ -858,6 +859,7 @@ function renderEventsFeed() {
         ev.preventDefault();
         const f_name = rf.querySelector('[name="fname"]').value.trim();
         const f_email = rf.querySelector('[name="femail"]').value.trim();
+        const f_phone = rf.querySelector('[name="fphone"]').value.trim();
         const f_sid = rf.querySelector('[name="froll"]').value.trim();
         
         let t_name = '', t_members = '';
@@ -905,7 +907,7 @@ function renderEventsFeed() {
         btn.disabled=true; btn.textContent='Registering...';
         try {
           const code = 'REG-'+Math.random().toString(36).substr(2,6).toUpperCase();
-          const regData = {name:f_name,email:f_email,studentId:f_sid,eventId:String(e.id),eventTitle:e.title,confirmationCode:code,status:'APPROVED'};
+          const regData = {name:f_name,email:f_email,phone:f_phone,studentId:f_sid,eventId:String(e.id),eventTitle:e.title,confirmationCode:code,status:'APPROVED'};
           if ((e.teamType === 'team' || e.teamType === 'both') && (t_name || t_members)) {
             regData.teamName = t_name;
             regData.teamMembers = t_members;

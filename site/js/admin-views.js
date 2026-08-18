@@ -203,6 +203,7 @@ async function AdminEventsView() {
           <div class="form-group"><label>Registration Deadline *</label><input type="date" name="registrationDeadline" required></div>
           <div class="form-group"><label>Banner Image URL</label><input type="text" name="bannerImage"></div>
           <div class="form-group"><label>Description *</label><textarea name="description" rows="4" required></textarea></div>
+          <div class="form-group"><label>WhatsApp Group Link</label><input type="url" name="whatsappLink" placeholder="https://chat.whatsapp.com/..."></div>
           <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
             <button type="button" class="admin-btn admin-btn-secondary" id="eventCancelBtn">Cancel</button>
             <button type="submit" class="admin-btn admin-btn-primary">Save Event</button>
@@ -310,6 +311,7 @@ function openEventModal(id = null) {
       form.querySelector('[name="bannerImage"]').value = e.bannerImage || '';
       form.querySelector('[name="registrationDeadline"]').value = e.registrationDeadline ? e.registrationDeadline.split('T')[0] : '';
       form.querySelector('[name="description"]').value = e.description || '';
+      form.querySelector('[name="whatsappLink"]').value = e.whatsappLink || '';
     }
   } else {
     title.textContent = 'Add Event';
@@ -334,6 +336,7 @@ async function handleEventSubmit(ev) {
     bannerImage: form.querySelector('[name="bannerImage"]').value.trim() || 'images/events/event-1.jpg',
     registrationDeadline: form.querySelector('[name="registrationDeadline"]').value,
     description: form.querySelector('[name="description"]').value.trim(),
+    whatsappLink: form.querySelector('[name="whatsappLink"]').value.trim(),
   };
 
   try {
@@ -368,6 +371,11 @@ function openSendEmailModal(id) {
   const modal = document.getElementById('sendEmailModal');
   const form = document.getElementById('sendEmailForm');
   form.reset();
+  // Pre-fill WhatsApp link from event data
+  const eventData = cmsEvents.find(e => e.id === id);
+  if (eventData && eventData.whatsappLink) {
+    form.querySelector('[name="whatsappLink"]').value = eventData.whatsappLink;
+  }
   modal.classList.add('open');
 }
 
@@ -1030,10 +1038,10 @@ async function AdminRegistrationsView() {
       <div class="admin-table-container">
         <table class="admin-table">
           <thead>
-            <tr><th>#</th><th>Name</th><th>Roll No</th><th>Email</th><th>Event</th><th>Status</th><th>Actions</th></tr>
+            <tr><th>#</th><th>Name</th><th>Roll No</th><th>Email</th><th>Phone</th><th>Event</th><th>Status</th><th>Actions</th></tr>
           </thead>
           <tbody id="registrationsCMSBody">
-            <tr><td colspan="7" style="text-align:center;">Loading...</td></tr>
+            <tr><td colspan="8" style="text-align:center;">Loading...</td></tr>
           </tbody>
         </table>
       </div>
@@ -1055,7 +1063,7 @@ function renderRegistrationsCMSTable() {
   if (!tbody) return;
 
   if (cmsRegistrations.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;">No signups yet.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;">No signups yet.</td></tr>`;
     return;
   }
 
@@ -1066,6 +1074,7 @@ function renderRegistrationsCMSTable() {
         <td style="font-weight:600;">${r.name}</td>
         <td>${r.studentId || 'N/A'}</td>
         <td>${r.email}</td>
+        <td>${r.phone || 'N/A'}</td>
         <td>${r.eventTitle || 'Event'}</td>
         <td><span class="badge ${isApp ? 'badge-success' : 'badge-warning'}">${r.status || 'PENDING'}</span></td>
         <td>
