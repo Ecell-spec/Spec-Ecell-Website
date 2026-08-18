@@ -443,6 +443,7 @@ function renderEventsTable() {
         form.querySelector('[name="bannerImage"]').value = e.bannerImage || '';
         form.querySelector('[name="registrationDeadline"]').value = e.registrationDeadline ? e.registrationDeadline.split('T')[0] : '';
         form.querySelector('[name="description"]').value = e.description || '';
+        form.querySelector('[name="whatsappLink"]').value = e.whatsappLink || '';
         // Restore team settings
         const tt = form.querySelector('[name="teamType"]');
         if (tt) tt.value = e.teamType || 'individual';
@@ -526,6 +527,7 @@ async function EventsView() {
           teamType,
           minTeamSize: minSz,
           maxTeamSize: maxSz,
+          whatsappLink: form.querySelector('[name="whatsappLink"]').value.trim(),
         };
 
         const saveBtn = form.querySelector('[type="submit"]');
@@ -613,6 +615,7 @@ async function EventsView() {
           </div>
 
           <div class="form-group"><label>Description *</label><textarea name="description" rows="4" required placeholder="Brief description of the event, what participants can expect, prizes, etc."></textarea></div>
+          <div class="form-group"><label>WhatsApp Group Link</label><input type="url" name="whatsappLink" placeholder="https://chat.whatsapp.com/..."></div>
           <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
             <button type="button" class="admin-btn admin-btn-secondary" id="eventCancelBtn">Cancel</button>
             <button type="submit" class="admin-btn admin-btn-primary">Save Event</button>

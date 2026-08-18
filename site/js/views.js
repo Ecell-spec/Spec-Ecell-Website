@@ -859,6 +859,12 @@ function renderEventsFeed() {
                   <span style="font-size:1.5rem;color:#34d399;display:block;margin-bottom:0.5rem;">✓</span>
                   <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registration Confirmed!</h5>
                   <p style="color:#a7f3d0;font-size:0.75rem;">Your spot has been secured. See you at the event!</p>
+                  ${e.whatsappLink ? `
+                  <div style="margin-top:1rem;padding:0.75rem 1rem;background:rgba(37,211,102,0.1);border:1px solid rgba(37,211,102,0.3);border-radius:0.75rem;">
+                    <p style="color:#25d366;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.25rem;">💬 Join the WhatsApp Group</p>
+                    <a href="${e.whatsappLink}" target="_blank" rel="noopener" style="color:#fff;font-size:0.75rem;font-weight:600;text-decoration:underline;word-break:break-all;">${e.whatsappLink}</a>
+                  </div>
+                  ` : ''}
                 </div>
               ` : `
                 <form id="regForm-${e.id}" class="event-reg-form" style="display:flex;flex-direction:column;gap:1rem;">

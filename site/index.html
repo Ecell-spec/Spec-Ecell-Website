@@ -906,6 +906,16 @@ function renderEventsFeed() {
         const btn = rf.querySelector('button[type=submit]');
         btn.disabled=true; btn.textContent='Registering...';
         try {
+          // Duplicate check
+          const allRegs = await fsGetCollection('registrations');
+          const isDuplicate = allRegs.some(r => r.eventId === String(e.id) && (r.email === f_email || (f_phone && r.phone === f_phone)));
+          if (isDuplicate) {
+            btn.disabled=false; btn.textContent='Complete Registration';
+            const existing = rf.querySelector('.reg-err-msg');
+            if (existing) existing.remove();
+            rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">You have already registered for this event with this email or phone number.</p>');
+            return;
+          }
           const code = 'REG-'+Math.random().toString(36).substr(2,6).toUpperCase();
           const regData = {name:f_name,email:f_email,phone:f_phone,studentId:f_sid,eventId:String(e.id),eventTitle:e.title,confirmationCode:code,status:'APPROVED'};
           if ((e.teamType === 'team' || e.teamType === 'both') && (t_name || t_members)) {
@@ -960,6 +970,16 @@ function renderEventsFeed() {
                   </div>`:''}
                 </div>
               </div>
+              ${e.whatsappLink ? `
+              <!-- WhatsApp Group Link -->
+              <div style="display:flex;align-items:center;gap:0.75rem;padding:1rem 1.25rem;background:rgba(37,211,102,0.08);border:1px solid rgba(37,211,102,0.25);border-radius:0.875rem;margin-bottom:0.75rem;">
+                <span style="font-size:1.25rem;flex-shrink:0;">💬</span>
+                <div style="flex:1;">
+                  <p style="color:#25d366;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 0.25rem;">Join the WhatsApp Group</p>
+                  <a href="${e.whatsappLink}" target="_blank" rel="noopener" style="color:#fff;font-size:0.8rem;font-weight:600;text-decoration:underline;word-break:break-all;">${e.whatsappLink}</a>
+                </div>
+              </div>
+              ` : ''}
               <!-- Notice -->
               <div style="display:flex;align-items:flex-start;gap:0.75rem;padding:1rem 1.25rem;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:0.875rem;">
                 <span style="font-size:1rem;flex-shrink:0;">📌</span>
