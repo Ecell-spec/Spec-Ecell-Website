@@ -1382,6 +1382,10 @@ async function RegistrationsView() {
   setTimeout(async () => {
     try {
       cmsRegistrations = await getAll('registrations', { orderByField: 'createdAt', orderDir: 'desc' });
+      // Ensure cmsEvents is loaded so email dispatch can look up the whatsappLink
+      if (cmsEvents.length === 0) {
+        cmsEvents = await getAll('events');
+      }
       renderRegistrationsTable();
       // Event filter tabs
       const events = [...new Set(cmsRegistrations.map(r => r.eventTitle).filter(Boolean))];
