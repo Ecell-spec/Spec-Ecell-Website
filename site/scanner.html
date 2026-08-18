@@ -180,9 +180,7 @@ function isLoggedIn() {
       };
       
       const cameraConstraints = { 
-        facingMode: "environment",
-        width: { ideal: 1920 }, // Request 1080p for better distant clarity
-        height: { ideal: 1080 } 
+        facingMode: "environment"
       };
       
       html5QrCode.start(cameraConstraints, config, async (decodedText) => {

@@ -140,15 +140,14 @@ async function loadDashboardData() {
         return;
       }
       const sorted = registrations.sort((a,b) => new Date(b.createdAt||0) - new Date(a.createdAt||0)).slice(0,5);
-      tbody.innerHTML = sorted.map((r, i) => `
-        <tr>
+      tbody.innerHTML = sorted.map((r, i) => '<tr>' + `
           <td>${i+1}</td>
           <td>${r.name}</td>
           <td>${r.email}</td>
           <td>${r.eventTitle || 'Event'}</td>
           <td><span class="badge ${r.status === 'APPROVED' ? 'badge-success' : 'badge-warning'}">${r.status || 'PENDING'}</span></td>
-        </tr>
-      `).join('');
+        ` + '</tr>'
+      ).join('');
     }
   } catch (err) {
     console.error(err);
@@ -160,6 +159,7 @@ async function AdminEventsView() {
   setTimeout(loadEventsCMS, 50);
 
   return `
+    <div>
     <main class="admin-main">
       <div class="admin-header">
         <div>
@@ -210,6 +210,25 @@ async function AdminEventsView() {
         </form>
       </div>
     </div>
+
+    <!-- Send Email Modal -->
+    <div id="sendEmailModal" class="admin-modal-overlay">
+      <div class="admin-modal">
+        <div class="modal-header">
+          <h3 class="modal-title">Send Event Passes</h3>
+          <button id="sendEmailModalCloseBtn" class="modal-close">✕</button>
+        </div>
+        <form id="sendEmailForm" class="space-y-4">
+          <p style="font-size:0.875rem;color:var(--admin-text-muted);margin-bottom:1rem;">This will email all APPROVED participants for this event with a QR Pass and your WhatsApp group link.</p>
+          <div class="form-group"><label>WhatsApp Group Link *</label><input type="url" name="whatsappLink" required placeholder="https://chat.whatsapp.com/..."></div>
+          <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
+            <button type="button" class="admin-btn admin-btn-secondary" id="sendEmailCancelBtn">Cancel</button>
+            <button type="submit" class="admin-btn admin-btn-primary">Send Emails</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    </div>
   `;
 }
 
@@ -223,6 +242,13 @@ async function loadEventsCMS() {
     document.getElementById('modalCloseBtn').addEventListener('click', closeEventModal);
     document.getElementById('eventCancelBtn').addEventListener('click', closeEventModal);
     document.getElementById('eventForm').addEventListener('submit', handleEventSubmit);
+
+    const emailModalClose = document.getElementById('sendEmailModalCloseBtn');
+    if(emailModalClose) emailModalClose.addEventListener('click', closeSendEmailModal);
+    const emailCancel = document.getElementById('sendEmailCancelBtn');
+    if(emailCancel) emailCancel.addEventListener('click', closeSendEmailModal);
+    const emailForm = document.getElementById('sendEmailForm');
+    if(emailForm) emailForm.addEventListener('submit', handleSendEmailSubmit);
   } catch (err) {
     console.error(err);
   }
@@ -237,8 +263,7 @@ function renderEventsCMSTable() {
     return;
   }
 
-  tbody.innerHTML = cmsEvents.map((e, idx) => `
-    <tr>
+  tbody.innerHTML = cmsEvents.map((e, idx) => '<tr>' + `
       <td>${idx+1}</td>
       <td style="font-weight:600;">${e.title}</td>
       <td>${e.date ? new Date(e.date).toLocaleDateString() : 'N/A'}</td>
@@ -246,10 +271,11 @@ function renderEventsCMSTable() {
       <td><span class="badge ${e.status === 'LIVE' ? 'badge-success' : 'badge-warning'}">${e.status}</span></td>
       <td>
         <button class="admin-btn admin-btn-secondary admin-btn-sm edit-event" data-id="${e.id}">Edit</button>
+        <button class="admin-btn admin-btn-secondary admin-btn-sm send-email-event" data-id="${e.id}">Send Email</button>
         <button class="admin-btn admin-btn-danger admin-btn-sm delete-event" data-id="${e.id}">Delete</button>
       </td>
-    </tr>
-  `).join('');
+    ` + '</tr>'
+  ).join('');
 
   tbody.querySelectorAll('.edit-event').forEach(btn => {
     btn.addEventListener('click', () => openEventModal(btn.dataset.id));
@@ -257,6 +283,10 @@ function renderEventsCMSTable() {
 
   tbody.querySelectorAll('.delete-event').forEach(btn => {
     btn.addEventListener('click', () => handleEventDelete(btn.dataset.id));
+  });
+
+  tbody.querySelectorAll('.send-email-event').forEach(btn => {
+    btn.addEventListener('click', () => openSendEmailModal(btn.dataset.id));
   });
 }
 
@@ -331,59 +361,139 @@ async function handleEventDelete(id) {
   }
 }
 
+let currentEmailEventId = null;
+
+function openSendEmailModal(id) {
+  currentEmailEventId = id;
+  const modal = document.getElementById('sendEmailModal');
+  const form = document.getElementById('sendEmailForm');
+  form.reset();
+  modal.classList.add('open');
+}
+
+function closeSendEmailModal() {
+  document.getElementById('sendEmailModal').classList.remove('open');
+  currentEmailEventId = null;
+}
+
+async function handleSendEmailSubmit(ev) {
+  ev.preventDefault();
+  const form = ev.target;
+  const whatsappLink = form.querySelector('[name="whatsappLink"]').value.trim();
+  const submitBtn = form.querySelector('button[type="submit"]');
+
+  if (!currentEmailEventId) return;
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Sending...';
+
+  try {
+    const allRegs = await getAll('registrations');
+    const eventRegs = allRegs.filter(r => r.eventId === currentEmailEventId && r.status === 'APPROVED');
+    const eventDetails = cmsEvents.find(e => e.id === currentEmailEventId);
+
+    if (eventRegs.length === 0) {
+      alert('No approved participants found for this event.');
+      closeSendEmailModal();
+      return;
+    }
+
+    if (typeof emailjs === 'undefined') {
+      alert('EmailJS SDK not found. Please ensure it is loaded.');
+      closeSendEmailModal();
+      return;
+    }
+
+    // Initialize EmailJS with Public Key
+    // emailjs.init("YOUR_PUBLIC_KEY"); // TODO: REPLACE WITH ACTUAL PUBLIC KEY
+
+    let successCount = 0;
+    for (const reg of eventRegs) {
+      try {
+        const templateParams = {
+          to_email: reg.email,
+          to_name: reg.name,
+          event_name: eventDetails ? eventDetails.title : 'E-Cell Event',
+          whatsapp_link: whatsappLink,
+          qr_code: reg.confirmationCode || reg.id
+        };
+
+        // await emailjs.send("YOUR_SERVICE_ID", "YOUR_TEMPLATE_ID", templateParams); // TODO: REPLACE WITH ACTUAL IDS
+        
+        // Simulating the email send due to missing credentials
+        console.log(`Simulated sending email to ${reg.email} with template:`, templateParams);
+        successCount++;
+      } catch (err) {
+        console.error('Failed to send email to:', reg.email, err);
+      }
+    }
+
+    alert(`Emails sent successfully to ${successCount} participants! (Note: Simulated. Update EmailJS keys in code to send real emails.)`);
+    closeSendEmailModal();
+  } catch (err) {
+    console.error(err);
+    alert('Failed to send emails.');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Send Emails';
+  }
+}
+
 // ── 4. BLOGS CMS VIEW ──────────────────────────────────────────────
 async function AdminBlogsView() {
   setTimeout(loadBlogsCMS, 50);
 
   return `
-    <main class="admin-main">
-      <div class="admin-header">
-        <div>
-          <h1 class="admin-title">Manage Blogs</h1>
-          <p style="color:var(--admin-text-muted);font-size:0.875rem;margin-top:0.25rem;">Write articles and news updates</p>
+    <div>
+      <main class="admin-main">
+        <div class="admin-header">
+          <div>
+            <h1 class="admin-title">Manage Blogs</h1>
+            <p style="color:var(--admin-text-muted);font-size:0.875rem;margin-top:0.25rem;">Write articles and news updates</p>
+          </div>
+          <div>
+            <button id="addBlogBtn" class="admin-btn admin-btn-primary">+ Add Post</button>
+          </div>
         </div>
-        <div>
-          <button id="addBlogBtn" class="admin-btn admin-btn-primary">+ Add Post</button>
-        </div>
-      </div>
 
-      <div class="admin-table-container">
-        <table class="admin-table">
-          <thead>
-            <tr><th>#</th><th>Title</th><th>Author</th><th>Category</th><th>Status</th><th>Actions</th></tr>
-          </thead>
-          <tbody id="blogsCMSBody">
-            <tr><td colspan="6" style="text-align:center;">Loading...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </main>
-
-    <!-- Modal -->
-    <div id="blogModal" class="admin-modal-overlay">
-      <div class="admin-modal" style="max-width:38rem;">
-        <div class="modal-header">
-          <h3 id="blogModalTitle" class="modal-title">Add Blog Post</h3>
-          <button id="blogModalCloseBtn" class="modal-close">✕</button>
+        <div class="admin-table-container">
+          <table class="admin-table">
+            <thead>
+              <tr><th>#</th><th>Title</th><th>Author</th><th>Category</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="blogsCMSBody">
+              <tr><td colspan="6" style="text-align:center;">Loading...</td></tr>
+            </tbody>
+          </table>
         </div>
-        <form id="blogForm" class="space-y-4">
-          <div class="form-group"><label>Title *</label><input type="text" name="title" required></div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="form-group"><label>Category *</label><input type="text" name="category" required></div>
-            <div class="form-group"><label>Author Name *</label><input type="text" name="authorName" required></div>
+      </main>
+
+      <!-- Modal -->
+      <div id="blogModal" class="admin-modal-overlay">
+        <div class="admin-modal" style="max-width:38rem;">
+          <div class="modal-header">
+            <h3 id="blogModalTitle" class="modal-title">Add Blog Post</h3>
+            <button id="blogModalCloseBtn" class="modal-close">✕</button>
           </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="form-group"><label>Read Time</label><input type="text" name="readTime"></div>
-            <div class="form-group"><label>Status *</label><select name="status"><option value="DRAFT">DRAFT</option><option value="PUBLISHED" selected>PUBLISHED</option></select></div>
-          </div>
-          <div class="form-group"><label>Cover Image URL</label><input type="text" name="coverImage"></div>
-          <div class="form-group"><label>Excerpt / Hook *</label><input type="text" name="excerpt" required></div>
-          <div class="form-group"><label>Content *</label><textarea name="content" rows="6" required></textarea></div>
-          <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
-            <button type="button" class="admin-btn admin-btn-secondary" id="blogCancelBtn">Cancel</button>
-            <button type="submit" class="admin-btn admin-btn-primary">Save Post</button>
-          </div>
-        </form>
+          <form id="blogForm" class="space-y-4">
+            <div class="form-group"><label>Title *</label><input type="text" name="title" required></div>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="form-group"><label>Category *</label><input type="text" name="category" required></div>
+              <div class="form-group"><label>Author Name *</label><input type="text" name="authorName" required></div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="form-group"><label>Read Time</label><input type="text" name="readTime"></div>
+              <div class="form-group"><label>Status *</label><select name="status"><option value="DRAFT">DRAFT</option><option value="PUBLISHED" selected>PUBLISHED</option></select></div>
+            </div>
+            <div class="form-group"><label>Cover Image URL</label><input type="text" name="coverImage"></div>
+            <div class="form-group"><label>Excerpt / Hook *</label><input type="text" name="excerpt" required></div>
+            <div class="form-group"><label>Content *</label><textarea name="content" rows="6" required></textarea></div>
+            <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
+              <button type="button" class="admin-btn admin-btn-secondary" id="blogCancelBtn">Cancel</button>
+              <button type="submit" class="admin-btn admin-btn-primary">Save Post</button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   `;
@@ -412,8 +522,7 @@ function renderBlogsCMSTable() {
     return;
   }
 
-  tbody.innerHTML = cmsBlogs.map((b, idx) => `
-    <tr>
+  tbody.innerHTML = cmsBlogs.map((b, idx) => '<tr>' + `
       <td>${idx+1}</td>
       <td style="font-weight:600;">${b.title}</td>
       <td>${b.authorName || 'N/A'}</td>
@@ -423,8 +532,8 @@ function renderBlogsCMSTable() {
         <button class="admin-btn admin-btn-secondary admin-btn-sm edit-blog" data-id="${b.id}">Edit</button>
         <button class="admin-btn admin-btn-danger admin-btn-sm delete-blog" data-id="${b.id}">Delete</button>
       </td>
-    </tr>
-  `).join('');
+    ` + '</tr>'
+  ).join('');
 
   tbody.querySelectorAll('.edit-blog').forEach(btn => {
     btn.addEventListener('click', () => openBlogModal(btn.dataset.id));
@@ -510,6 +619,7 @@ async function AdminTeamView() {
   setTimeout(loadTeamCMS, 50);
 
   return `
+    <div>
     <main class="admin-main">
       <div class="admin-header">
         <div>
@@ -557,6 +667,7 @@ async function AdminTeamView() {
         </form>
       </div>
     </div>
+    </div>
   `;
 }
 
@@ -583,8 +694,7 @@ function renderTeamCMSTable() {
     return;
   }
 
-  tbody.innerHTML = cmsTeam.map((m, idx) => `
-    <tr>
+  tbody.innerHTML = cmsTeam.map((m, idx) => '<tr>' + `
       <td>${idx+1}</td>
       <td style="font-weight:600;">${m.name}</td>
       <td>${m.department || 'Core'}</td>
@@ -594,8 +704,8 @@ function renderTeamCMSTable() {
         <button class="admin-btn admin-btn-secondary admin-btn-sm edit-team" data-id="${m.id}">Edit</button>
         <button class="admin-btn admin-btn-danger admin-btn-sm delete-team" data-id="${m.id}">Delete</button>
       </td>
-    </tr>
-  `).join('');
+    ` + '</tr>'
+  ).join('');
 
   tbody.querySelectorAll('.edit-team').forEach(btn => {
     btn.addEventListener('click', () => openTeamModal(btn.dataset.id));
@@ -675,37 +785,39 @@ async function AdminGalleryView() {
   setTimeout(loadGalleryCMS, 50);
 
   return `
-    <main class="admin-main">
-      <div class="admin-header">
-        <div>
-          <h1 class="admin-title">Manage Gallery</h1>
-          <p style="color:var(--admin-text-muted);font-size:0.875rem;margin-top:0.25rem;">Manage event highlight photos</p>
-        </div>
-        <div>
-          <button id="addPhotoBtn" class="admin-btn admin-btn-primary">+ Add Photo</button>
-        </div>
-      </div>
-
-      <div class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4" style="gap:1.5rem;" id="galleryCMSGrid">
-        ${Loader}
-      </div>
-    </main>
-
-    <!-- Modal -->
-    <div id="galleryModal" class="admin-modal-overlay">
-      <div class="admin-modal">
-        <div class="modal-header">
-          <h3 class="modal-title">Add Photo</h3>
-          <button id="galleryModalCloseBtn" class="modal-close">✕</button>
-        </div>
-        <form id="galleryForm" class="space-y-4">
-          <div class="form-group"><label>Image URL *</label><input type="text" name="imageUrl" required></div>
-          <div class="form-group"><label>Sequence Order</label><input type="number" name="order" value="0"></div>
-          <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
-            <button type="button" class="admin-btn admin-btn-secondary" id="galleryCancelBtn">Cancel</button>
-            <button type="submit" class="admin-btn admin-btn-primary">Add Photo</button>
+    <div>
+      <main class="admin-main">
+        <div class="admin-header">
+          <div>
+            <h1 class="admin-title">Manage Gallery</h1>
+            <p style="color:var(--admin-text-muted);font-size:0.875rem;margin-top:0.25rem;">Manage event highlight photos</p>
           </div>
-        </form>
+          <div>
+            <button id="addPhotoBtn" class="admin-btn admin-btn-primary">+ Add Photo</button>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4" style="gap:1.5rem;" id="galleryCMSGrid">
+          ${Loader}
+        </div>
+      </main>
+
+      <!-- Modal -->
+      <div id="galleryModal" class="admin-modal-overlay">
+        <div class="admin-modal">
+          <div class="modal-header">
+            <h3 class="modal-title">Add Photo</h3>
+            <button id="galleryModalCloseBtn" class="modal-close">✕</button>
+          </div>
+          <form id="galleryForm" class="space-y-4">
+            <div class="form-group"><label>Image URL *</label><input type="text" name="imageUrl" required></div>
+            <div class="form-group"><label>Sequence Order</label><input type="number" name="order" value="0"></div>
+            <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
+              <button type="button" class="admin-btn admin-btn-secondary" id="galleryCancelBtn">Cancel</button>
+              <button type="submit" class="admin-btn admin-btn-primary">Add Photo</button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   `;
@@ -787,6 +899,7 @@ async function AdminMessagesView() {
   setTimeout(loadMessagesCMS, 50);
 
   return `
+    <div>
     <main class="admin-main">
       <div class="admin-header">
         <div>
@@ -824,6 +937,7 @@ async function AdminMessagesView() {
         </div>
       </div>
     </div>
+    </div>
   `;
 }
 
@@ -847,8 +961,7 @@ function renderMessagesCMSTable() {
     return;
   }
 
-  tbody.innerHTML = cmsMessages.map((m, idx) => `
-    <tr>
+  tbody.innerHTML = cmsMessages.map((m, idx) => '<tr>' + `
       <td>${idx+1}</td>
       <td style="font-weight:600;">${m.firstName} ${m.lastName}</td>
       <td>${m.email}</td>
@@ -858,8 +971,8 @@ function renderMessagesCMSTable() {
         <button class="admin-btn admin-btn-secondary admin-btn-sm read-msg" data-id="${m.id}">Read</button>
         <button class="admin-btn admin-btn-danger admin-btn-sm delete-msg" data-id="${m.id}">Delete</button>
       </td>
-    </tr>
-  `).join('');
+    ` + '</tr>'
+  ).join('');
 
   tbody.querySelectorAll('.read-msg').forEach(btn => {
     btn.addEventListener('click', () => openMessageModal(btn.dataset.id));
@@ -948,8 +1061,7 @@ function renderRegistrationsCMSTable() {
 
   tbody.innerHTML = cmsRegistrations.map((r, idx) => {
     const isApp = r.status === 'APPROVED';
-    return `
-      <tr>
+    return '<tr>' + `
         <td>${idx+1}</td>
         <td style="font-weight:600;">${r.name}</td>
         <td>${r.studentId || 'N/A'}</td>
@@ -960,8 +1072,7 @@ function renderRegistrationsCMSTable() {
           ${!isApp ? `<button class="admin-btn admin-btn-primary admin-btn-sm approve-reg" data-id="${r.id}">Approve</button>` : ''}
           <button class="admin-btn admin-btn-danger admin-btn-sm delete-reg" data-id="${r.id}">Delete</button>
         </td>
-      </tr>
-    `;
+      ` + '</tr>';
   }).join('');
 
   tbody.querySelectorAll('.approve-reg').forEach(btn => {

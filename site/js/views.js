@@ -865,8 +865,9 @@ function renderEventsFeed() {
                   <input type="text" placeholder="Full Name *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
                   <div style="display:grid;grid-template-columns:1fr;gap:1rem;@media(min-width:640px){grid-template-columns:1fr 1fr;}">
                     <input type="email" placeholder="Email Address *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
-                    <input type="text" placeholder="Student Roll No. *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
+                    <input type="tel" placeholder="Phone Number *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
                   </div>
+                  <input type="text" placeholder="Student Roll No. *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
                   <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:0.75rem 1.5rem;border-radius:0.75rem;font-size:0.75rem;margin-top:0.5rem;">Complete Registration</button>
                 </form>
                `))}
@@ -906,12 +907,27 @@ function renderEventsFeed() {
         const inputs = form.querySelectorAll('input');
         const name = inputs[0].value.trim();
         const email = inputs[1].value.trim();
-        const studentId = inputs[2].value.trim();
+        const phone = inputs[2].value.trim();
+        const studentId = inputs[3].value.trim();
+        
+        const submitBtn = form.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Processing...';
 
         try {
+          const allRegs = await getAll('registrations');
+          const isDuplicate = allRegs.some(r => r.eventId === String(e.id) && (r.email === email || r.phone === phone));
+          
+          if (isDuplicate) {
+            alert('You have already registered for this event with this email or phone number.');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Complete Registration';
+            return;
+          }
+
           const confCode = 'REG-' + Math.random().toString(36).substr(2, 6).toUpperCase();
           await create('registrations', {
-            name, email, studentId,
+            name, email, phone, studentId,
             eventId: String(e.id),
             eventTitle: e.title,
             confirmationCode: confCode,
@@ -924,6 +940,8 @@ function renderEventsFeed() {
         } catch (err) {
           console.error(err);
           alert('Failed to register.');
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Complete Registration';
         }
       });
     }
