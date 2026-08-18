@@ -826,6 +826,7 @@ function renderEventsFeed() {
              rf.querySelector('[name="teamName"]').required = true;
              rf.querySelector('[name="fname"]').placeholder = 'Leader Full Name *';
              rf.querySelector('[name="femail"]').placeholder = 'Leader Email Address *';
+             rf.querySelector('[name="fphone"]').placeholder = 'Leader Phone Number *';
              rf.querySelector('[name="froll"]').placeholder = 'Leader Roll No. *';
              mContainer.style.display = 'flex';
              mGroups.forEach((g, idx) => {
@@ -844,6 +845,7 @@ function renderEventsFeed() {
              rf.querySelector('[name="teamName"]').required = false;
              rf.querySelector('[name="fname"]').placeholder = 'Full Name *';
              rf.querySelector('[name="femail"]').placeholder = 'Email Address *';
+             rf.querySelector('[name="fphone"]').placeholder = 'Phone Number *';
              rf.querySelector('[name="froll"]').placeholder = 'Student Roll No. *';
              mContainer.style.display = 'none';
              mGroups.forEach((g, idx) => {
