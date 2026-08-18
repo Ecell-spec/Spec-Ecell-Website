@@ -1334,6 +1334,7 @@ function renderRegistrationsTable() {
       <tr>
         <td>${idx+1}</td>
         <td style="font-weight:600;">${r.name}${r.teamName ? `<br><small style="color:var(--admin-primary);font-weight:500;white-space:nowrap;">Team: ${r.teamName}</small>` : ''}${r.teamMembers ? `<br><small style="color:var(--admin-text-muted);font-weight:400;font-size:0.7rem;display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis;">Members: ${r.teamMembers}</small>` : ''}</td>
+        <td>${r.phone || 'N/A'}</td>
         <td>${r.studentId || 'N/A'}</td>
         <td>${r.email}</td>
         <td>${r.eventTitle || '—'}</td>
@@ -1488,8 +1489,8 @@ async function RegistrationsView() {
 
       <div class="admin-table-container">
         <table class="admin-table">
-          <thead><tr><th>#</th><th>Name</th><th>Roll No</th><th>Email</th><th>Event</th><th>Status</th><th>Pass Email</th><th>Attendance</th><th>Actions</th></tr></thead>
-          <tbody id="registrationsCMSBody"><tr><td colspan="9" style="text-align:center;">Loading...</td></tr></tbody>
+          <thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Roll No</th><th>Email</th><th>Event</th><th>Status</th><th>Pass Email</th><th>Attendance</th><th>Actions</th></tr></thead>
+          <tbody id="registrationsCMSBody"><tr><td colspan="10" style="text-align:center;">Loading...</td></tr></tbody>
         </table>
       </div>
     </main>
@@ -1512,12 +1513,13 @@ window.exportFilteredCSV = () => {
 
   if (!filtered.length) return alert('No registrations to export.');
 
-  const headers = ['Name', 'Roll No', 'Email', 'Event', 'Team Name', 'Team Members', 'Status', 'Pass Sent', 'Attended', 'Registered At'];
+  const headers = ['Name', 'Phone', 'Roll No', 'Email', 'Event', 'Team Name', 'Team Members', 'Status', 'Pass Sent', 'Attended', 'Registered At'];
   const csvRows = [headers.join(',')];
 
   filtered.forEach(r => {
     const row = [
       `"${(r.name || '').replace(/"/g, '""')}"`,
+      `"${(r.phone || '').replace(/"/g, '""')}"`,
       `"${(r.studentId || '').replace(/"/g, '""')}"`,
       `"${(r.email || '').replace(/"/g, '""')}"`,
       `"${(r.eventTitle || '').replace(/"/g, '""')}"`,
