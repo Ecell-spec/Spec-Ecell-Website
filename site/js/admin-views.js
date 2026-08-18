@@ -1071,7 +1071,7 @@ function renderRegistrationsCMSTable() {
     const isApp = r.status === 'APPROVED';
     return '<tr>' + `
         <td>${idx+1}</td>
-        <td style="font-weight:600;">${r.name}</td>
+        <td style="font-weight:600;">${r.name}${r.teamName ? `<br><small style="color:var(--admin-primary);font-weight:500;white-space:nowrap;">Team: ${r.teamName}</small>` : ''}${r.teamMembers ? `<br><small style="color:var(--admin-text-muted);font-weight:400;font-size:0.7rem;display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis;">Members: ${r.teamMembers}</small>` : ''}</td>
         <td>${r.studentId || 'N/A'}</td>
         <td>${r.email}</td>
         <td>${r.phone || 'N/A'}</td>
