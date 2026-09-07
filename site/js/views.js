@@ -806,6 +806,17 @@ function renderEventsFeed() {
     const statusText = isLive ? 'Live' : (safeStatus === 'upcoming' ? 'Upcoming' : 'Completed');
     const isRegistered = registeredEvents[e.id];
 
+    const isPaid = Boolean(e.isPaid || (e.ticketPrice && parseFloat(e.ticketPrice) > 0));
+    const ticketFee = isPaid ? parseFloat(e.ticketPrice) : 0;
+    const upiId = e.upiId || 'spececell@upi';
+    const upiName = e.upiName || 'SPEC E-CELL';
+    const upiUri = isPaid
+      ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiName)}&am=${ticketFee}&cu=INR&tn=${encodeURIComponent(e.title + ' Registration')}`
+      : '';
+    const qrImgUrl = isPaid
+      ? `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(upiUri)}`
+      : '';
+
     return `
       <div class="event-item-wrapper glass-card reveal" id="event-card-${e.id}" style="border-radius:1.5rem;overflow:hidden;margin-bottom:2.5rem;position:relative;">
         <div class="event-item-flex" style="display:flex;flex-direction:column;min-height:26rem;position:relative;">
@@ -827,6 +838,10 @@ function renderEventsFeed() {
                 ${e.date ? `<span class="info-chip">${Icons.calendar} ${new Date(e.date).toLocaleDateString()}</span>` : ''}
                 ${e.time ? `<span class="info-chip">${Icons.clock} ${e.time}</span>` : ''}
                 ${e.venue ? `<span class="info-chip">${Icons.mapPin} ${e.venue}</span>` : ''}
+                ${isPaid 
+                  ? `<span class="info-chip" style="background:rgba(234,179,8,0.2);color:#fde047;border-color:rgba(234,179,8,0.4);font-weight:700;">🎟️ Fee: ₹${ticketFee}</span>`
+                  : `<span class="info-chip" style="background:rgba(34,197,94,0.2);color:#86efac;border-color:rgba(34,197,94,0.4);font-weight:700;">🎟️ FREE ENTRY</span>`
+                }
               </div>
               <div class="click-to-register-hint" style="margin-top:1rem;font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#fff;opacity:0.8;display:inline-flex;align-items:center;gap:0.25rem;">
                 ${statusText === 'Completed' ? 'View Details' : (isLive ? 'Click to open registration form' : 'Coming Soon')}
@@ -857,8 +872,8 @@ function renderEventsFeed() {
               ` : (isRegistered ? `
                 <div style="background:rgba(6,78,59,0.3);border:1px solid rgba(52,211,153,0.3);border-radius:1rem;padding:1.5rem;text-align:center;">
                   <span style="font-size:1.5rem;color:#34d399;display:block;margin-bottom:0.5rem;">✓</span>
-                  <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registration Confirmed!</h5>
-                  <p style="color:#a7f3d0;font-size:0.75rem;">Your spot has been secured. See you at the event!</p>
+                  <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registration Submitted!</h5>
+                  <p style="color:#a7f3d0;font-size:0.75rem;">Your registration details have been received.</p>
                   ${e.whatsappLink ? `
                   <div style="margin-top:1rem;padding:0.75rem 1rem;background:rgba(37,211,102,0.1);border:1px solid rgba(37,211,102,0.3);border-radius:0.75rem;">
                     <p style="color:#25d366;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.25rem;">💬 Join the WhatsApp Group</p>
@@ -867,14 +882,59 @@ function renderEventsFeed() {
                   ` : ''}
                 </div>
               ` : `
-                <form id="regForm-${e.id}" class="event-reg-form" style="display:flex;flex-direction:column;gap:1rem;">
-                  <input type="text" placeholder="Full Name *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
-                  <div style="display:grid;grid-template-columns:1fr;gap:1rem;@media(min-width:640px){grid-template-columns:1fr 1fr;}">
-                    <input type="email" placeholder="Email Address *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
-                    <input type="tel" placeholder="Phone Number *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
+                <form id="regForm-${e.id}" class="event-reg-form" style="display:flex;flex-direction:column;gap:1.25rem;">
+                  <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:1rem;padding:1.25rem;">
+                    <h5 style="color:#fff;font-size:0.875rem;font-weight:700;margin-bottom:1rem;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:0.5rem;">
+                      <span style="background:rgba(255,255,255,0.1);width:1.5rem;height:1.5rem;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;">1</span>
+                      Attendee Information
+                    </h5>
+                    <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                      <input type="text" name="fullName" placeholder="Full Name *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
+                      <div style="display:grid;grid-template-columns:1fr;gap:0.75rem;@media(min-width:640px){grid-template-columns:1fr 1fr;}">
+                        <input type="email" name="email" placeholder="Email Address *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
+                        <input type="tel" name="phone" placeholder="Phone Number *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
+                      </div>
+                      <input type="text" name="studentId" placeholder="Student Roll No. *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
+                    </div>
                   </div>
-                  <input type="text" placeholder="Student Roll No. *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
-                  <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:0.75rem 1.5rem;border-radius:0.75rem;font-size:0.75rem;margin-top:0.5rem;">Complete Registration</button>
+
+                  ${isPaid ? `
+                  <div style="background:rgba(234,179,8,0.05);border:1px solid rgba(234,179,8,0.25);border-radius:1rem;padding:1.5rem;">
+                    <h5 style="color:#fde047;font-size:0.875rem;font-weight:700;margin-bottom:1rem;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:0.5rem;">
+                      <span style="background:rgba(234,179,8,0.2);width:1.5rem;height:1.5rem;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;color:#fde047;">2</span>
+                      UPI Payment (Ticket Fee: ₹${ticketFee})
+                    </h5>
+                    
+                    <div style="display:flex;flex-wrap:wrap;gap:1.5rem;align-items:center;margin-bottom:1.25rem;">
+                      <div style="background:#fff;padding:0.75rem;border-radius:0.75rem;display:inline-block;box-shadow:0 10px 25px rgba(0,0,0,0.5);">
+                        <img src="${qrImgUrl}" alt="UPI Payment QR Code" style="width:140px;height:140px;display:block;">
+                      </div>
+                      <div style="flex:1;min-width:200px;">
+                        <p style="color:#d4d4d4;font-size:0.75rem;margin-bottom:0.75rem;line-height:1.5;">
+                          Scan QR with GPay, PhonePe, or Paytm, or click below to launch app directly:
+                        </p>
+                        <a href="${upiUri}" style="display:inline-flex;align-items:center;gap:0.5rem;background:#22c55e;color:#000;font-weight:700;font-size:0.75rem;padding:0.55rem 1rem;border-radius:0.5rem;text-decoration:none;margin-bottom:0.75rem;">
+                          📱 Open in UPI App (₹${ticketFee})
+                        </a>
+                        <div style="display:flex;align-items:center;gap:0.5rem;background:rgba(255,255,255,0.05);padding:0.375rem 0.75rem;border-radius:0.5rem;border:1px solid rgba(255,255,255,0.1);">
+                          <span style="font-size:0.7rem;color:#a3a3a3;">UPI ID:</span>
+                          <code style="font-size:0.75rem;color:#fff;font-weight:700;flex:1;">${upiId}</code>
+                          <button type="button" class="copy-upi-btn" data-upi="${upiId}" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.7rem;padding:0.25rem 0.6rem;border-radius:0.25rem;cursor:pointer;">Copy</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style="display:flex;flex-direction:column;gap:0.375rem;">
+                      <label style="color:#fff;font-size:0.75rem;font-weight:600;">Transaction UTR / Reference ID *</label>
+                      <input type="text" name="utrNumber" placeholder="Enter 12-digit UTR from GPay / PhonePe" required style="width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(234,179,8,0.4);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;font-family:monospace;letter-spacing:0.05em;">
+                      <span style="font-size:0.65rem;color:#a3a3a3;">Found in transaction details after completing payment in your UPI app.</span>
+                    </div>
+                  </div>
+                  ` : ''}
+
+                  <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:0.75rem 1.5rem;border-radius:0.75rem;font-size:0.75rem;margin-top:0.5rem;">
+                    ${isPaid ? `Submit Registration & UTR (₹${ticketFee})` : 'Complete Free Registration'}
+                  </button>
                 </form>
                `))}
             </div>
@@ -908,14 +968,32 @@ function renderEventsFeed() {
 
     const form = card.querySelector(`#regForm-${e.id}`);
     if (form) {
+      const copyBtn = form.querySelector('.copy-upi-btn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          navigator.clipboard.writeText(copyBtn.dataset.upi);
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => copyBtn.textContent = 'Copy', 2000);
+        });
+      }
+
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
-        const inputs = form.querySelectorAll('input');
-        const name = inputs[0].value.trim();
-        const email = inputs[1].value.trim();
-        const phone = inputs[2].value.trim();
-        const studentId = inputs[3].value.trim();
-        
+        const fullName = form.querySelector('[name="fullName"]').value.trim();
+        const email = form.querySelector('[name="email"]').value.trim();
+        const phone = form.querySelector('[name="phone"]').value.trim();
+        const studentId = form.querySelector('[name="studentId"]').value.trim();
+
+        const isPaidEvent = Boolean(e.isPaid || (e.ticketPrice && parseFloat(e.ticketPrice) > 0));
+        const utrInput = form.querySelector('[name="utrNumber"]');
+        const utrNumber = isPaidEvent && utrInput ? utrInput.value.trim() : '';
+
+        if (isPaidEvent && (!utrNumber || utrNumber.length < 6)) {
+          alert('Please enter a valid UTR / Transaction Reference ID from your UPI app.');
+          return;
+        }
+
         const submitBtn = form.querySelector('button[type="submit"]');
         submitBtn.disabled = true;
         submitBtn.textContent = 'Processing...';
@@ -927,27 +1005,38 @@ function renderEventsFeed() {
           if (isDuplicate) {
             alert('You have already registered for this event with this email or phone number.');
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Complete Registration';
+            submitBtn.textContent = isPaidEvent ? `Submit Registration & UTR (₹${e.ticketPrice})` : 'Complete Free Registration';
             return;
           }
 
           const confCode = 'REG-' + Math.random().toString(36).substr(2, 6).toUpperCase();
           await create('registrations', {
-            name, email, phone, studentId,
+            name: fullName,
+            email,
+            phone,
+            studentId,
             eventId: String(e.id),
             eventTitle: e.title,
             confirmationCode: confCode,
-            status: 'APPROVED'
+            isPaidEvent,
+            ticketPrice: isPaidEvent ? (parseFloat(e.ticketPrice) || 0) : 0,
+            utrNumber: utrNumber || null,
+            paymentStatus: isPaidEvent ? 'UNVERIFIED' : 'PAID',
+            status: isPaidEvent ? 'PENDING' : 'APPROVED'
           });
 
           registeredEvents[e.id] = true;
-          alert(`Success! Successfully registered for ${e.title}. Code: ${confCode}`);
+          if (isPaidEvent) {
+            alert(`Payment Details Received!\n\nYour registration for ${e.title} is PENDING verification by the E-Cell team.\n\nUTR: ${utrNumber}\nTracking Code: ${confCode}`);
+          } else {
+            alert(`Success! Successfully registered for ${e.title}. Code: ${confCode}`);
+          }
           renderEventsFeed();
         } catch (err) {
           console.error(err);
           alert('Failed to register.');
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Complete Registration';
+          submitBtn.textContent = isPaidEvent ? `Submit Registration & UTR (₹${e.ticketPrice})` : 'Complete Free Registration';
         }
       });
     }

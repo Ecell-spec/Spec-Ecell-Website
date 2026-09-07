@@ -200,6 +200,29 @@ async function AdminEventsView() {
             <div class="form-group"><label>Event Time *</label><input type="text" name="time" placeholder="10:00 AM" required></div>
             <div class="form-group"><label>Venue *</label><input type="text" name="venue" required></div>
           </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="form-group">
+              <label>Event Type *</label>
+              <select name="isPaid" id="eventIsPaidSelect">
+                <option value="FREE" selected>Free Event (₹0)</option>
+                <option value="PAID">Paid Event (Requires Fee)</option>
+              </select>
+            </div>
+            <div class="form-group" id="ticketPriceGroup" style="display:none;">
+              <label>Ticket Price (₹) *</label>
+              <input type="number" name="ticketPrice" placeholder="99" min="0" step="1">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4" id="upiDetailsGroup" style="display:none;">
+            <div class="form-group">
+              <label>UPI ID *</label>
+              <input type="text" name="upiId" placeholder="spececell@upi">
+            </div>
+            <div class="form-group">
+              <label>UPI Payee Name</label>
+              <input type="text" name="upiName" placeholder="SPEC E-CELL">
+            </div>
+          </div>
           <div class="form-group"><label>Registration Deadline *</label><input type="date" name="registrationDeadline" required></div>
           <div class="form-group"><label>Banner Image URL</label><input type="text" name="bannerImage"></div>
           <div class="form-group"><label>Description *</label><textarea name="description" rows="4" required></textarea></div>
@@ -297,7 +320,11 @@ function openEventModal(id = null) {
   const title = document.getElementById('modalTitle');
   const form = document.getElementById('eventForm');
   
-  modal.classList.add('open');
+  const isPaidSelect = form.querySelector('[name="isPaid"]');
+  if (isPaidSelect && !isPaidSelect.dataset.listenerAttached) {
+    isPaidSelect.dataset.listenerAttached = 'true';
+    isPaidSelect.addEventListener('change', (e) => togglePaymentInputs(e.target.value));
+  }
 
   if (id) {
     title.textContent = 'Edit Event';
@@ -312,10 +339,27 @@ function openEventModal(id = null) {
       form.querySelector('[name="registrationDeadline"]').value = e.registrationDeadline ? e.registrationDeadline.split('T')[0] : '';
       form.querySelector('[name="description"]').value = e.description || '';
       form.querySelector('[name="whatsappLink"]').value = e.whatsappLink || '';
+
+      const isPaidVal = e.isPaid || (e.ticketPrice && parseFloat(e.ticketPrice) > 0) ? 'PAID' : 'FREE';
+      form.querySelector('[name="isPaid"]').value = isPaidVal;
+      form.querySelector('[name="ticketPrice"]').value = e.ticketPrice || '';
+      form.querySelector('[name="upiId"]').value = e.upiId || '';
+      form.querySelector('[name="upiName"]').value = e.upiName || 'SPEC E-CELL';
+      togglePaymentInputs(isPaidVal);
     }
   } else {
     title.textContent = 'Add Event';
     form.reset();
+    togglePaymentInputs('FREE');
+  }
+}
+
+function togglePaymentInputs(val) {
+  const pGrp = document.getElementById('ticketPriceGroup');
+  const uGrp = document.getElementById('upiDetailsGroup');
+  if (pGrp && uGrp) {
+    pGrp.style.display = val === 'PAID' ? 'block' : 'none';
+    uGrp.style.display = val === 'PAID' ? 'block' : 'none';
   }
 }
 
@@ -327,6 +371,12 @@ function closeEventModal() {
 async function handleEventSubmit(ev) {
   ev.preventDefault();
   const form = ev.target;
+  const isPaidVal = form.querySelector('[name="isPaid"]').value;
+  const isPaid = isPaidVal === 'PAID';
+  const ticketPrice = isPaid ? (parseFloat(form.querySelector('[name="ticketPrice"]').value) || 0) : 0;
+  const upiId = isPaid ? form.querySelector('[name="upiId"]').value.trim() : '';
+  const upiName = isPaid ? (form.querySelector('[name="upiName"]').value.trim() || 'SPEC E-CELL') : '';
+
   const data = {
     title: form.querySelector('[name="title"]').value.trim(),
     status: form.querySelector('[name="status"]').value,
@@ -337,6 +387,10 @@ async function handleEventSubmit(ev) {
     registrationDeadline: form.querySelector('[name="registrationDeadline"]').value,
     description: form.querySelector('[name="description"]').value.trim(),
     whatsappLink: form.querySelector('[name="whatsappLink"]').value.trim(),
+    isPaid,
+    ticketPrice,
+    upiId,
+    upiName
   };
 
   try {
@@ -1038,10 +1092,10 @@ async function AdminRegistrationsView() {
       <div class="admin-table-container">
         <table class="admin-table">
           <thead>
-            <tr><th>#</th><th>Name</th><th>Roll No</th><th>Email</th><th>Phone</th><th>Event</th><th>Status</th><th>Actions</th></tr>
+            <tr><th>#</th><th>Name</th><th>Roll No</th><th>Email</th><th>Phone</th><th>Event</th><th>Payment Details</th><th>Status</th><th>Actions</th></tr>
           </thead>
           <tbody id="registrationsCMSBody">
-            <tr><td colspan="8" style="text-align:center;">Loading...</td></tr>
+            <tr><td colspan="9" style="text-align:center;">Loading...</td></tr>
           </tbody>
         </table>
       </div>
@@ -1063,12 +1117,21 @@ function renderRegistrationsCMSTable() {
   if (!tbody) return;
 
   if (cmsRegistrations.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;">No signups yet.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;">No signups yet.</td></tr>`;
     return;
   }
 
   tbody.innerHTML = cmsRegistrations.map((r, idx) => {
     const isApp = r.status === 'APPROVED';
+    const isPaid = Boolean(r.isPaidEvent || (r.ticketPrice && parseFloat(r.ticketPrice) > 0));
+    const payBadge = isPaid
+      ? `<span class="badge ${r.paymentStatus === 'PAID' ? 'badge-success' : 'badge-warning'}">₹${r.ticketPrice} Paid</span>`
+      : `<span class="badge" style="background:rgba(255,255,255,0.1);color:#a3a3a3;">Free Entry</span>`;
+    
+    const utrInfo = isPaid && r.utrNumber
+      ? `<div style="font-size:0.75rem;margin-top:0.25rem;font-family:monospace;color:#fbbf24;">UTR: ${r.utrNumber}</div>`
+      : '';
+
     return '<tr>' + `
         <td>${idx+1}</td>
         <td style="font-weight:600;">${r.name}${r.teamName ? `<br><small style="color:var(--admin-primary);font-weight:500;white-space:nowrap;">Team: ${r.teamName}</small>` : ''}${r.teamMembers ? `<br><small style="color:var(--admin-text-muted);font-weight:400;font-size:0.7rem;display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis;">Members: ${r.teamMembers}</small>` : ''}</td>
@@ -1076,9 +1139,10 @@ function renderRegistrationsCMSTable() {
         <td>${r.email}</td>
         <td>${r.phone || 'N/A'}</td>
         <td>${r.eventTitle || 'Event'}</td>
+        <td>${payBadge}${utrInfo}</td>
         <td><span class="badge ${isApp ? 'badge-success' : 'badge-warning'}">${r.status || 'PENDING'}</span></td>
         <td>
-          ${!isApp ? `<button class="admin-btn admin-btn-primary admin-btn-sm approve-reg" data-id="${r.id}">Approve</button>` : ''}
+          ${!isApp ? `<button class="admin-btn admin-btn-primary admin-btn-sm approve-reg" data-id="${r.id}">Verify &amp; Approve</button>` : ''}
           <button class="admin-btn admin-btn-danger admin-btn-sm delete-reg" data-id="${r.id}">Delete</button>
         </td>
       ` + '</tr>';
@@ -1087,7 +1151,7 @@ function renderRegistrationsCMSTable() {
   tbody.querySelectorAll('.approve-reg').forEach(btn => {
     btn.addEventListener('click', async () => {
       try {
-        await update('registrations', btn.dataset.id, { status: 'APPROVED' });
+        await update('registrations', btn.dataset.id, { status: 'APPROVED', paymentStatus: 'PAID' });
         await loadRegistrationsCMS();
       } catch (err) {
         console.error(err);

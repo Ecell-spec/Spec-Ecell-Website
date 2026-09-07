@@ -704,6 +704,80 @@ async function loadEvents() {
   revealObserver();
 }
 
+function buildConfirmationUI(e, code, f_name, f_email, paidAmount, utrNumber) {
+  const isPaid = paidAmount && parseFloat(paidAmount) > 0;
+  return `
+    <div style="padding:0.5rem;">
+      <div style="text-align:center;padding:2rem 1rem 1.5rem;">
+        <div style="width:5rem;height:5rem;border-radius:50%;background:linear-gradient(135deg,rgba(6,78,59,0.6),rgba(16,185,129,0.3));border:2px solid rgba(52,211,153,0.5);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;animation:fadeInUp 0.4s ease;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h3 style="font-family:'Space Grotesk',sans-serif;font-size:1.5rem;font-weight:700;color:#fff;margin-bottom:0.5rem;">You're Registered! 🎉</h3>
+        <p style="color:#a7f3d0;font-size:0.875rem;">Your spot for <strong style="color:#fff;">${e.title}</strong> is confirmed.</p>
+      </div>
+      
+      ${isPaid ? `
+      <div style="background:rgba(251,191,36,0.07);border:1px solid rgba(251,191,36,0.25);border-radius:0.875rem;padding:1.25rem;margin-bottom:1.5rem;display:flex;align-items:flex-start;gap:0.875rem;">
+        <span style="font-size:1.5rem;flex-shrink:0;">⏳</span>
+        <div>
+          <p style="color:#fbbf24;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 0.25rem;">Payment Verification Pending</p>
+          <p style="color:#a3a3a3;font-size:0.8rem;margin:0;line-height:1.5;">You paid <strong style="color:#fbbf24;">₹${paidAmount}</strong> (UTR: <strong style="color:#e5e5e5;">${utrNumber}</strong>).</p>
+          <p style="color:#d4d4d4;font-size:0.8rem;margin:0.5rem 0 0;line-height:1.5;">Your payment is being verified by the admin. <strong style="color:#fff;">Once verified, you will receive your Entry Pass.</strong></p>
+        </div>
+      </div>
+      ` : `
+      <div style="background:rgba(52,211,153,0.07);border:1px solid rgba(52,211,153,0.25);border-radius:1.25rem;padding:1.5rem;margin-bottom:1.5rem;">
+        <div style="text-align:center;margin-bottom:1.25rem;">
+          <span style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.15em;color:#6ee7b7;display:block;margin-bottom:0.5rem;">Your Confirmation Code</span>
+          <div style="display:inline-flex;align-items:center;gap:0.75rem;background:rgba(0,0,0,0.4);border:1px solid rgba(52,211,153,0.4);border-radius:0.75rem;padding:0.75rem 1.5rem;margin-bottom:1.25rem;">
+            <span style="font-family:monospace;font-size:1.5rem;font-weight:900;color:#34d399;letter-spacing:0.1em;">${code}</span>
+            <button onclick="navigator.clipboard.writeText('${code}').then(()=>{this.textContent='✓';setTimeout(()=>this.textContent='Copy',1200)})" style="background:rgba(52,211,153,0.2);border:1px solid rgba(52,211,153,0.3);border-radius:0.5rem;padding:0.25rem 0.625rem;color:#34d399;font-size:0.7rem;font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.05em;">Copy</button>
+          </div>
+          <div>
+            <div style="background:#fff;padding:0.75rem;border-radius:0.75rem;display:inline-block;box-shadow:0 4px 15px rgba(0,0,0,0.3);">
+              <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(code)}" alt="QR Code" style="width:120px;height:120px;display:block;border-radius:0.25rem;">
+            </div>
+          </div>
+        </div>
+      </div>
+      `}
+      
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;text-align:left;margin-bottom:1.5rem;">
+        <div style="background:rgba(255,255,255,0.04);border-radius:0.75rem;padding:0.875rem;">
+          <span style="font-size:0.65rem;text-transform:uppercase;color:#a3a3a3;display:block;margin-bottom:0.25rem;">Attendee</span>
+          <span style="color:#fff;font-size:0.8rem;font-weight:600;">${f_name}</span>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);border-radius:0.75rem;padding:0.875rem;">
+          <span style="font-size:0.65rem;text-transform:uppercase;color:#a3a3a3;display:block;margin-bottom:0.25rem;">Email</span>
+          <span style="color:#fff;font-size:0.8rem;font-weight:600;word-break:break-all;">${f_email}</span>
+        </div>
+        ${e.date ? `<div style="background:rgba(255,255,255,0.04);border-radius:0.75rem;padding:0.875rem;">
+          <span style="font-size:0.65rem;text-transform:uppercase;color:#a3a3a3;display:block;margin-bottom:0.25rem;">Date</span>
+          <span style="color:#fff;font-size:0.8rem;font-weight:600;">${fmtDate(e.date)}</span>
+        </div>` : ''}
+        ${e.venue ? `<div style="background:rgba(255,255,255,0.04);border-radius:0.75rem;padding:0.875rem;">
+          <span style="font-size:0.65rem;text-transform:uppercase;color:#a3a3a3;display:block;margin-bottom:0.25rem;">Venue</span>
+          <span style="color:#fff;font-size:0.8rem;font-weight:600;">${e.venue}</span>
+        </div>` : ''}
+      </div>
+
+      ${e.whatsappLink ? `
+      <div style="display:flex;align-items:center;gap:0.75rem;padding:1rem 1.25rem;background:rgba(37,211,102,0.08);border:1px solid rgba(37,211,102,0.25);border-radius:0.875rem;margin-bottom:0.75rem;">
+        <span style="font-size:1.25rem;flex-shrink:0;">💬</span>
+        <div style="flex:1;">
+          <p style="color:#25d366;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 0.25rem;">Join the WhatsApp Group</p>
+          <a href="${e.whatsappLink}" target="_blank" rel="noopener" style="color:#fff;font-size:0.8rem;font-weight:600;text-decoration:underline;word-break:break-all;">${e.whatsappLink}</a>
+        </div>
+      </div>` : ''}
+      
+      ${!isPaid ? `
+      <div style="display:flex;align-items:flex-start;gap:0.75rem;padding:1rem 1.25rem;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:0.875rem;">
+        <span style="font-size:1rem;flex-shrink:0;">📌</span>
+        <p style="color:#a3a3a3;font-size:0.775rem;line-height:1.6;margin:0;">Save your confirmation code <strong style="color:#e5e5e5;">${code}</strong> — you may need it for entry at the venue. We'll see you there!</p>
+      </div>` : ''}
+    </div>`;
+}
+
 function renderEventsFeed() {
   const c = document.getElementById('eventsFeed');
   if (!c) return;
@@ -727,6 +801,7 @@ function renderEventsFeed() {
             ${e.date?`<span class="info-chip">${IC.cal} ${fmtDate(e.date)}</span>`:''}
             ${e.time?`<span class="info-chip">${IC.clock} ${e.time}</span>`:''}
             ${e.venue?`<span class="info-chip">${IC.pin} ${e.venue}</span>`:''}
+            ${(e.isPaid && e.ticketPrice && parseFloat(e.ticketPrice) > 0) ? `<span class="info-chip" style="background:rgba(251,191,36,0.15);color:#fbbf24;border-color:rgba(251,191,36,0.3);">₹${e.ticketPrice}</span>` : `<span class="info-chip" style="background:rgba(52,211,153,0.1);color:#34d399;border-color:rgba(52,211,153,0.25);">Free</span>`}
           </div>
           <div style="margin-top:0.75rem;font-size:0.75rem;color:#fff;opacity:0.7;font-weight:600;text-transform:uppercase;">
             ${statusText === 'Completed' ? `View Details ${IC.arrow}` : (live ? `Click to register ${IC.arrow}` : `Coming soon ${IC.arrow}`)}
@@ -797,7 +872,8 @@ function renderEventsFeed() {
             }).join('')}
           </div>
           `})() : ''}
-          <button type="submit" class="btn-primary" style="width:100%;justify-content:center;border-radius:0.75rem;font-size:0.8rem;">Complete Registration</button>
+          ${(e.isPaid && e.ticketPrice && parseFloat(e.ticketPrice) > 0) ? `<div style="background:rgba(251,191,36,0.07);border:1px solid rgba(251,191,36,0.2);border-radius:0.75rem;padding:0.75rem;margin-bottom:0.75rem;text-align:center;"><p style="font-size:0.75rem;color:#fbbf24;margin:0;">💳 This is a paid event — <strong>₹${e.ticketPrice}</strong>. You will be shown a UPI payment QR after submitting.</p></div>` : ''}
+          <button type="submit" class="btn-primary" style="width:100%;justify-content:center;border-radius:0.75rem;font-size:0.8rem;">${(e.isPaid && e.ticketPrice && parseFloat(e.ticketPrice) > 0) ? 'Proceed to Payment' : 'Complete Registration'}</button>
         </form>`))}
       </div>
     </div>`;
@@ -924,70 +1000,101 @@ function renderEventsFeed() {
             regData.teamName = t_name;
             regData.teamMembers = t_members;
           }
+
+          // ── PAYMENT STEP for paid events ──
+          const eventIsPaid = e.isPaid && e.ticketPrice && parseFloat(e.ticketPrice) > 0;
+          if (eventIsPaid) {
+            const price = parseFloat(e.ticketPrice);
+            const upiId = (e.upiId || '').trim();
+            const upiName = (e.upiName || 'SPEC E-CELL').trim();
+            if (!upiId) {
+              btn.disabled=false; btn.textContent='Proceed to Payment';
+              rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">Payment is not configured for this event. Please contact the organizer.</p>');
+              return;
+            }
+            const upiUri = 'upi://pay?pa=' + encodeURIComponent(upiId) + '&pn=' + encodeURIComponent(upiName) + '&am=' + price + '&cu=INR&tn=' + encodeURIComponent('Event: ' + e.title + ' | ' + code);
+            const qrUrl = 'https://quickchart.io/qr?size=250x250&margin=1&text=' + encodeURIComponent(upiUri);
+
+            // Replace form with payment UI
+            const formPart = card.querySelector('.ev-form-part');
+            formPart.innerHTML = `
+              <div style="padding:1.5rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:1rem;">
+                  <h4 style="font-family:'Space Grotesk',sans-serif;font-size:1.2rem;font-weight:700;text-transform:uppercase;">Complete Payment</h4>
+                  <button id="payBackBtn-${e.id}" style="background:none;border:1px solid rgba(255,255,255,0.2);border-radius:9999px;padding:0.25rem 1rem;color:#a3a3a3;font-size:0.75rem;text-transform:uppercase;cursor:pointer;">← Back</button>
+                </div>
+
+                <div style="text-align:center;margin-bottom:1.5rem;">
+                  <div style="display:inline-flex;align-items:baseline;gap:0.25rem;margin-bottom:0.5rem;">
+                    <span style="font-size:2.5rem;font-weight:900;color:#fbbf24;font-family:'Space Grotesk',sans-serif;">₹${price}</span>
+                  </div>
+                  <p style="color:#a3a3a3;font-size:0.8rem;">Scan the QR code below with any UPI app to pay</p>
+                </div>
+
+                <div style="text-align:center;margin-bottom:1.5rem;">
+                  <div style="background:#fff;padding:1rem;border-radius:1rem;display:inline-block;box-shadow:0 4px 20px rgba(251,191,36,0.15);">
+                    <img src="${qrUrl}" alt="UPI Payment QR" style="width:200px;height:200px;display:block;border-radius:0.5rem;" loading="eager">
+                  </div>
+                </div>
+
+                <a href="${upiUri}" style="display:flex;align-items:center;justify-content:center;gap:0.5rem;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#000;font-weight:700;font-size:0.85rem;padding:0.875rem 1.5rem;border-radius:0.75rem;text-decoration:none;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:1.5rem;transition:opacity 0.2s;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
+                  📲 Pay ₹${price} via UPI App
+                </a>
+
+                <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:1.25rem;">
+                  <label style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:#a3a3a3;display:block;margin-bottom:0.5rem;">UTR / Transaction Reference Number *</label>
+                  <input type="text" id="utrInput-${e.id}" placeholder="Enter 12-digit UTR number" required style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.85rem;width:100%;box-sizing:border-box;margin-bottom:0.75rem;">
+                  <p style="font-size:0.7rem;color:#737373;margin:0 0 1rem;">Enter the UTR/transaction ID from your UPI payment confirmation</p>
+                  <button id="confirmPayBtn-${e.id}" class="btn-primary" style="width:100%;justify-content:center;border-radius:0.75rem;font-size:0.8rem;">Confirm Payment & Register</button>
+                </div>
+
+                <div style="display:flex;align-items:flex-start;gap:0.5rem;padding:0.875rem;background:rgba(251,191,36,0.05);border:1px solid rgba(251,191,36,0.15);border-radius:0.75rem;margin-top:1rem;">
+                  <span style="flex-shrink:0;">⚠️</span>
+                  <p style="color:#a3a3a3;font-size:0.7rem;line-height:1.5;margin:0;">Pay to <strong style="color:#fbbf24;">${upiId}</strong> (${upiName}). Your registration will be verified by the admin after payment confirmation.</p>
+                </div>
+              </div>`;
+
+            // Back button handler — re-render the events feed
+            document.getElementById('payBackBtn-'+e.id)?.addEventListener('click', () => {
+              renderEventsFeed();
+            });
+
+            // Confirm payment handler
+            document.getElementById('confirmPayBtn-'+e.id)?.addEventListener('click', async () => {
+              const utrInput = document.getElementById('utrInput-'+e.id);
+              const utrVal = (utrInput?.value || '').trim();
+              if (!utrVal) {
+                utrInput.style.borderColor = '#f87171';
+                const existingUtrErr = utrInput.parentElement.querySelector('.reg-err-msg');
+                if (!existingUtrErr) utrInput.insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.25rem;">Please enter your UTR / transaction reference number.</p>');
+                return;
+              }
+              const cpBtn = document.getElementById('confirmPayBtn-'+e.id);
+              cpBtn.disabled = true; cpBtn.textContent = 'Verifying & Registering...';
+              try {
+                regData.isPaidEvent = true;
+                regData.ticketPrice = String(price);
+                regData.paymentStatus = 'UNVERIFIED';
+                regData.utrNumber = utrVal;
+                await fsCreate('registrations', regData);
+                _registeredEvents[e.id] = { name: f_name, email: f_email, sid: f_sid, code };
+                // Show confirmation UI
+                formPart.innerHTML = buildConfirmationUI(e, code, f_name, f_email, price, utrVal);
+              } catch(err) {
+                cpBtn.disabled = false; cpBtn.textContent = 'Confirm Payment & Register';
+                const existing = formPart.querySelector('.reg-error');
+                if (existing) existing.remove();
+                cpBtn.insertAdjacentHTML('afterend','<div class="reg-error" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:0.75rem;padding:1rem;text-align:center;margin-top:0.75rem;"><p style="color:#fca5a5;font-size:0.8rem;margin:0;">Registration failed: '+err.message+'</p></div>');
+              }
+            });
+            return; // Exit early — paid flow handled via event listeners
+          }
+
+          // ── FREE EVENT: direct registration ──
           await fsCreate('registrations', regData);
           _registeredEvents[e.id] = { name: f_name, email: f_email, sid: f_sid, code };
-          // Show in-card confirmation UI instead of alert
           const formPart = card.querySelector('.ev-form-part');
-          formPart.innerHTML = `
-            <div style="padding:0.5rem;">
-              <!-- Animated success header -->
-              <div style="text-align:center;padding:2rem 1rem 1.5rem;">
-                <div style="width:5rem;height:5rem;border-radius:50%;background:linear-gradient(135deg,rgba(6,78,59,0.6),rgba(16,185,129,0.3));border:2px solid rgba(52,211,153,0.5);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;animation:fadeInUp 0.4s ease;">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                </div>
-                <h3 style="font-family:'Space Grotesk',sans-serif;font-size:1.5rem;font-weight:700;color:#fff;margin-bottom:0.5rem;">You're Registered! 🎉</h3>
-                <p style="color:#a7f3d0;font-size:0.875rem;">Your spot for <strong style="color:#fff;">${e.title}</strong> is confirmed.</p>
-              </div>
-              <!-- Confirmation Code Card -->
-              <div style="background:rgba(52,211,153,0.07);border:1px solid rgba(52,211,153,0.25);border-radius:1.25rem;padding:1.5rem;margin-bottom:1.5rem;">
-                <div style="text-align:center;margin-bottom:1.25rem;">
-                  <span style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.15em;color:#6ee7b7;display:block;margin-bottom:0.5rem;">Your Confirmation Code</span>
-                  <div style="display:inline-flex;align-items:center;gap:0.75rem;background:rgba(0,0,0,0.4);border:1px solid rgba(52,211,153,0.4);border-radius:0.75rem;padding:0.75rem 1.5rem;margin-bottom:1.25rem;">
-                    <span style="font-family:monospace;font-size:1.5rem;font-weight:900;color:#34d399;letter-spacing:0.1em;">${code}</span>
-                    <button onclick="navigator.clipboard.writeText('${code}').then(()=>{this.textContent='✓';setTimeout(()=>this.textContent='Copy',1200)})" style="background:rgba(52,211,153,0.2);border:1px solid rgba(52,211,153,0.3);border-radius:0.5rem;padding:0.25rem 0.625rem;color:#34d399;font-size:0.7rem;font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.05em;">Copy</button>
-                  </div>
-                  <div>
-                    <div style="background:#fff;padding:0.75rem;border-radius:0.75rem;display:inline-block;box-shadow:0 4px 15px rgba(0,0,0,0.3);">
-                      <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(code)}" alt="QR Code" style="width:120px;height:120px;display:block;border-radius:0.25rem;">
-                    </div>
-                  </div>
-                </div>
-                <!-- Details Grid -->
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;text-align:left;">
-                  <div style="background:rgba(255,255,255,0.04);border-radius:0.75rem;padding:0.875rem;">
-                    <span style="font-size:0.65rem;text-transform:uppercase;color:#6ee7b7;display:block;margin-bottom:0.25rem;">Attendee</span>
-                    <span style="color:#fff;font-size:0.8rem;font-weight:600;">${f_name}</span>
-                  </div>
-                  <div style="background:rgba(255,255,255,0.04);border-radius:0.75rem;padding:0.875rem;">
-                    <span style="font-size:0.65rem;text-transform:uppercase;color:#6ee7b7;display:block;margin-bottom:0.25rem;">Email</span>
-                    <span style="color:#fff;font-size:0.8rem;font-weight:600;word-break:break-all;">${f_email}</span>
-                  </div>
-                  ${e.date?`<div style="background:rgba(255,255,255,0.04);border-radius:0.75rem;padding:0.875rem;">
-                    <span style="font-size:0.65rem;text-transform:uppercase;color:#6ee7b7;display:block;margin-bottom:0.25rem;">Date</span>
-                    <span style="color:#fff;font-size:0.8rem;font-weight:600;">${fmtDate(e.date)}</span>
-                  </div>`:''}
-                  ${e.venue?`<div style="background:rgba(255,255,255,0.04);border-radius:0.75rem;padding:0.875rem;">
-                    <span style="font-size:0.65rem;text-transform:uppercase;color:#6ee7b7;display:block;margin-bottom:0.25rem;">Venue</span>
-                    <span style="color:#fff;font-size:0.8rem;font-weight:600;">${e.venue}</span>
-                  </div>`:''}
-                </div>
-              </div>
-              ${e.whatsappLink ? `
-              <!-- WhatsApp Group Link -->
-              <div style="display:flex;align-items:center;gap:0.75rem;padding:1rem 1.25rem;background:rgba(37,211,102,0.08);border:1px solid rgba(37,211,102,0.25);border-radius:0.875rem;margin-bottom:0.75rem;">
-                <span style="font-size:1.25rem;flex-shrink:0;">💬</span>
-                <div style="flex:1;">
-                  <p style="color:#25d366;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 0.25rem;">Join the WhatsApp Group</p>
-                  <a href="${e.whatsappLink}" target="_blank" rel="noopener" style="color:#fff;font-size:0.8rem;font-weight:600;text-decoration:underline;word-break:break-all;">${e.whatsappLink}</a>
-                </div>
-              </div>
-              ` : ''}
-              <!-- Notice -->
-              <div style="display:flex;align-items:flex-start;gap:0.75rem;padding:1rem 1.25rem;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:0.875rem;">
-                <span style="font-size:1rem;flex-shrink:0;">📌</span>
-                <p style="color:#a3a3a3;font-size:0.775rem;line-height:1.6;margin:0;">Save your confirmation code <strong style="color:#e5e5e5;">${code}</strong> — you may need it for entry at the venue. We'll see you there!</p>
-              </div>
-            </div>`;
+          if (formPart) formPart.innerHTML = buildConfirmationUI(e, code, f_name, f_email, 0, '');
         } catch(err) {
           btn.disabled=false; btn.textContent='Complete Registration';
           const existing = rf.querySelector('.reg-error');

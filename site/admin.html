@@ -444,6 +444,20 @@ function renderEventsTable() {
         form.querySelector('[name="registrationDeadline"]').value = e.registrationDeadline ? e.registrationDeadline.split('T')[0] : '';
         form.querySelector('[name="description"]').value = e.description || '';
         form.querySelector('[name="whatsappLink"]').value = e.whatsappLink || '';
+
+        // Restore payment settings
+        const isPaidVal = e.isPaid || (e.ticketPrice && parseFloat(e.ticketPrice) > 0) ? 'PAID' : 'FREE';
+        const ips = form.querySelector('[name="isPaid"]');
+        if (ips) ips.value = isPaidVal;
+        const tp = form.querySelector('[name="ticketPrice"]');
+        if (tp) tp.value = e.ticketPrice || '';
+        const ui = form.querySelector('[name="upiId"]');
+        if (ui) ui.value = e.upiId || '';
+        const un = form.querySelector('[name="upiName"]');
+        if (un) un.value = e.upiName || 'SPEC E-CELL';
+        const pfg = document.getElementById('paymentFieldsGroup');
+        if (pfg) pfg.style.display = isPaidVal === 'PAID' ? 'block' : 'none';
+
         // Restore team settings
         const tt = form.querySelector('[name="teamType"]');
         if (tt) tt.value = e.teamType || 'individual';
@@ -454,10 +468,19 @@ function renderEventsTable() {
         if (mn) mn.value = e.minTeamSize || 2;
         if (mx) mx.value = e.maxTeamSize || 5;
       }
-      // Toggle team size fields dynamically
+
+      // Dynamic toggle listeners
+      const eis = document.getElementById('eventIsPaidSelect');
+      const pfg = document.getElementById('paymentFieldsGroup');
+      if (eis && pfg && !eis.dataset.bound) {
+        eis.dataset.bound = 'true';
+        eis.addEventListener('change', () => { pfg.style.display = eis.value === 'PAID' ? 'block' : 'none'; });
+      }
+
       const tts = document.getElementById('teamTypeSelect');
       const tsf = document.getElementById('teamSizeFields');
-      if (tts && tsf) {
+      if (tts && tsf && !tts.dataset.bound) {
+        tts.dataset.bound = 'true';
         tts.addEventListener('change', () => { tsf.style.display = (tts.value === 'team' || tts.value === 'both') ? 'block' : 'none'; });
       }
     });
@@ -487,13 +510,28 @@ async function EventsView() {
         document.getElementById('modalTitle').textContent = 'Add Event';
         document.getElementById('eventForm').reset();
         document.getElementById('eventModal').classList.add('open');
-        // Reset team type toggle
+
+        // Reset payment & team toggles
+        const pfg = document.getElementById('paymentFieldsGroup');
+        if (pfg) pfg.style.display = 'none';
+        const eis = document.getElementById('eventIsPaidSelect');
+        if (eis) {
+          eis.value = 'FREE';
+          if (!eis.dataset.bound) {
+            eis.dataset.bound = 'true';
+            eis.addEventListener('change', () => { pfg.style.display = eis.value === 'PAID' ? 'block' : 'none'; });
+          }
+        }
+
         const tsf = document.getElementById('teamSizeFields');
         if (tsf) tsf.style.display = 'none';
         const tts = document.getElementById('teamTypeSelect');
         if (tts) {
           tts.value = 'individual';
-          tts.addEventListener('change', () => { tsf.style.display = (tts.value === 'team' || tts.value === 'both') ? 'block' : 'none'; });
+          if (!tts.dataset.bound) {
+            tts.dataset.bound = 'true';
+            tts.addEventListener('change', () => { tsf.style.display = (tts.value === 'team' || tts.value === 'both') ? 'block' : 'none'; });
+          }
         }
       });
 
@@ -503,6 +541,13 @@ async function EventsView() {
       document.getElementById('eventForm').addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const form = ev.target;
+        
+        const isPaidVal = form.querySelector('[name="isPaid"]').value;
+        const isPaid = isPaidVal === 'PAID';
+        const ticketPrice = isPaid ? (parseFloat(form.querySelector('[name="ticketPrice"]').value) || 0) : 0;
+        const upiId = isPaid ? form.querySelector('[name="upiId"]').value.trim() : '';
+        const upiName = isPaid ? (form.querySelector('[name="upiName"]').value.trim() || 'SPEC E-CELL') : '';
+
         const teamType = form.querySelector('[name="teamType"]').value;
         const isTeam = teamType === 'team' || teamType === 'both';
         const rawBanner = form.querySelector('[name="bannerImage"]').value.trim();
@@ -524,6 +569,10 @@ async function EventsView() {
           bannerImage: rawBanner ? formatImageUrl(rawBanner) : 'images/events/event-1.jpg',
           registrationDeadline: form.querySelector('[name="registrationDeadline"]').value,
           description: form.querySelector('[name="description"]').value.trim(),
+          isPaid,
+          ticketPrice,
+          upiId,
+          upiName,
           teamType,
           minTeamSize: minSz,
           maxTeamSize: maxSz,
@@ -548,79 +597,112 @@ async function EventsView() {
   }, 50);
 
   return `
-    <main class="admin-main">
-      <div class="admin-header">
-        <div>
-          <h1 class="admin-title">Manage Events</h1>
-          <p style="color:var(--admin-text-muted);font-size:0.875rem;">Create and edit E-Cell events</p>
-        </div>
-        <div><button id="addEventBtn" class="admin-btn admin-btn-primary">+ Add Event</button></div>
-      </div>
-      <div class="admin-table-container">
-        <table class="admin-table">
-          <thead><tr><th>#</th><th>Title</th><th>Date</th><th>Venue</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody id="eventsCMSBody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
-        </table>
-      </div>
-    </main>
-
-    <div id="eventModal" class="admin-modal-overlay">
-      <div class="admin-modal" style="max-width:680px;">
-        <div class="modal-header">
-          <h3 id="modalTitle" class="modal-title">Add Event</h3>
-          <button id="modalCloseBtn" class="modal-close">✕</button>
-        </div>
-        <form id="eventForm" class="space-y-4">
-          <div class="form-group"><label>Event Title *</label><input type="text" name="title" required></div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="form-group"><label>Status *</label><select name="status"><option value="LIVE">LIVE</option><option value="UPCOMING" selected>UPCOMING</option><option value="COMPLETED">COMPLETED</option></select></div>
-            <div class="form-group"><label>Event Date *</label><input type="date" name="date" required></div>
+    <div>
+      <main class="admin-main">
+        <div class="admin-header">
+          <div>
+            <h1 class="admin-title">Manage Events</h1>
+            <p style="color:var(--admin-text-muted);font-size:0.875rem;">Create and edit E-Cell events</p>
           </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="form-group"><label>Event Time *</label><input type="text" name="time" placeholder="e.g. 10:00 AM" required></div>
-            <div class="form-group"><label>Venue *</label><input type="text" name="venue" required></div>
-          </div>
-          <div class="form-group"><label>Registration Deadline *</label><input type="date" name="registrationDeadline" required></div>
-          <div class="form-group"><label>Banner Image URL</label><input type="text" name="bannerImage" placeholder="Google Drive link or direct URL"></div>
+          <div><button id="addEventBtn" class="admin-btn admin-btn-primary">+ Add Event</button></div>
+        </div>
+        <div class="admin-table-container">
+          <table class="admin-table">
+            <thead><tr><th>#</th><th>Title</th><th>Date</th><th>Venue</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="eventsCMSBody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </main>
 
-          <!-- ── TEAM SIZE SECTION (like Google Form) ── -->
-          <div style="border:1px solid var(--admin-border);border-radius:0.75rem;padding:1.25rem;background:rgba(255,255,255,0.02);">
-            <p style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:#fbbf24;margin-bottom:1rem;font-weight:600;">⚙️ Participation Settings</p>
-            <div class="form-group" style="margin-bottom:1rem;">
-              <label>Participation Type *</label>
-              <select name="teamType" id="teamTypeSelect" style="width:100%;">
-                <option value="individual">👤 Individual</option>
-                <option value="team">👥 Team</option>
-                <option value="both">🔄 Both (Individual or Team)</option>
-              </select>
-              <span style="font-size:0.75rem;color:var(--admin-text-muted);margin-top:0.4rem;display:block;">Sets how participants register for this event.</span>
+      <div id="eventModal" class="admin-modal-overlay">
+        <div class="admin-modal" style="max-width:680px;">
+          <div class="modal-header">
+            <h3 id="modalTitle" class="modal-title">Add Event</h3>
+            <button id="modalCloseBtn" class="modal-close">✕</button>
+          </div>
+          <form id="eventForm" class="space-y-4">
+            <div class="form-group"><label>Event Title *</label><input type="text" name="title" required></div>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="form-group"><label>Status *</label><select name="status"><option value="LIVE">LIVE</option><option value="UPCOMING" selected>UPCOMING</option><option value="COMPLETED">COMPLETED</option></select></div>
+              <div class="form-group"><label>Event Date *</label><input type="date" name="date" required></div>
             </div>
-            <div id="teamSizeFields" style="display:none;">
-              <div class="grid grid-cols-2 gap-4">
-                <div class="form-group">
-                  <label>Min Team Size</label>
-                  <input type="number" name="minTeamSize" min="1" max="20" value="2" style="width:100%;">
-                  <span style="font-size:0.75rem;color:var(--admin-text-muted);margin-top:0.4rem;display:block;">Minimum members per team</span>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="form-group"><label>Event Time *</label><input type="text" name="time" placeholder="e.g. 10:00 AM" required></div>
+              <div class="form-group"><label>Venue *</label><input type="text" name="venue" required></div>
+            </div>
+            <div class="form-group"><label>Registration Deadline *</label><input type="date" name="registrationDeadline" required></div>
+            <div class="form-group"><label>Banner Image URL</label><input type="text" name="bannerImage" placeholder="Google Drive link or direct URL"></div>
+
+            <!-- ── PAYMENT SETTINGS SECTION ── -->
+            <div style="border:1px solid var(--admin-border);border-radius:0.75rem;padding:1.25rem;background:rgba(255,255,255,0.02);margin-bottom:1rem;">
+              <p style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:#fbbf24;margin-bottom:1rem;font-weight:600;">💳 Payment Settings</p>
+              <div class="form-group" style="margin-bottom:1rem;">
+                <label>Event Entry Type *</label>
+                <select name="isPaid" id="eventIsPaidSelect" style="width:100%;">
+                  <option value="FREE" selected>🎟️ Free Event (₹0 Entry Fee)</option>
+                  <option value="PAID">💰 Paid Event (Requires UPI Fee)</option>
+                </select>
+              </div>
+              <div id="paymentFieldsGroup" style="display:none;">
+                <div class="grid grid-cols-2 gap-4" style="margin-bottom:1rem;">
+                  <div class="form-group">
+                    <label>Ticket Price (₹) *</label>
+                    <input type="number" name="ticketPrice" min="0" step="1" placeholder="99" style="width:100%;">
+                  </div>
+                  <div class="form-group">
+                    <label>UPI ID *</label>
+                    <input type="text" name="upiId" placeholder="spececell@upi" style="width:100%;">
+                  </div>
                 </div>
                 <div class="form-group">
-                  <label>Max Team Size</label>
-                  <input type="number" name="maxTeamSize" min="1" max="20" value="5" style="width:100%;">
-                  <span style="font-size:0.75rem;color:var(--admin-text-muted);margin-top:0.4rem;display:block;">Maximum members per team</span>
+                  <label>UPI Payee Name</label>
+                  <input type="text" name="upiName" placeholder="SPEC E-CELL" style="width:100%;">
+                </div>
+                <div style="background:rgba(251,191,36,0.07);border:1px solid rgba(251,191,36,0.2);border-radius:0.5rem;padding:0.875rem;margin-top:0.75rem;">
+                  <p style="font-size:0.75rem;color:#fbbf24;margin:0;">📲 The site will automatically generate a dynamic UPI QR Code and a 1-tap mobile payment link (<code>upi://pay</code>) for attendees to pay ₹ amount directly to your UPI ID!</p>
                 </div>
               </div>
-              <div style="background:rgba(251,191,36,0.07);border:1px solid rgba(251,191,36,0.2);border-radius:0.5rem;padding:0.875rem;margin-top:0.5rem;">
-                <p style="font-size:0.75rem;color:#fbbf24;margin:0;">📋 The registration form will ask team leaders to list all member names + roll numbers within the set size range.</p>
+            </div>
+
+            <!-- ── TEAM SIZE SECTION (like Google Form) ── -->
+            <div style="border:1px solid var(--admin-border);border-radius:0.75rem;padding:1.25rem;background:rgba(255,255,255,0.02);">
+              <p style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:#fbbf24;margin-bottom:1rem;font-weight:600;">⚙️ Participation Settings</p>
+              <div class="form-group" style="margin-bottom:1rem;">
+                <label>Participation Type *</label>
+                <select name="teamType" id="teamTypeSelect" style="width:100%;">
+                  <option value="individual">👤 Individual</option>
+                  <option value="team">👥 Team</option>
+                  <option value="both">🔄 Both (Individual or Team)</option>
+                </select>
+                <span style="font-size:0.75rem;color:var(--admin-text-muted);margin-top:0.4rem;display:block;">Sets how participants register for this event.</span>
+              </div>
+              <div id="teamSizeFields" style="display:none;">
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="form-group">
+                    <label>Min Team Size</label>
+                    <input type="number" name="minTeamSize" min="1" max="20" value="2" style="width:100%;">
+                    <span style="font-size:0.75rem;color:var(--admin-text-muted);margin-top:0.4rem;display:block;">Minimum members per team</span>
+                  </div>
+                  <div class="form-group">
+                    <label>Max Team Size</label>
+                    <input type="number" name="maxTeamSize" min="1" max="20" value="5" style="width:100%;">
+                    <span style="font-size:0.75rem;color:var(--admin-text-muted);margin-top:0.4rem;display:block;">Maximum members per team</span>
+                  </div>
+                </div>
+                <div style="background:rgba(251,191,36,0.07);border:1px solid rgba(251,191,36,0.2);border-radius:0.5rem;padding:0.875rem;margin-top:0.5rem;">
+                  <p style="font-size:0.75rem;color:#fbbf24;margin:0;">📋 The registration form will ask team leaders to list all member names + roll numbers within the set size range.</p>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="form-group"><label>Description *</label><textarea name="description" rows="4" required placeholder="Brief description of the event, what participants can expect, prizes, etc."></textarea></div>
-          <div class="form-group"><label>WhatsApp Group Link</label><input type="url" name="whatsappLink" placeholder="https://chat.whatsapp.com/..."></div>
-          <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
-            <button type="button" class="admin-btn admin-btn-secondary" id="eventCancelBtn">Cancel</button>
-            <button type="submit" class="admin-btn admin-btn-primary">Save Event</button>
-          </div>
-        </form>
+            <div class="form-group"><label>Description *</label><textarea name="description" rows="4" required placeholder="Brief description of the event, what participants can expect, prizes, etc."></textarea></div>
+            <div class="form-group"><label>WhatsApp Group Link</label><input type="url" name="whatsappLink" placeholder="https://chat.whatsapp.com/..."></div>
+            <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
+              <button type="button" class="admin-btn admin-btn-secondary" id="eventCancelBtn">Cancel</button>
+              <button type="submit" class="admin-btn admin-btn-primary">Save Event</button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   `;
@@ -727,46 +809,48 @@ async function BlogsView() {
   }, 50);
 
   return `
-    <main class="admin-main">
-      <div class="admin-header">
-        <div>
-          <h1 class="admin-title">Manage Blogs</h1>
-          <p style="color:var(--admin-text-muted);font-size:0.875rem;">Write articles and news updates</p>
+    <div>
+      <main class="admin-main">
+        <div class="admin-header">
+          <div>
+            <h1 class="admin-title">Manage Blogs</h1>
+            <p style="color:var(--admin-text-muted);font-size:0.875rem;">Write articles and news updates</p>
+          </div>
+          <div><button id="addBlogBtn" class="admin-btn admin-btn-primary">+ Add Post</button></div>
         </div>
-        <div><button id="addBlogBtn" class="admin-btn admin-btn-primary">+ Add Post</button></div>
-      </div>
-      <div class="admin-table-container">
-        <table class="admin-table">
-          <thead><tr><th>#</th><th>Title</th><th>Author</th><th>Category</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody id="blogsCMSBody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
-        </table>
-      </div>
-    </main>
+        <div class="admin-table-container">
+          <table class="admin-table">
+            <thead><tr><th>#</th><th>Title</th><th>Author</th><th>Category</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="blogsCMSBody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </main>
 
-    <div id="blogModal" class="admin-modal-overlay">
-      <div class="admin-modal" style="max-width:38rem;">
-        <div class="modal-header">
-          <h3 id="blogModalTitle" class="modal-title">Add Blog Post</h3>
-          <button id="blogModalCloseBtn" class="modal-close">✕</button>
+      <div id="blogModal" class="admin-modal-overlay">
+        <div class="admin-modal" style="max-width:38rem;">
+          <div class="modal-header">
+            <h3 id="blogModalTitle" class="modal-title">Add Blog Post</h3>
+            <button id="blogModalCloseBtn" class="modal-close">✕</button>
+          </div>
+          <form id="blogForm" class="space-y-4">
+            <div class="form-group"><label>Title *</label><input type="text" name="title" required></div>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="form-group"><label>Category *</label><input type="text" name="category" required></div>
+              <div class="form-group"><label>Author Name *</label><input type="text" name="authorName" required></div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="form-group"><label>Read Time</label><input type="text" name="readTime"></div>
+              <div class="form-group"><label>Status *</label><select name="status"><option value="DRAFT">DRAFT</option><option value="PUBLISHED" selected>PUBLISHED</option></select></div>
+            </div>
+            <div class="form-group"><label>Cover Image URL</label><input type="text" name="coverImage"></div>
+            <div class="form-group"><label>Excerpt / Hook *</label><input type="text" name="excerpt" required></div>
+            <div class="form-group"><label>Content *</label><textarea name="content" rows="6" required></textarea></div>
+            <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
+              <button type="button" class="admin-btn admin-btn-secondary" id="blogCancelBtn">Cancel</button>
+              <button type="submit" class="admin-btn admin-btn-primary">Save Post</button>
+            </div>
+          </form>
         </div>
-        <form id="blogForm" class="space-y-4">
-          <div class="form-group"><label>Title *</label><input type="text" name="title" required></div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="form-group"><label>Category *</label><input type="text" name="category" required></div>
-            <div class="form-group"><label>Author Name *</label><input type="text" name="authorName" required></div>
-          </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="form-group"><label>Read Time</label><input type="text" name="readTime"></div>
-            <div class="form-group"><label>Status *</label><select name="status"><option value="DRAFT">DRAFT</option><option value="PUBLISHED" selected>PUBLISHED</option></select></div>
-          </div>
-          <div class="form-group"><label>Cover Image URL</label><input type="text" name="coverImage"></div>
-          <div class="form-group"><label>Excerpt / Hook *</label><input type="text" name="excerpt" required></div>
-          <div class="form-group"><label>Content *</label><textarea name="content" rows="6" required></textarea></div>
-          <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
-            <button type="button" class="admin-btn admin-btn-secondary" id="blogCancelBtn">Cancel</button>
-            <button type="submit" class="admin-btn admin-btn-primary">Save Post</button>
-          </div>
-        </form>
       </div>
     </div>
   `;
@@ -867,43 +951,45 @@ async function TeamView() {
   }, 50);
 
   return `
-    <main class="admin-main">
-      <div class="admin-header">
-        <div>
-          <h1 class="admin-title">Manage Team</h1>
-          <p style="color:var(--admin-text-muted);font-size:0.875rem;">Organize departments and list members</p>
+    <div>
+      <main class="admin-main">
+        <div class="admin-header">
+          <div>
+            <h1 class="admin-title">Manage Team</h1>
+            <p style="color:var(--admin-text-muted);font-size:0.875rem;">Organize departments and list members</p>
+          </div>
+          <div><button id="addTeamBtn" class="admin-btn admin-btn-primary">+ Add Member</button></div>
         </div>
-        <div><button id="addTeamBtn" class="admin-btn admin-btn-primary">+ Add Member</button></div>
-      </div>
-      <div class="admin-table-container">
-        <table class="admin-table">
-          <thead><tr><th>#</th><th>Name</th><th>Department</th><th>Position</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody id="teamCMSBody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
-        </table>
-      </div>
-    </main>
+        <div class="admin-table-container">
+          <table class="admin-table">
+            <thead><tr><th>#</th><th>Name</th><th>Department</th><th>Position</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="teamCMSBody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </main>
 
-    <div id="teamModal" class="admin-modal-overlay">
-      <div class="admin-modal">
-        <div class="modal-header">
-          <h3 id="teamModalTitle" class="modal-title">Add Member</h3>
-          <button id="teamModalCloseBtn" class="modal-close">✕</button>
+      <div id="teamModal" class="admin-modal-overlay">
+        <div class="admin-modal">
+          <div class="modal-header">
+            <h3 id="teamModalTitle" class="modal-title">Add Member</h3>
+            <button id="teamModalCloseBtn" class="modal-close">✕</button>
+          </div>
+          <form id="teamForm" class="space-y-4">
+            <div class="form-group"><label>Full Name *</label><input type="text" name="name" required></div>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="form-group"><label>Department *</label><input type="text" name="department" required></div>
+              <div class="form-group"><label>Position / Role *</label><input type="text" name="position" required></div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="form-group"><label>Photo URL</label><input type="text" name="photoUrl"></div>
+              <div class="form-group"><label>Status *</label><select name="active"><option value="true" selected>Active</option><option value="false">Inactive</option></select></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
+              <button type="button" class="admin-btn admin-btn-secondary" id="teamCancelBtn">Cancel</button>
+              <button type="submit" class="admin-btn admin-btn-primary">Save Member</button>
+            </div>
+          </form>
         </div>
-        <form id="teamForm" class="space-y-4">
-          <div class="form-group"><label>Full Name *</label><input type="text" name="name" required></div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="form-group"><label>Department *</label><input type="text" name="department" required></div>
-            <div class="form-group"><label>Position / Role *</label><input type="text" name="position" required></div>
-          </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="form-group"><label>Photo URL</label><input type="text" name="photoUrl"></div>
-            <div class="form-group"><label>Status *</label><select name="active"><option value="true" selected>Active</option><option value="false">Inactive</option></select></div>
-          </div>
-          <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
-            <button type="button" class="admin-btn admin-btn-secondary" id="teamCancelBtn">Cancel</button>
-            <button type="submit" class="admin-btn admin-btn-primary">Save Member</button>
-          </div>
-        </form>
       </div>
     </div>
   `;
@@ -974,33 +1060,35 @@ async function GalleryView() {
   }, 50);
 
   return `
-    <main class="admin-main">
-      <div class="admin-header">
-        <div>
-          <h1 class="admin-title">Manage Gallery</h1>
-          <p style="color:var(--admin-text-muted);font-size:0.875rem;">Manage event highlight photos</p>
-        </div>
-        <div><button id="addPhotoBtn" class="admin-btn admin-btn-primary">+ Add Photo</button></div>
-      </div>
-      <div class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4" style="gap:1.5rem;" id="galleryCMSGrid">
-        ${Loader}
-      </div>
-    </main>
-
-    <div id="galleryModal" class="admin-modal-overlay">
-      <div class="admin-modal">
-        <div class="modal-header">
-          <h3 class="modal-title">Add Photo</h3>
-          <button id="galleryModalCloseBtn" class="modal-close">✕</button>
-        </div>
-        <form id="galleryForm" class="space-y-4">
-          <div class="form-group"><label>Image URL *</label><input type="text" name="imageUrl" required></div>
-          <div class="form-group"><label>Sequence Order</label><input type="number" name="order" value="0"></div>
-          <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
-            <button type="button" class="admin-btn admin-btn-secondary" id="galleryCancelBtn">Cancel</button>
-            <button type="submit" class="admin-btn admin-btn-primary">Add Photo</button>
+    <div>
+      <main class="admin-main">
+        <div class="admin-header">
+          <div>
+            <h1 class="admin-title">Manage Gallery</h1>
+            <p style="color:var(--admin-text-muted);font-size:0.875rem;">Manage event highlight photos</p>
           </div>
-        </form>
+          <div><button id="addPhotoBtn" class="admin-btn admin-btn-primary">+ Add Photo</button></div>
+        </div>
+        <div class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4" style="gap:1.5rem;" id="galleryCMSGrid">
+          ${Loader}
+        </div>
+      </main>
+
+      <div id="galleryModal" class="admin-modal-overlay">
+        <div class="admin-modal">
+          <div class="modal-header">
+            <h3 class="modal-title">Add Photo</h3>
+            <button id="galleryModalCloseBtn" class="modal-close">✕</button>
+          </div>
+          <form id="galleryForm" class="space-y-4">
+            <div class="form-group"><label>Image URL *</label><input type="text" name="imageUrl" required></div>
+            <div class="form-group"><label>Sequence Order</label><input type="number" name="order" value="0"></div>
+            <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
+              <button type="button" class="admin-btn admin-btn-secondary" id="galleryCancelBtn">Cancel</button>
+              <button type="submit" class="admin-btn admin-btn-primary">Add Photo</button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   `;
@@ -1073,34 +1161,36 @@ async function MessagesView() {
   }, 50);
 
   return `
-    <main class="admin-main">
-      <div class="admin-header">
-        <div>
-          <h1 class="admin-title">Messages</h1>
-          <p style="color:var(--admin-text-muted);font-size:0.875rem;">View contact submissions</p>
-        </div>
-      </div>
-      <div class="admin-table-container">
-        <table class="admin-table">
-          <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Snippet</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody id="messagesCMSBody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
-        </table>
-      </div>
-    </main>
-
-    <div id="messageModal" class="admin-modal-overlay">
-      <div class="admin-modal">
-        <div class="modal-header">
-          <h3 class="modal-title">Read Message</h3>
-          <button id="messageModalCloseBtn" class="modal-close">✕</button>
-        </div>
-        <div class="space-y-6">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
-            <div><label style="font-size:0.75rem;color:var(--admin-text-muted);">Name</label><strong id="mName" style="display:block;color:#fff;"></strong></div>
-            <div><label style="font-size:0.75rem;color:var(--admin-text-muted);">Email</label><strong id="mEmail" style="display:block;color:#fff;"></strong></div>
+    <div>
+      <main class="admin-main">
+        <div class="admin-header">
+          <div>
+            <h1 class="admin-title">Messages</h1>
+            <p style="color:var(--admin-text-muted);font-size:0.875rem;">View contact submissions</p>
           </div>
-          <div><label style="font-size:0.75rem;color:var(--admin-text-muted);">Message</label><div id="mText" style="padding:1rem;background:rgba(255,255,255,0.02);border:1px solid var(--admin-border);border-radius:0.5rem;white-space:pre-wrap;color:#fff;"></div></div>
-          <div style="display:flex;justify-content:flex-end;"><button class="admin-btn admin-btn-secondary" onclick="document.getElementById('messageModal').classList.remove('open')">Close</button></div>
+        </div>
+        <div class="admin-table-container">
+          <table class="admin-table">
+            <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Snippet</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="messagesCMSBody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </main>
+
+      <div id="messageModal" class="admin-modal-overlay">
+        <div class="admin-modal">
+          <div class="modal-header">
+            <h3 class="modal-title">Read Message</h3>
+            <button id="messageModalCloseBtn" class="modal-close">✕</button>
+          </div>
+          <div class="space-y-6">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+              <div><label style="font-size:0.75rem;color:var(--admin-text-muted);">Name</label><strong id="mName" style="display:block;color:#fff;"></strong></div>
+              <div><label style="font-size:0.75rem;color:var(--admin-text-muted);">Email</label><strong id="mEmail" style="display:block;color:#fff;"></strong></div>
+            </div>
+            <div><label style="font-size:0.75rem;color:var(--admin-text-muted);">Message</label><div id="mText" style="padding:1rem;background:rgba(255,255,255,0.02);border:1px solid var(--admin-border);border-radius:0.5rem;white-space:pre-wrap;color:#fff;"></div></div>
+            <div style="display:flex;justify-content:flex-end;"><button class="admin-btn admin-btn-secondary" onclick="document.getElementById('messageModal').classList.remove('open')">Close</button></div>
+          </div>
         </div>
       </div>
     </div>
@@ -1193,6 +1283,7 @@ async function sendPassEmail(r) {
 }
 
 // Bulk send emails with custom animated UI modal
+window.sendAllPasses = sendAllPasses;
 async function sendAllPasses() {
   const scriptUrl = localStorage.getItem('ecell_gas_url') || 'https://script.google.com/macros/s/AKfycbyOAeD5yHjRfr_EjaF78QkhyUw9bYTHpAPwF_hGqB9sMrTmUfQaj4WEOTomxhRZ6i-7/exec';
   if (!scriptUrl) {
@@ -1325,11 +1416,20 @@ function renderRegistrationsTable() {
   if (statEmails) statEmails.textContent = filtered.filter(r => r.emailSent).length;
 
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:3rem;color:var(--admin-text-muted);">No registrations found for this filter.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:3rem;color:var(--admin-text-muted);">No registrations found for this filter.</td></tr>`;
     return;
   }
   tbody.innerHTML = filtered.map((r, idx) => {
     const isApp = r.status === 'APPROVED';
+    const isPaid = Boolean(r.isPaidEvent || (r.ticketPrice && parseFloat(r.ticketPrice) > 0));
+    const payBadge = isPaid
+      ? `<span class="badge ${r.paymentStatus === 'PAID' ? 'badge-success' : 'badge-warning'}">₹${r.ticketPrice} Paid</span>`
+      : `<span class="badge" style="background:rgba(255,255,255,0.1);color:#a3a3a3;">Free Entry</span>`;
+    
+    const utrInfo = isPaid && r.utrNumber
+      ? `<div style="font-size:0.75rem;margin-top:0.25rem;font-family:monospace;color:#fbbf24;user-select:all;">UTR: ${r.utrNumber}</div>`
+      : '';
+
     return `
       <tr>
         <td>${idx+1}</td>
@@ -1338,6 +1438,7 @@ function renderRegistrationsTable() {
         <td>${r.studentId || 'N/A'}</td>
         <td>${r.email}</td>
         <td>${r.eventTitle || '—'}</td>
+        <td>${payBadge}${utrInfo}</td>
         <td><span class="badge ${isApp ? 'badge-success' : 'badge-warning'}">${r.status || 'PENDING'}</span></td>
         <td style="text-align:center;">
           ${r.emailSent ? '<span style="color:#34d399;font-size:0.75rem;">✓ Sent</span>' : '<span style="color:#a3a3a3;font-size:0.75rem;">—</span>'}
@@ -1360,7 +1461,7 @@ function renderRegistrationsTable() {
   tbody.querySelectorAll('.approve-reg').forEach(btn => {
     btn.addEventListener('click', async () => {
       try {
-        await update('registrations', btn.dataset.id, { status: 'APPROVED' });
+        await update('registrations', btn.dataset.id, { status: 'APPROVED', paymentStatus: 'PAID' });
         cmsRegistrations = await getAll('registrations', { orderByField: 'createdAt', orderDir: 'desc' });
         renderRegistrationsTable();
       } catch (err) { alert('Action failed: ' + err.message); }
@@ -1489,8 +1590,8 @@ async function RegistrationsView() {
 
       <div class="admin-table-container">
         <table class="admin-table">
-          <thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Roll No</th><th>Email</th><th>Event</th><th>Status</th><th>Pass Email</th><th>Attendance</th><th>Actions</th></tr></thead>
-          <tbody id="registrationsCMSBody"><tr><td colspan="10" style="text-align:center;">Loading...</td></tr></tbody>
+          <thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Roll No</th><th>Email</th><th>Event</th><th>Payment / UTR</th><th>Status</th><th>Pass Email</th><th>Attendance</th><th>Actions</th></tr></thead>
+          <tbody id="registrationsCMSBody"><tr><td colspan="11" style="text-align:center;">Loading...</td></tr></tbody>
         </table>
       </div>
     </main>
@@ -1513,7 +1614,7 @@ window.exportFilteredCSV = () => {
 
   if (!filtered.length) return alert('No registrations to export.');
 
-  const headers = ['Name', 'Phone', 'Roll No', 'Email', 'Event', 'Team Name', 'Team Members', 'Status', 'Pass Sent', 'Attended', 'Registered At'];
+  const headers = ['Name', 'Phone', 'Roll No', 'Email', 'Event', 'Team Name', 'Team Members', 'Ticket Fee', 'UTR Number', 'Payment Status', 'Status', 'Pass Sent', 'Attended', 'Registered At'];
   const csvRows = [headers.join(',')];
 
   filtered.forEach(r => {
@@ -1525,6 +1626,9 @@ window.exportFilteredCSV = () => {
       `"${(r.eventTitle || '').replace(/"/g, '""')}"`,
       `"${(r.teamName || '').replace(/"/g, '""')}"`,
       `"${(r.teamMembers || '').replace(/"/g, '""')}"`,
+      `"${r.ticketPrice || 0}"`,
+      `"${(r.utrNumber || '').replace(/"/g, '""')}"`,
+      `"${r.paymentStatus || (r.isPaidEvent ? 'UNVERIFIED' : 'PAID')}"`,
       `"${r.status || 'PENDING'}"`,
       r.emailSent ? 'Yes' : 'No',
       r.attended ? 'Yes' : 'No',
@@ -1552,7 +1656,7 @@ window.deleteFilteredData = async () => {
 
   if (!filtered.length) return alert('No registrations to delete.');
   
-  if (!confirm(`WARNING: You are about to permanently delete ${filtered.length} registrations from the database.\\n\\nThis action CANNOT BE UNDONE.\\n\\nAre you absolutely sure?`)) {
+  if (!confirm(`WARNING: You are about to permanently delete ${filtered.length} registrations from the database.\n\nThis action CANNOT BE UNDONE.\n\nAre you absolutely sure?`)) {
     return;
   }
 
