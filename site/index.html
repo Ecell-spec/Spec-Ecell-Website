@@ -116,6 +116,43 @@ function toFsFields(obj) {
   return f;
 }
 
+// Check if a UTR number has already been registered (prevents fraudulent duplicate payments)
+async function checkDuplicateUTR(utr) {
+  if (!utr) return false;
+  const clean = String(utr).replace(/[\s-]/g, '').trim();
+  if (!clean) return false;
+  try {
+    const queryUrl = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents:runQuery';
+    const checkValue = async (val) => {
+      const resp = await fetch(queryUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          structuredQuery: {
+            from: [{ collectionId: 'registrations' }],
+            where: {
+              fieldFilter: {
+                field: { fieldPath: 'utrNumber' },
+                op: 'EQUAL',
+                value: { stringValue: val }
+              }
+            },
+            limit: 1
+          }
+        })
+      });
+      const data = await resp.json();
+      return Array.isArray(data) && data.some(x => x.document);
+    };
+
+    if (await checkValue(clean)) return true;
+    if (clean !== String(utr).trim() && await checkValue(String(utr).trim())) return true;
+  } catch (err) {
+    console.warn('Duplicate UTR check error:', err);
+  }
+  return false;
+}
+
 // Compress image to base64 to store in Firestore (max 1MB limit)
 function compressImage(file) {
   return new Promise((resolve, reject) => {
@@ -1187,22 +1224,58 @@ function renderEventsFeed() {
               renderEventsFeed();
             });
 
+            // Clear any error when typing in UTR input
+            const utrInputEl = document.getElementById('utrInput-'+e.id);
+            if (utrInputEl) {
+              utrInputEl.addEventListener('input', () => {
+                utrInputEl.style.borderColor = 'rgba(255,255,255,0.15)';
+                const formPart = card.querySelector('.ev-form-part');
+                if (formPart) formPart.querySelectorAll('.reg-err-msg, .reg-error').forEach(el => el.remove());
+              });
+            }
+
             // Confirm payment handler
             document.getElementById('confirmPayBtn-'+e.id)?.addEventListener('click', async () => {
               const utrInput = document.getElementById('utrInput-'+e.id);
               const utrVal = (utrInput?.value || '').trim();
               const screenshotInput = document.getElementById('screenshotInput-'+e.id);
               const screenshotFile = screenshotInput?.files[0];
+              const formPart = card.querySelector('.ev-form-part');
               
+              if (formPart) formPart.querySelectorAll('.reg-err-msg, .reg-error').forEach(el => el.remove());
+
               if (!utrVal || !screenshotFile) {
                 if (!utrVal) utrInput.style.borderColor = '#f87171';
                 if (!screenshotFile) screenshotInput.style.borderColor = '#f87171';
-                const existingUtrErr = utrInput.parentElement.querySelector('.reg-err-msg');
-                if (!existingUtrErr) utrInput.insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.25rem;">Please enter your UTR and upload a screenshot.</p>');
+                utrInput.insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin:0.25rem 0 0.5rem;">Please enter your UTR and upload a payment screenshot.</p>');
                 return;
               }
+
+              const cleanUtr = utrVal.replace(/[\s-]/g, '').trim();
+              if (cleanUtr.length < 6) {
+                utrInput.style.borderColor = '#f87171';
+                utrInput.insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin:0.25rem 0 0.5rem;">⚠️ Please enter a valid 12-digit UTR / Reference number.</p>');
+                return;
+              }
+
               const cpBtn = document.getElementById('confirmPayBtn-'+e.id);
-              cpBtn.disabled = true; cpBtn.textContent = 'Processing Screenshot...';
+              cpBtn.disabled = true; cpBtn.textContent = 'Verifying UTR...';
+
+              // Anti-Fraud: Check if UTR is already used in Firestore
+              const isDuplicate = await checkDuplicateUTR(cleanUtr);
+              if (isDuplicate) {
+                cpBtn.disabled = false; cpBtn.textContent = 'Confirm Payment & Register';
+                utrInput.style.borderColor = '#ef4444';
+                utrInput.insertAdjacentHTML('afterend', `
+                  <div class="reg-error reg-err-msg" style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.4);border-radius:0.75rem;padding:0.75rem 1rem;margin:0.5rem 0 0.75rem;text-align:left;">
+                    <p style="color:#fca5a5;font-size:0.75rem;font-weight:700;margin:0 0 0.25rem;">🚫 Duplicate UTR Detected</p>
+                    <p style="color:#fecaca;font-size:0.72rem;margin:0;line-height:1.4;">This UTR / Transaction reference (<strong style="font-family:monospace;color:#fff;">${cleanUtr}</strong>) has already been submitted for another registration. Each registration requires a unique payment receipt.</p>
+                  </div>
+                `);
+                return;
+              }
+
+              cpBtn.textContent = 'Processing Screenshot...';
               
               let screenshotUrl = null;
               try {
@@ -1265,12 +1338,12 @@ function renderEventsFeed() {
                 regData.isPaidEvent = true;
                 regData.ticketPrice = String(price);
                 regData.paymentStatus = 'UNVERIFIED';
-                regData.utrNumber = utrVal;
+                regData.utrNumber = cleanUtr;
                 regData.screenshotUrl = screenshotUrl;
                 await fsCreate('registrations', regData);
                 _registeredEvents[e.id] = { name: f_name, email: f_email, sid: f_sid, code };
                 // Show confirmation UI
-                formPart.innerHTML = buildConfirmationUI(e, code, f_name, f_email, price, utrVal);
+                formPart.innerHTML = buildConfirmationUI(e, code, f_name, f_email, price, cleanUtr);
               } catch(err) {
                 cpBtn.disabled = false; cpBtn.textContent = 'Confirm Payment & Register';
                 const existing = formPart.querySelector('.reg-error');
