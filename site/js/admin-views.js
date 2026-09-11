@@ -227,6 +227,17 @@ async function AdminEventsView() {
           <div class="form-group"><label>Banner Image URL</label><input type="text" name="bannerImage"></div>
           <div class="form-group"><label>Description *</label><textarea name="description" rows="4" required></textarea></div>
           <div class="form-group"><label>WhatsApp Group Link</label><input type="url" name="whatsappLink" placeholder="https://chat.whatsapp.com/..."></div>
+
+          <!-- ── CUSTOM REGISTRATION FIELDS BUILDER ── -->
+          <div style="border:1px solid var(--admin-border);border-radius:0.75rem;padding:1.25rem;background:rgba(255,255,255,0.02);margin-top:1rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+              <p style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:#60a5fa;font-weight:600;margin:0;">📝 Custom Registration Fields</p>
+              <button type="button" id="addCustomFieldBtn" class="admin-btn admin-btn-secondary admin-btn-sm" style="font-size:0.7rem;">+ Add Field</button>
+            </div>
+            <p style="font-size:0.75rem;color:var(--admin-text-muted);margin-bottom:1rem;">Add extra questions to the registration form (like Google Forms). These fields will appear to attendees when registering.</p>
+            <div id="customFieldsList" style="display:flex;flex-direction:column;gap:0.75rem;"></div>
+          </div>
+
           <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
             <button type="button" class="admin-btn admin-btn-secondary" id="eventCancelBtn">Cancel</button>
             <button type="submit" class="admin-btn admin-btn-primary">Save Event</button>
@@ -266,6 +277,7 @@ async function loadEventsCMS() {
     document.getElementById('modalCloseBtn').addEventListener('click', closeEventModal);
     document.getElementById('eventCancelBtn').addEventListener('click', closeEventModal);
     document.getElementById('eventForm').addEventListener('submit', handleEventSubmit);
+    document.getElementById('addCustomFieldBtn').addEventListener('click', () => addCustomFieldRow());
 
     const emailModalClose = document.getElementById('sendEmailModalCloseBtn');
     if(emailModalClose) emailModalClose.addEventListener('click', closeSendEmailModal);
@@ -314,6 +326,67 @@ function renderEventsCMSTable() {
   });
 }
 
+// ── Custom Fields Builder Helpers ─────────────────────────────────
+function addCustomFieldRow(data = {}) {
+  const list = document.getElementById('customFieldsList');
+  if (!list) return;
+  const idx = list.children.length;
+  const row = document.createElement('div');
+  row.className = 'custom-field-row';
+  row.style.cssText = 'display:flex;gap:0.75rem;align-items:center;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:0.75rem;padding:0.75rem;';
+  row.innerHTML = `
+    <input type="text" class="cf-label" placeholder="Field Label (e.g. College Name, GitHub URL)" value="${data.label || ''}" style="flex:1;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.5rem;padding:0.5rem 0.75rem;color:#fff;font-size:0.75rem;">
+    <select class="cf-type" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.5rem;padding:0.5rem 0.75rem;color:#fff;font-size:0.75rem;width:120px;">
+      <option value="text" ${(data.type||'text') === 'text' ? 'selected' : ''}>Text</option>
+      <option value="number" ${data.type === 'number' ? 'selected' : ''}>Number</option>
+      <option value="email" ${data.type === 'email' ? 'selected' : ''}>Email</option>
+      <option value="url" ${data.type === 'url' ? 'selected' : ''}>URL</option>
+      <option value="textarea" ${data.type === 'textarea' ? 'selected' : ''}>Long Text</option>
+      <option value="dropdown" ${data.type === 'dropdown' ? 'selected' : ''}>Dropdown</option>
+    </select>
+    <label style="display:flex;align-items:center;gap:0.375rem;color:#a3a3a3;font-size:0.7rem;white-space:nowrap;cursor:pointer;">
+      <input type="checkbox" class="cf-required" ${data.required ? 'checked' : ''} style="accent-color:#fbbf24;"> Required
+    </label>
+    <button type="button" class="cf-remove admin-btn admin-btn-danger admin-btn-sm" style="font-size:0.65rem;padding:0.25rem 0.5rem;">✕</button>
+  `;
+  // Show options field for dropdown type
+  const typeSelect = row.querySelector('.cf-type');
+  const optionsInput = document.createElement('input');
+  optionsInput.type = 'text';
+  optionsInput.className = 'cf-options';
+  optionsInput.placeholder = 'Comma-separated options';
+  optionsInput.value = data.options || '';
+  optionsInput.style.cssText = 'flex:1;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.5rem;padding:0.5rem 0.75rem;color:#fff;font-size:0.75rem;display:' + (data.type === 'dropdown' ? 'block' : 'none') + ';margin-top:0.5rem;';
+  row.appendChild(optionsInput);
+  typeSelect.addEventListener('change', () => {
+    optionsInput.style.display = typeSelect.value === 'dropdown' ? 'block' : 'none';
+  });
+  row.querySelector('.cf-remove').addEventListener('click', () => row.remove());
+  list.appendChild(row);
+}
+
+function getCustomFieldsFromUI() {
+  const list = document.getElementById('customFieldsList');
+  if (!list) return [];
+  const fields = [];
+  list.querySelectorAll('.custom-field-row').forEach(row => {
+    const label = row.querySelector('.cf-label').value.trim();
+    if (!label) return;
+    fields.push({
+      label,
+      type: row.querySelector('.cf-type').value,
+      required: row.querySelector('.cf-required').checked,
+      options: row.querySelector('.cf-options')?.value.trim() || ''
+    });
+  });
+  return fields;
+}
+
+function clearCustomFieldsUI() {
+  const list = document.getElementById('customFieldsList');
+  if (list) list.innerHTML = '';
+}
+
 function openEventModal(id = null) {
   currentEditId = id;
   const modal = document.getElementById('eventModal');
@@ -346,11 +419,18 @@ function openEventModal(id = null) {
       form.querySelector('[name="upiId"]').value = e.upiId || '';
       form.querySelector('[name="upiName"]').value = e.upiName || 'SPEC E-CELL';
       togglePaymentInputs(isPaidVal);
+
+      // Load custom fields
+      clearCustomFieldsUI();
+      if (e.customFields && Array.isArray(e.customFields)) {
+        e.customFields.forEach(cf => addCustomFieldRow(cf));
+      }
     }
   } else {
     title.textContent = 'Add Event';
     form.reset();
     togglePaymentInputs('FREE');
+    clearCustomFieldsUI();
   }
 }
 
@@ -392,6 +472,9 @@ async function handleEventSubmit(ev) {
     upiId,
     upiName
   };
+
+  // Collect custom fields
+  data.customFields = getCustomFieldsFromUI();
 
   try {
     if (currentEditId) {
@@ -1129,12 +1212,13 @@ function renderRegistrationsCMSTable() {
       : `<span class="badge" style="background:rgba(255,255,255,0.1);color:#a3a3a3;">Free Entry</span>`;
     
     const utrInfo = isPaid && r.utrNumber
-      ? `<div style="font-size:0.75rem;margin-top:0.25rem;font-family:monospace;color:#fbbf24;">UTR: ${r.utrNumber}</div>`
+      ? `<div style="font-size:0.75rem;margin-top:0.25rem;font-family:monospace;color:#fbbf24;">UTR: ${r.utrNumber}</div>` +
+        (r.screenshotUrl ? `<div style="margin-top:0.25rem;"><a href="${r.screenshotUrl}" target="_blank" style="color:#60a5fa;font-size:0.75rem;text-decoration:underline;">View Screenshot</a></div>` : '')
       : '';
 
     return '<tr>' + `
         <td>${idx+1}</td>
-        <td style="font-weight:600;">${r.name}${r.teamName ? `<br><small style="color:var(--admin-primary);font-weight:500;white-space:nowrap;">Team: ${r.teamName}</small>` : ''}${r.teamMembers ? `<br><small style="color:var(--admin-text-muted);font-weight:400;font-size:0.7rem;display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis;">Members: ${r.teamMembers}</small>` : ''}</td>
+        <td style="font-weight:600;">${r.name}${r.year ? `<br><small style="color:#60a5fa;font-size:0.65rem;">${r.year} · ${r.branch || ''} · ${r.college || ''}</small>` : ''}${r.teamName ? `<br><small style="color:var(--admin-primary);font-weight:500;white-space:nowrap;">Team: ${r.teamName}</small>` : ''}${r.teamMembers ? `<br><small style="color:var(--admin-text-muted);font-weight:400;font-size:0.7rem;display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis;">Members: ${r.teamMembers}</small>` : ''}${r.customResponses ? `<br><small style="color:#a78bfa;font-size:0.65rem;display:block;max-width:250px;overflow:hidden;text-overflow:ellipsis;" title="${Object.entries(r.customResponses).map(([k,v]) => k+': '+v).join(', ')}">${Object.entries(r.customResponses).map(([k,v]) => k+': '+v).join(' | ')}</small>` : ''}</td>
         <td>${r.studentId || 'N/A'}</td>
         <td>${r.email}</td>
         <td>${r.phone || 'N/A'}</td>

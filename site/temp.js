@@ -136,13 +136,26 @@ const Icons = {
 
 const Loader = `<div style="display:flex;align-items:center;justify-content:center;padding:4rem 0;color:#a3a3a3;font-size:0.875rem;"><span class="live-dot" style="background:#fbbf24;margin-right:0.5rem;width:0.5rem;height:0.5rem;border-radius:50%;"></span>Loading data...</div>`;
 
-// Automatically convert Google Drive view links to direct image links
+function extractDriveId(url) {
+  if (!url) return null;
+  const str = String(url).trim();
+  if (!str) return null;
+  let m = str.match(/\/d\/([a-zA-Z0-9_-]{25,})/);
+  if (m && m[1]) return m[1];
+  m = str.match(/[?&]id=([a-zA-Z0-9_-]{25,})/);
+  if (m && m[1]) return m[1];
+  m = str.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || str.match(/\/d\/([a-zA-Z0-9_-]+)/) || str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (m && m[1]) return m[1];
+  if (/^[a-zA-Z0-9_-]{25,}$/.test(str)) return str;
+  return null;
+}
+
 function formatImageUrl(url) {
   if (!url) return '';
-  const str = url.trim();
-  const driveMatch = str.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || str.match(/id=([a-zA-Z0-9_-]+)/);
-  if (driveMatch && driveMatch[1]) {
-    return 'https://drive.google.com/thumbnail?sz=w1000&id=' + driveMatch[1];
+  const str = String(url).trim();
+  const driveId = extractDriveId(str);
+  if (driveId) {
+    return 'https://lh3.googleusercontent.com/d/' + driveId;
   }
   return str;
 }

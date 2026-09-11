@@ -1377,28 +1377,98 @@ body.admin-body {
 
 .form-group input,
 .form-group textarea,
-.form-group select {
+.admin-modal input,
+.admin-modal textarea {
   width: 100%;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid var(--admin-border);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--admin-border, rgba(255, 255, 255, 0.12));
   border-radius: 0.75rem;
   padding: 0.75rem 1rem;
-  color: #fff;
+  color: #ffffff;
   font-size: 0.875rem;
   outline: none;
-  transition: all 0.3s;
+  transition: all 0.25s ease;
+  box-sizing: border-box;
+  color-scheme: dark;
+}
+
+.form-group input:hover,
+.form-group textarea:hover,
+.admin-modal input:hover,
+.admin-modal textarea:hover {
+  border-color: rgba(96, 165, 250, 0.4);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .form-group input:focus,
 .form-group textarea:focus,
-.form-group select:focus {
-  border-color: var(--admin-primary);
-  background: rgba(255,255,255,0.06);
+.admin-modal input:focus,
+.admin-modal textarea:focus {
+  border-color: var(--admin-primary, #60a5fa);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
 }
 
-.form-group select option {
-  background-color: var(--admin-bg);
-  color: #fff;
+.form-group input::placeholder,
+.form-group textarea::placeholder,
+.admin-modal input::placeholder,
+.admin-modal textarea::placeholder {
+  color: var(--admin-text-muted, #737373);
+}
+
+select,
+.form-group select,
+.reg-field select {
+  width: 100%;
+  background-color: #111827;
+  color: #f8fafc;
+  border: 1px solid var(--admin-border, rgba(255,255,255,0.15));
+  border-radius: 0.75rem;
+  padding: 0.75rem 2.5rem 0.75rem 1rem;
+  font-size: 0.875rem;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 1.1rem;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  color-scheme: dark;
+}
+
+select:hover,
+.form-group select:hover,
+.reg-field select:hover {
+  border-color: var(--admin-primary, #60a5fa);
+  background-color: #1e293b;
+}
+
+select:focus,
+.form-group select:focus,
+.reg-field select:focus {
+  border-color: var(--admin-primary, #60a5fa);
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.25);
+  background-color: #1e293b;
+}
+
+select option,
+.form-group select option,
+.reg-field select option {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+}
+
+select option:hover,
+select option:focus,
+select option:checked,
+.form-group select option:checked {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
 }
 
 .admin-sidebar {
@@ -1594,18 +1664,25 @@ body.sidebar-collapsed .admin-main {
 
 .admin-table th {
   background: rgba(255,255,255,0.02);
-  padding: 1rem 1.5rem;
-  font-size: 0.75rem;
+  padding: 0.8rem 1rem;
+  font-size: 0.72rem;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--admin-text-muted);
   border-bottom: 1px solid var(--admin-border);
+  white-space: nowrap;
 }
 
 .admin-table td {
-  padding: 1rem 1.5rem;
-  font-size: 0.875rem;
-  border-bottom: 1px solid var(--admin-border);
+  padding: 0.8rem 1rem;
+  font-size: 0.8125rem;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  vertical-align: middle;
+}
+
+.admin-table tr:hover td {
+  background: rgba(255,255,255,0.02);
 }
 
 .admin-table tr:last-child td {

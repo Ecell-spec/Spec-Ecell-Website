@@ -17,6 +17,37 @@ let homepageContent = null;
 let aboutContent = null;
 let registeredEvents = {};
 
+// ── Utils ──────────────────────────────────────────────────────────
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = event => {
+      const img = new Image();
+      img.src = event.target.result;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 600;
+        const MAX_HEIGHT = 1000;
+        let width = img.width;
+        let height = img.height;
+        if (width > height) {
+          if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+        } else {
+          if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.6));
+      };
+      img.onerror = error => reject(error);
+    };
+    reader.onerror = error => reject(error);
+  });
+}
+
 // ── 1. HOME VIEW ───────────────────────────────────────────────────
 async function HomeView() {
   // Return skeleton first, then load data asynchronously
@@ -895,8 +926,37 @@ function renderEventsFeed() {
                         <input type="tel" name="phone" placeholder="Phone Number *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
                       </div>
                       <input type="text" name="studentId" placeholder="Student Roll No. *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
+                      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                        <select name="year" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;appearance:auto;">
+                          <option value="" disabled selected style="color:#737373;">Year *</option>
+                          <option value="1st Year">1st Year</option>
+                          <option value="2nd Year">2nd Year</option>
+                          <option value="3rd Year">3rd Year</option>
+                          <option value="4th Year">4th Year</option>
+                        </select>
+                        <input type="text" name="branch" placeholder="Branch (e.g. CSE, ECE) *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
+                      </div>
+                      <input type="text" name="college" placeholder="College Name *" required style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">
                     </div>
                   </div>
+
+                  ${(e.customFields && Array.isArray(e.customFields) && e.customFields.length > 0) ? `
+                  <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:1rem;padding:1.25rem;">
+                    <h5 style="color:#fff;font-size:0.875rem;font-weight:700;margin-bottom:1rem;text-transform:uppercase;letter-spacing:0.05em;display:flex;align-items:center;gap:0.5rem;">
+                      <span style="background:rgba(255,255,255,0.1);width:1.5rem;height:1.5rem;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;">✉</span>
+                      Additional Information
+                    </h5>
+                    <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                      ${e.customFields.map((cf, ci) => {
+                        const req = cf.required ? 'required' : '';
+                        const star = cf.required ? ' *' : '';
+                        if (cf.type === 'textarea') return `<textarea name="custom_${ci}" placeholder="${cf.label}${star}" ${req} rows="3" style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;resize:vertical;"></textarea>`;
+                        if (cf.type === 'dropdown') return `<select name="custom_${ci}" ${req} style="width:100%;background:#111827;border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;"><option value="" disabled selected style="background:#0f172a;color:#737373;">${cf.label}${star}</option>${(cf.options||'').split(',').map(o => o.trim()).filter(Boolean).map(o => `<option value="${o}" style="background:#0f172a;color:#fff;">${o}</option>`).join('')}</select>`;
+                        return `<input type="${cf.type || 'text'}" name="custom_${ci}" placeholder="${cf.label}${star}" ${req} style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;">`;
+                      }).join('')}
+                    </div>
+                  </div>
+                  ` : ''}
 
                   ${isPaid ? `
                   <div style="background:rgba(234,179,8,0.05);border:1px solid rgba(234,179,8,0.25);border-radius:1rem;padding:1.5rem;">
@@ -928,6 +988,12 @@ function renderEventsFeed() {
                       <label style="color:#fff;font-size:0.75rem;font-weight:600;">Transaction UTR / Reference ID *</label>
                       <input type="text" name="utrNumber" placeholder="Enter 12-digit UTR from GPay / PhonePe" required style="width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(234,179,8,0.4);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;font-family:monospace;letter-spacing:0.05em;">
                       <span style="font-size:0.65rem;color:#a3a3a3;">Found in transaction details after completing payment in your UPI app.</span>
+                    </div>
+
+                    <div style="display:flex;flex-direction:column;gap:0.375rem;">
+                      <label style="color:#fff;font-size:0.75rem;font-weight:600;">Payment Screenshot *</label>
+                      <input type="file" name="paymentScreenshot" accept="image/*" required style="width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(234,179,8,0.4);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.75rem;font-family:monospace;letter-spacing:0.05em;">
+                      <span style="font-size:0.65rem;color:#a3a3a3;">Upload a clear screenshot of the successful payment showing the UTR.</span>
                     </div>
                   </div>
                   ` : ''}
@@ -984,13 +1050,19 @@ function renderEventsFeed() {
         const email = form.querySelector('[name="email"]').value.trim();
         const phone = form.querySelector('[name="phone"]').value.trim();
         const studentId = form.querySelector('[name="studentId"]').value.trim();
+        const year = form.querySelector('[name="year"]').value;
+        const branch = form.querySelector('[name="branch"]').value.trim();
+        const college = form.querySelector('[name="college"]').value.trim();
 
         const isPaidEvent = Boolean(e.isPaid || (e.ticketPrice && parseFloat(e.ticketPrice) > 0));
         const utrInput = form.querySelector('[name="utrNumber"]');
         const utrNumber = isPaidEvent && utrInput ? utrInput.value.trim() : '';
 
-        if (isPaidEvent && (!utrNumber || utrNumber.length < 6)) {
-          alert('Please enter a valid UTR / Transaction Reference ID from your UPI app.');
+        const screenshotInput = form.querySelector('[name="paymentScreenshot"]');
+        const screenshotFile = screenshotInput && isPaidEvent ? screenshotInput.files[0] : null;
+
+        if (isPaidEvent && (!utrNumber || utrNumber.length < 6 || !screenshotFile)) {
+          alert('Please enter a valid UTR and upload the payment screenshot.');
           return;
         }
 
@@ -999,6 +1071,22 @@ function renderEventsFeed() {
         submitBtn.textContent = 'Processing...';
 
         try {
+          let screenshotUrl = null;
+          if (isPaidEvent && screenshotFile) {
+            submitBtn.textContent = 'Processing Screenshot...';
+            try {
+              screenshotUrl = await compressImage(screenshotFile);
+              if (!screenshotUrl) throw new Error("Compression failed");
+            } catch (err) {
+              console.error('Screenshot process error:', err);
+              alert('Failed to process screenshot. Please try a smaller or different image.');
+              submitBtn.disabled = false;
+              submitBtn.textContent = isPaidEvent ? `Submit Registration & UTR (₹${e.ticketPrice})` : 'Complete Free Registration';
+              return;
+            }
+          }
+          submitBtn.textContent = 'Verifying & Registering...';
+          
           const allRegs = await getAll('registrations');
           const isDuplicate = allRegs.some(r => r.eventId === String(e.id) && (r.email === email || r.phone === phone));
           
@@ -1015,14 +1103,24 @@ function renderEventsFeed() {
             email,
             phone,
             studentId,
+            year,
+            branch,
+            college,
             eventId: String(e.id),
             eventTitle: e.title,
             confirmationCode: confCode,
             isPaidEvent,
             ticketPrice: isPaidEvent ? (parseFloat(e.ticketPrice) || 0) : 0,
             utrNumber: utrNumber || null,
+            screenshotUrl: screenshotUrl || null,
             paymentStatus: isPaidEvent ? 'UNVERIFIED' : 'PAID',
-            status: isPaidEvent ? 'PENDING' : 'APPROVED'
+            status: isPaidEvent ? 'PENDING' : 'APPROVED',
+            ...(e.customFields && Array.isArray(e.customFields) && e.customFields.length > 0 ? {
+              customResponses: Object.fromEntries(e.customFields.map((cf, ci) => {
+                const inp = form.querySelector(`[name="custom_${ci}"]`);
+                return [cf.label, inp ? inp.value.trim() : ''];
+              }))
+            } : {})
           });
 
           registeredEvents[e.id] = true;

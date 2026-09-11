@@ -159,13 +159,26 @@ const Icons = {
 
 const Loader = `<div style="display:flex;align-items:center;justify-content:center;padding:4rem 0;color:#a3a3a3;font-size:0.875rem;"><span class="live-dot" style="background:#fbbf24;margin-right:0.5rem;width:0.5rem;height:0.5rem;border-radius:50%;"></span>Loading data...</div>`;
 
-// Automatically convert Google Drive view links to direct image links
+function extractDriveId(url) {
+  if (!url) return null;
+  const str = String(url).trim();
+  if (!str) return null;
+  let m = str.match(/\/d\/([a-zA-Z0-9_-]{25,})/);
+  if (m && m[1]) return m[1];
+  m = str.match(/[?&]id=([a-zA-Z0-9_-]{25,})/);
+  if (m && m[1]) return m[1];
+  m = str.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || str.match(/\/d\/([a-zA-Z0-9_-]+)/) || str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (m && m[1]) return m[1];
+  if (/^[a-zA-Z0-9_-]{25,}$/.test(str)) return str;
+  return null;
+}
+
 function formatImageUrl(url) {
   if (!url) return '';
-  const str = url.trim();
-  const driveMatch = str.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || str.match(/id=([a-zA-Z0-9_-]+)/);
-  if (driveMatch && driveMatch[1]) {
-    return 'https://drive.google.com/thumbnail?sz=w1000&id=' + driveMatch[1];
+  const str = String(url).trim();
+  const driveId = extractDriveId(str);
+  if (driveId) {
+    return 'https://lh3.googleusercontent.com/d/' + driveId;
   }
   return str;
 }
@@ -404,22 +417,72 @@ async function DashboardView() {
   `;
 }
 
+// ── Custom Fields Builder Helpers ─────────────────────────────────
+function addCustomFieldRow(data = {}) {
+  const list = document.getElementById('customFieldsList');
+  if (!list) return;
+  const row = document.createElement('div');
+  row.className = 'custom-field-row';
+  row.style.cssText = 'display:flex;gap:0.75rem;align-items:center;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:0.75rem;padding:0.75rem;flex-wrap:wrap;';
+  row.innerHTML = `
+    <input type="text" class="cf-label" placeholder="Field Label (e.g. College Name)" value="${data.label || ''}" style="flex:1;min-width:180px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.5rem;padding:0.5rem 0.75rem;color:#fff;font-size:0.75rem;">
+    <select class="cf-type" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.5rem;padding:0.5rem 0.75rem;color:#fff;font-size:0.75rem;width:110px;">
+      <option value="text" ${(data.type||'text') === 'text' ? 'selected' : ''}>Text</option>
+      <option value="number" ${data.type === 'number' ? 'selected' : ''}>Number</option>
+      <option value="email" ${data.type === 'email' ? 'selected' : ''}>Email</option>
+      <option value="url" ${data.type === 'url' ? 'selected' : ''}>URL</option>
+      <option value="textarea" ${data.type === 'textarea' ? 'selected' : ''}>Long Text</option>
+      <option value="dropdown" ${data.type === 'dropdown' ? 'selected' : ''}>Dropdown</option>
+    </select>
+    <label style="display:flex;align-items:center;gap:0.375rem;color:#a3a3a3;font-size:0.7rem;white-space:nowrap;cursor:pointer;">
+      <input type="checkbox" class="cf-required" ${data.required ? 'checked' : ''} style="accent-color:#fbbf24;"> Required
+    </label>
+    <button type="button" class="cf-remove" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);border-radius:0.5rem;color:#f87171;font-size:0.7rem;padding:0.35rem 0.6rem;cursor:pointer;">✕</button>
+  `;
+  const typeSelect = row.querySelector('.cf-type');
+  const optionsInput = document.createElement('input');
+  optionsInput.type = 'text';
+  optionsInput.className = 'cf-options';
+  optionsInput.placeholder = 'Comma-separated options';
+  optionsInput.value = data.options || '';
+  optionsInput.style.cssText = 'width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.5rem;padding:0.5rem 0.75rem;color:#fff;font-size:0.75rem;display:' + (data.type === 'dropdown' ? 'block' : 'none') + ';margin-top:0.5rem;';
+  row.appendChild(optionsInput);
+  typeSelect.addEventListener('change', () => { optionsInput.style.display = typeSelect.value === 'dropdown' ? 'block' : 'none'; });
+  row.querySelector('.cf-remove').addEventListener('click', () => row.remove());
+  list.appendChild(row);
+}
+function getCustomFieldsFromUI() {
+  const list = document.getElementById('customFieldsList');
+  if (!list) return [];
+  const fields = [];
+  list.querySelectorAll('.custom-field-row').forEach(row => {
+    const label = row.querySelector('.cf-label').value.trim();
+    if (!label) return;
+    fields.push({ label, type: row.querySelector('.cf-type').value, required: row.querySelector('.cf-required').checked, options: row.querySelector('.cf-options')?.value.trim() || '' });
+  });
+  return fields;
+}
+function clearCustomFieldsUI() {
+  const list = document.getElementById('customFieldsList');
+  if (list) list.innerHTML = '';
+}
+
 // ── Events CRUD ────────────────────────────────────────────────────
 
 function renderEventsTable() {
   const tbody = document.getElementById('eventsCMSBody');
   if (!tbody) return;
   if (cmsEvents.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">No events registered.</td></tr>`;
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No events registered.</td></tr>';
     return;
   }
   tbody.innerHTML = cmsEvents.map((e, idx) => `
     <tr>
-      <td>${idx+1}</td>
-      <td style="font-weight:600;">${e.title}</td>
-      <td>${e.date ? new Date(e.date).toLocaleDateString() : 'N/A'}</td>
+      <td>${idx + 1}</td>
+      <td style="font-weight:600;">${e.title || ''}</td>
+      <td>${e.date ? e.date.split('T')[0] : 'N/A'}</td>
       <td>${e.venue || 'N/A'}</td>
-      <td><span class="badge ${e.status === 'LIVE' ? 'badge-success' : 'badge-warning'}">${e.status}</span></td>
+      <td><span class="badge ${e.status === 'COMPLETED' ? 'badge-secondary' : 'badge-primary'}">${e.status || 'UPCOMING'}</span></td>
       <td>
         <button class="admin-btn admin-btn-secondary admin-btn-sm edit-event" data-id="${e.id}">Edit</button>
         <button class="admin-btn admin-btn-danger admin-btn-sm delete-event" data-id="${e.id}">Delete</button>
@@ -429,66 +492,51 @@ function renderEventsTable() {
 
   tbody.querySelectorAll('.edit-event').forEach(btn => {
     btn.addEventListener('click', () => {
-      currentEditId = btn.dataset.id;
-      const e = cmsEvents.find(x => x.id === currentEditId);
-      const form = document.getElementById('eventForm');
+      const e = cmsEvents.find(x => x.id === btn.dataset.id);
+      if (!e) return;
+      currentEditId = e.id;
       document.getElementById('modalTitle').textContent = 'Edit Event';
-      document.getElementById('eventModal').classList.add('open');
-      if (e) {
-        form.querySelector('[name="title"]').value = e.title || '';
-        form.querySelector('[name="status"]').value = e.status || 'UPCOMING';
-        form.querySelector('[name="date"]').value = e.date ? e.date.split('T')[0] : '';
-        form.querySelector('[name="time"]').value = e.time || '';
-        form.querySelector('[name="venue"]').value = e.venue || '';
-        form.querySelector('[name="bannerImage"]').value = e.bannerImage || '';
-        form.querySelector('[name="registrationDeadline"]').value = e.registrationDeadline ? e.registrationDeadline.split('T')[0] : '';
-        form.querySelector('[name="description"]').value = e.description || '';
-        form.querySelector('[name="whatsappLink"]').value = e.whatsappLink || '';
+      const form = document.getElementById('eventForm');
+      form.querySelector('[name="title"]').value = e.title || '';
+      form.querySelector('[name="status"]').value = e.status || 'UPCOMING';
+      form.querySelector('[name="date"]').value = e.date ? e.date.split('T')[0] : '';
+      form.querySelector('[name="time"]').value = e.time || '';
+      form.querySelector('[name="venue"]').value = e.venue || '';
+      form.querySelector('[name="registrationDeadline"]').value = e.registrationDeadline ? e.registrationDeadline.split('T')[0] : '';
+      form.querySelector('[name="bannerImage"]').value = e.bannerImage || '';
+      form.querySelector('[name="description"]').value = e.description || '';
+      form.querySelector('[name="whatsappLink"]').value = e.whatsappLink || '';
 
-        // Restore payment settings
-        const isPaidVal = e.isPaid || (e.ticketPrice && parseFloat(e.ticketPrice) > 0) ? 'PAID' : 'FREE';
-        const ips = form.querySelector('[name="isPaid"]');
-        if (ips) ips.value = isPaidVal;
-        const tp = form.querySelector('[name="ticketPrice"]');
-        if (tp) tp.value = e.ticketPrice || '';
-        const ui = form.querySelector('[name="upiId"]');
-        if (ui) ui.value = e.upiId || '';
-        const un = form.querySelector('[name="upiName"]');
-        if (un) un.value = e.upiName || 'SPEC E-CELL';
-        const pfg = document.getElementById('paymentFieldsGroup');
-        if (pfg) pfg.style.display = isPaidVal === 'PAID' ? 'block' : 'none';
-
-        // Restore team settings
-        const tt = form.querySelector('[name="teamType"]');
-        if (tt) tt.value = e.teamType || 'individual';
-        const tsf = document.getElementById('teamSizeFields');
-        if (tsf) tsf.style.display = (e.teamType === 'team' || e.teamType === 'both') ? 'block' : 'none';
-        const mn = form.querySelector('[name="minTeamSize"]');
-        const mx = form.querySelector('[name="maxTeamSize"]');
-        if (mn) mn.value = e.minTeamSize || 2;
-        if (mx) mx.value = e.maxTeamSize || 5;
-      }
-
-      // Dynamic toggle listeners
+      const isPaidVal = e.isPaid || (e.ticketPrice && parseFloat(e.ticketPrice) > 0) ? 'PAID' : 'FREE';
       const eis = document.getElementById('eventIsPaidSelect');
+      if (eis) eis.value = isPaidVal;
       const pfg = document.getElementById('paymentFieldsGroup');
-      if (eis && pfg && !eis.dataset.bound) {
-        eis.dataset.bound = 'true';
-        eis.addEventListener('change', () => { pfg.style.display = eis.value === 'PAID' ? 'block' : 'none'; });
-      }
+      if (pfg) pfg.style.display = isPaidVal === 'PAID' ? 'block' : 'none';
+      form.querySelector('[name="ticketPrice"]').value = e.ticketPrice || '';
+      form.querySelector('[name="upiId"]').value = e.upiId || '';
+      form.querySelector('[name="upiName"]').value = e.upiName || 'SPEC E-CELL';
 
       const tts = document.getElementById('teamTypeSelect');
       const tsf = document.getElementById('teamSizeFields');
-      if (tts && tsf && !tts.dataset.bound) {
-        tts.dataset.bound = 'true';
-        tts.addEventListener('change', () => { tsf.style.display = (tts.value === 'team' || tts.value === 'both') ? 'block' : 'none'; });
+      if (tts) tts.value = e.teamType || 'individual';
+      if (tsf) tsf.style.display = (e.teamType === 'team' || e.teamType === 'both') ? 'block' : 'none';
+      const mn = form.querySelector('[name="minTeamSize"]');
+      const mx = form.querySelector('[name="maxTeamSize"]');
+      if (mn) mn.value = e.minTeamSize || 2;
+      if (mx) mx.value = e.maxTeamSize || 5;
+
+      clearCustomFieldsUI();
+      if (e.customFields && Array.isArray(e.customFields)) {
+        e.customFields.forEach(cf => addCustomFieldRow(cf));
       }
+      
+      document.getElementById('eventModal').classList.add('open');
     });
   });
 
   tbody.querySelectorAll('.delete-event').forEach(btn => {
     btn.addEventListener('click', async () => {
-      if (confirm('Delete this event?')) {
+      if (confirm('Are you sure you want to delete this event?')) {
         try {
           await remove('events', btn.dataset.id);
           cmsEvents = await getAll('events', { orderByField: 'createdAt', orderDir: 'desc' });
@@ -509,34 +557,38 @@ async function EventsView() {
         currentEditId = null;
         document.getElementById('modalTitle').textContent = 'Add Event';
         document.getElementById('eventForm').reset();
-        document.getElementById('eventModal').classList.add('open');
-
-        // Reset payment & team toggles
+        
         const pfg = document.getElementById('paymentFieldsGroup');
         if (pfg) pfg.style.display = 'none';
-        const eis = document.getElementById('eventIsPaidSelect');
-        if (eis) {
-          eis.value = 'FREE';
-          if (!eis.dataset.bound) {
-            eis.dataset.bound = 'true';
-            eis.addEventListener('change', () => { pfg.style.display = eis.value === 'PAID' ? 'block' : 'none'; });
-          }
-        }
-
         const tsf = document.getElementById('teamSizeFields');
         if (tsf) tsf.style.display = 'none';
-        const tts = document.getElementById('teamTypeSelect');
-        if (tts) {
-          tts.value = 'individual';
-          if (!tts.dataset.bound) {
-            tts.dataset.bound = 'true';
-            tts.addEventListener('change', () => { tsf.style.display = (tts.value === 'team' || tts.value === 'both') ? 'block' : 'none'; });
-          }
-        }
+        
+        clearCustomFieldsUI();
+        document.getElementById('eventModal').classList.add('open');
       });
 
       document.getElementById('modalCloseBtn').addEventListener('click', () => document.getElementById('eventModal').classList.remove('open'));
       document.getElementById('eventCancelBtn').addEventListener('click', () => document.getElementById('eventModal').classList.remove('open'));
+
+      const cfBtn = document.getElementById('addCustomFieldBtn');
+      if (cfBtn && !cfBtn.dataset.bound) { 
+        cfBtn.dataset.bound = 'true'; 
+        cfBtn.addEventListener('click', () => addCustomFieldRow()); 
+      }
+      
+      const eis = document.getElementById('eventIsPaidSelect');
+      const pfg = document.getElementById('paymentFieldsGroup');
+      if (eis && pfg && !eis.dataset.bound) {
+        eis.dataset.bound = 'true';
+        eis.addEventListener('change', () => { pfg.style.display = eis.value === 'PAID' ? 'block' : 'none'; });
+      }
+
+      const tts = document.getElementById('teamTypeSelect');
+      const tsf = document.getElementById('teamSizeFields');
+      if (tts && tsf && !tts.dataset.bound) {
+        tts.dataset.bound = 'true';
+        tts.addEventListener('change', () => { tsf.style.display = (tts.value === 'team' || tts.value === 'both') ? 'block' : 'none'; });
+      }
 
       document.getElementById('eventForm').addEventListener('submit', async (ev) => {
         ev.preventDefault();
@@ -577,6 +629,7 @@ async function EventsView() {
           minTeamSize: minSz,
           maxTeamSize: maxSz,
           whatsappLink: form.querySelector('[name="whatsappLink"]').value.trim(),
+          customFields: getCustomFieldsFromUI(),
         };
 
         const saveBtn = form.querySelector('[type="submit"]');
@@ -697,6 +750,17 @@ async function EventsView() {
 
             <div class="form-group"><label>Description *</label><textarea name="description" rows="4" required placeholder="Brief description of the event, what participants can expect, prizes, etc."></textarea></div>
             <div class="form-group"><label>WhatsApp Group Link</label><input type="url" name="whatsappLink" placeholder="https://chat.whatsapp.com/..."></div>
+
+            <!-- ── CUSTOM REGISTRATION FIELDS BUILDER ── -->
+            <div style="border:1px solid var(--admin-border);border-radius:0.75rem;padding:1.25rem;background:rgba(255,255,255,0.02);margin-top:1rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                <p style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:#60a5fa;font-weight:600;margin:0;">📝 Custom Registration Fields</p>
+                <button type="button" id="addCustomFieldBtn" class="admin-btn admin-btn-secondary admin-btn-sm" style="font-size:0.7rem;">+ Add Field</button>
+              </div>
+              <p style="font-size:0.75rem;color:var(--admin-text-muted);margin-bottom:1rem;">Add extra questions to the registration form (like Google Forms). These fields will appear to attendees when registering.</p>
+              <div id="customFieldsList" style="display:flex;flex-direction:column;gap:0.75rem;"></div>
+            </div>
+
             <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
               <button type="button" class="admin-btn admin-btn-secondary" id="eventCancelBtn">Cancel</button>
               <button type="submit" class="admin-btn admin-btn-primary">Save Event</button>
@@ -1240,10 +1304,118 @@ function showQRPassModal(r) {
   modal.querySelector('#qrSendEmailBtn').addEventListener('click', () => sendPassEmail(r));
 }
 
+// Show Payment Verification Screenshot preview modal
+function showScreenshotModal(r) {
+  let modal = document.getElementById('screenshotModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'screenshotModal';
+    modal.className = 'admin-modal-overlay';
+    document.body.appendChild(modal);
+  }
+  
+  if (!r.screenshotUrl) {
+    alert('No payment screenshot available for this registration.');
+    return;
+  }
+
+  // Convert base64 data URL to Blob URL so opening in new tab works without browser data URL navigation blocking
+  let blobUrl = '#';
+  try {
+    if (r.screenshotUrl.startsWith('data:')) {
+      const parts = r.screenshotUrl.split(';base64,');
+      const contentType = parts[0].split(':')[1];
+      const raw = window.atob(parts[1]);
+      const uInt8Array = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; ++i) {
+        uInt8Array[i] = raw.charCodeAt(i);
+      }
+      const blob = new Blob([uInt8Array], { type: contentType });
+      blobUrl = URL.createObjectURL(blob);
+    } else {
+      blobUrl = r.screenshotUrl;
+    }
+  } catch (err) {
+    console.error('Blob creation error:', err);
+    blobUrl = r.screenshotUrl;
+  }
+
+  const isApproved = r.status === 'APPROVED';
+
+  modal.innerHTML = `
+    <div class="admin-modal" style="max-width:650px;width:92%;">
+      <div class="modal-header" style="border-bottom:1px solid var(--admin-border);padding-bottom:0.75rem;">
+        <div>
+          <h3 class="modal-title" style="font-size:1.1rem;display:flex;align-items:center;gap:0.5rem;color:#fff;">
+            📸 Payment Verification Screenshot
+          </h3>
+          <p style="font-size:0.75rem;color:var(--admin-text-muted);margin:0.25rem 0 0 0;">
+            Submitted by <strong style="color:#fff;">${r.name}</strong> (${r.email})
+          </p>
+        </div>
+        <button onclick="document.getElementById('screenshotModal').classList.remove('open')" class="modal-close">✕</button>
+      </div>
+
+      <div style="padding:1rem 0;">
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:0.75rem;padding:0.875rem 1rem;margin-bottom:1rem;display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:0.75rem;">
+          <div><span style="font-size:0.65rem;text-transform:uppercase;color:#fbbf24;display:block;font-weight:600;">Event</span><strong style="font-size:0.85rem;color:#fff;">${r.eventTitle || 'Event'}</strong></div>
+          <div><span style="font-size:0.65rem;text-transform:uppercase;color:#fbbf24;display:block;font-weight:600;">UTR / Ref No.</span><strong style="font-family:monospace;font-size:0.85rem;color:#60a5fa;user-select:all;">${r.utrNumber || 'N/A'}</strong></div>
+          <div><span style="font-size:0.65rem;text-transform:uppercase;color:#fbbf24;display:block;font-weight:600;">Amount Paid</span><strong style="font-size:0.85rem;color:#34d399;">₹${r.ticketPrice || '0'}</strong></div>
+          <div><span style="font-size:0.65rem;text-transform:uppercase;color:#fbbf24;display:block;font-weight:600;">Status</span><span class="badge ${isApproved ? 'badge-success' : 'badge-warning'}" style="margin-top:0.2rem;">${r.status || 'PENDING'}</span></div>
+        </div>
+
+        <div style="background:#090d16;border:1px solid var(--admin-border);border-radius:0.875rem;padding:0.75rem;text-align:center;max-height:420px;overflow-y:auto;">
+          <img src="${r.screenshotUrl}" alt="Payment Proof" style="max-width:100%;height:auto;max-height:380px;border-radius:0.5rem;object-fit:contain;box-shadow:0 10px 30px rgba(0,0,0,0.6);display:inline-block;">
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;border-top:1px solid var(--admin-border);padding-top:1rem;">
+        <div style="display:flex;gap:0.5rem;">
+          <a href="${r.screenshotUrl}" download="payment_proof_${(r.name || 'user').replace(/\s+/g, '_')}.jpg" class="admin-btn admin-btn-secondary" style="font-size:0.75rem;gap:0.4rem;text-decoration:none;">
+            ⬇️ Download Image
+          </a>
+          <a href="${blobUrl}" target="_blank" class="admin-btn admin-btn-secondary" style="font-size:0.75rem;gap:0.4rem;text-decoration:none;">
+            🔗 Open in Tab
+          </a>
+        </div>
+        <div>
+          ${!isApproved ? `
+            <button id="modalApproveRegBtn" class="admin-btn admin-btn-primary" style="font-size:0.8rem;">
+              ✓ Approve & Mark Paid
+            </button>
+          ` : `
+            <span style="color:#34d399;font-size:0.8rem;font-weight:600;">✓ Registration Approved</span>
+          `}
+        </div>
+      </div>
+    </div>
+  `;
+
+  modal.classList.add('open');
+
+  const approveBtn = document.getElementById('modalApproveRegBtn');
+  if (approveBtn) {
+    approveBtn.addEventListener('click', async () => {
+      try {
+        approveBtn.disabled = true; approveBtn.textContent = 'Approving...';
+        await update('registrations', r.id, { status: 'APPROVED', paymentStatus: 'PAID' });
+        cmsRegistrations = await getAll('registrations', { orderByField: 'createdAt', orderDir: 'desc' });
+        renderRegistrationsTable();
+        modal.classList.remove('open');
+      } catch (err) {
+        console.error(err);
+        alert('Action failed: ' + err.message);
+        approveBtn.disabled = false; approveBtn.textContent = '✓ Approve & Mark Paid';
+      }
+    });
+  }
+}
+
+
 // Send email via Google Apps Script Web App
 async function sendPassEmail(r) {
   // Use local storage or default to the provided GAS URL
-  const scriptUrl = localStorage.getItem('ecell_gas_url') || 'https://script.google.com/macros/s/AKfycbyOAeD5yHjRfr_EjaF78QkhyUw9bYTHpAPwF_hGqB9sMrTmUfQaj4WEOTomxhRZ6i-7/exec';
+  const scriptUrl = localStorage.getItem('ecell_gas_url') || 'https://script.google.com/macros/s/AKfycbwhj8n1CIWmJjwi-UmRoFAcL0eRUAG02kypQOolbExAfZHUdHEGxTmi6t-hUGdkA7TO6w/exec';
   if (!scriptUrl) {
     alert('Email automation not configured. Go to Settings to set your Google Apps Script URL.');
     return;
@@ -1285,7 +1457,7 @@ async function sendPassEmail(r) {
 // Bulk send emails with custom animated UI modal
 window.sendAllPasses = sendAllPasses;
 async function sendAllPasses() {
-  const scriptUrl = localStorage.getItem('ecell_gas_url') || 'https://script.google.com/macros/s/AKfycbyOAeD5yHjRfr_EjaF78QkhyUw9bYTHpAPwF_hGqB9sMrTmUfQaj4WEOTomxhRZ6i-7/exec';
+  const scriptUrl = localStorage.getItem('ecell_gas_url') || 'https://script.google.com/macros/s/AKfycbwhj8n1CIWmJjwi-UmRoFAcL0eRUAG02kypQOolbExAfZHUdHEGxTmi6t-hUGdkA7TO6w/exec';
   if (!scriptUrl) {
     alert('Email automation not configured. Go to Settings to set your Google Apps Script URL.');
     return;
@@ -1384,12 +1556,14 @@ let regFilter = 'ALL';
 let statusFilter = 'ALL';
 let passFilter = 'ALL';
 let attendanceFilter = 'ALL';
+let regSearch = '';
 
 function renderRegistrationsTable() {
   const tbody = document.getElementById('registrationsCMSBody');
   if (!tbody) return;
   
-  // Apply all filters
+  // Apply all filters + live search
+  const q = regSearch.toLowerCase().trim();
   const filtered = cmsRegistrations.filter(r => {
     const matchEvent = regFilter === 'ALL' || r.eventTitle === regFilter;
     const matchStatus = statusFilter === 'ALL' || 
@@ -1401,7 +1575,15 @@ function renderRegistrationsTable() {
     const matchAtt = attendanceFilter === 'ALL' ||
                      (attendanceFilter === 'ATTENDED' && r.attended) ||
                      (attendanceFilter === 'UNSCANNED' && !r.attended);
-    return matchEvent && matchStatus && matchPass && matchAtt;
+    const matchSearch = !q || (
+      (r.name && r.name.toLowerCase().includes(q)) ||
+      (r.email && r.email.toLowerCase().includes(q)) ||
+      (r.studentId && r.studentId.toLowerCase().includes(q)) ||
+      (r.phone && r.phone.toLowerCase().includes(q)) ||
+      (r.utrNumber && r.utrNumber.toLowerCase().includes(q)) ||
+      (r.teamName && r.teamName.toLowerCase().includes(q))
+    );
+    return matchEvent && matchStatus && matchPass && matchAtt && matchSearch;
   });
 
   // Update dynamic stats
@@ -1416,40 +1598,54 @@ function renderRegistrationsTable() {
   if (statEmails) statEmails.textContent = filtered.filter(r => r.emailSent).length;
 
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:3rem;color:var(--admin-text-muted);">No registrations found for this filter.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:3rem;color:var(--admin-text-muted);">No registrations found matching this search or filter.</td></tr>`;
     return;
   }
   tbody.innerHTML = filtered.map((r, idx) => {
     const isApp = r.status === 'APPROVED';
     const isPaid = Boolean(r.isPaidEvent || (r.ticketPrice && parseFloat(r.ticketPrice) > 0));
     const payBadge = isPaid
-      ? `<span class="badge ${r.paymentStatus === 'PAID' ? 'badge-success' : 'badge-warning'}">₹${r.ticketPrice} Paid</span>`
-      : `<span class="badge" style="background:rgba(255,255,255,0.1);color:#a3a3a3;">Free Entry</span>`;
+      ? `<span class="badge ${r.paymentStatus === 'PAID' ? 'badge-success' : 'badge-warning'}" style="font-size:0.68rem;padding:0.15rem 0.45rem;">₹${r.ticketPrice} Paid</span>`
+      : `<span class="badge" style="background:rgba(255,255,255,0.06);color:#a3a3a3;font-size:0.68rem;padding:0.15rem 0.45rem;">Free Entry</span>`;
     
     const utrInfo = isPaid && r.utrNumber
-      ? `<div style="font-size:0.75rem;margin-top:0.25rem;font-family:monospace;color:#fbbf24;user-select:all;">UTR: ${r.utrNumber}</div>`
+      ? `<div style="font-size:0.68rem;margin-top:0.2rem;font-family:monospace;color:#fbbf24;user-select:all;">UTR: ${r.utrNumber}</div>`
+      : '';
+
+    const proofBtn = r.screenshotUrl
+      ? `<button class="admin-btn admin-btn-secondary admin-btn-sm view-screenshot-btn" data-idx="${cmsRegistrations.indexOf(r)}" title="Click to view payment proof screenshot" style="margin-top:0.3rem;font-size:0.68rem;padding:0.18rem 0.45rem;display:inline-flex;align-items:center;gap:0.25rem;background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.25);color:#60a5fa;border-radius:0.35rem;cursor:pointer;">
+           📸 View Proof
+         </button>`
       : '';
 
     return `
       <tr>
-        <td>${idx+1}</td>
-        <td style="font-weight:600;">${r.name}${r.teamName ? `<br><small style="color:var(--admin-primary);font-weight:500;white-space:nowrap;">Team: ${r.teamName}</small>` : ''}${r.teamMembers ? `<br><small style="color:var(--admin-text-muted);font-weight:400;font-size:0.7rem;display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis;">Members: ${r.teamMembers}</small>` : ''}</td>
-        <td>${r.phone || 'N/A'}</td>
-        <td>${r.studentId || 'N/A'}</td>
-        <td>${r.email}</td>
-        <td>${r.eventTitle || '—'}</td>
-        <td>${payBadge}${utrInfo}</td>
-        <td><span class="badge ${isApp ? 'badge-success' : 'badge-warning'}">${r.status || 'PENDING'}</span></td>
+        <td style="color:var(--admin-text-muted);font-size:0.75rem;font-weight:600;">${idx+1}</td>
+        <td>
+          <div style="font-weight:600;color:#fff;font-size:0.85rem;">${r.name || 'Anonymous'}</div>
+          ${r.year ? '<div style="color:#60a5fa;font-size:0.7rem;margin-top:0.15rem;">' + r.year + ' · ' + (r.branch || '') + (r.college ? ' · ' + r.college : '') + '</div>' : ''}
+          ${r.teamName ? '<div style="color:#fbbf24;font-size:0.7rem;font-weight:500;margin-top:0.15rem;">👥 Team: ' + r.teamName + '</div>' : ''}
+          ${r.teamMembers ? '<div style="color:var(--admin-text-muted);font-size:0.68rem;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + r.teamMembers + '">Members: ' + r.teamMembers + '</div>' : ''}
+          ${r.customResponses ? '<div style="color:#a78bfa;font-size:0.68rem;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:0.15rem;" title="' + Object.entries(r.customResponses).map(([k,v]) => k+': '+v).join(', ') + '">' + Object.entries(r.customResponses).map(([k,v]) => k+': '+v).join(' | ') + '</div>' : ''}
+        </td>
+        <td style="font-size:0.78rem;color:#e5e5e5;white-space:nowrap;">${r.phone || '—'}</td>
+        <td style="font-size:0.78rem;font-family:monospace;color:#e5e5e5;white-space:nowrap;">${r.studentId || '—'}</td>
+        <td style="font-size:0.78rem;"><a href="mailto:${r.email}" style="color:#93c5fd;text-decoration:none;">${r.email}</a></td>
+        <td style="font-size:0.8rem;font-weight:500;color:#fff;max-width:140px;">${r.eventTitle || '—'}</td>
+        <td>${payBadge}${utrInfo}${proofBtn}</td>
+        <td><span class="badge ${isApp ? 'badge-success' : 'badge-warning'}" style="font-size:0.68rem;">${r.status || 'PENDING'}</span></td>
         <td style="text-align:center;">
-          ${r.emailSent ? '<span style="color:#34d399;font-size:0.75rem;">✓ Sent</span>' : '<span style="color:#a3a3a3;font-size:0.75rem;">—</span>'}
+          ${r.emailSent ? '<span style="color:#34d399;font-size:0.75rem;font-weight:600;">✓ Sent</span>' : '<span style="color:#737373;font-size:0.75rem;">—</span>'}
         </td>
         <td style="text-align:center;">
-          ${r.attended ? '<span style="color:#34d399;font-size:0.75rem;">✔️</span>' : '<span style="color:#fbbf24;font-size:0.75rem;">⏳</span>'}
+          ${r.attended ? '<span style="color:#34d399;font-size:0.85rem;" title="Attended">✔️</span>' : '<span style="color:#737373;font-size:0.85rem;" title="Unscanned">⏳</span>'}
         </td>
         <td>
-          <button class="admin-btn admin-btn-secondary admin-btn-sm view-qr" data-idx="${cmsRegistrations.indexOf(r)}" title="Preview QR Pass">🎫 QR</button>
-          ${!isApp ? `<button class="admin-btn admin-btn-primary admin-btn-sm approve-reg" data-id="${r.id}">✓ Approve</button>` : ''}
-          <button class="admin-btn admin-btn-danger admin-btn-sm delete-reg" data-id="${r.id}">Delete</button>
+          <div style="display:inline-flex;gap:0.35rem;align-items:center;white-space:nowrap;">
+            <button class="admin-btn admin-btn-secondary admin-btn-sm view-qr" data-idx="${cmsRegistrations.indexOf(r)}" title="Preview QR Pass" style="padding:0.25rem 0.5rem;font-size:0.72rem;border-radius:0.4rem;">🎫 QR</button>
+            ${!isApp ? '<button class="admin-btn admin-btn-primary admin-btn-sm approve-reg" data-id="' + r.id + '" title="Approve Registration" style="padding:0.25rem 0.5rem;font-size:0.72rem;border-radius:0.4rem;background:#10b981;border-color:#10b981;color:#fff;">✓ Approve</button>' : ''}
+            <button class="admin-btn admin-btn-danger admin-btn-sm delete-reg" data-id="' + r.id + '" title="Delete Registration" style="padding:0.25rem 0.5rem;font-size:0.72rem;border-radius:0.4rem;">🗑️</button>
+          </div>
         </td>
       </tr>
     `;
@@ -1457,6 +1653,9 @@ function renderRegistrationsTable() {
 
   tbody.querySelectorAll('.view-qr').forEach(btn => {
     btn.addEventListener('click', () => showQRPassModal(cmsRegistrations[parseInt(btn.dataset.idx)]));
+  });
+  tbody.querySelectorAll('.view-screenshot-btn').forEach(btn => {
+    btn.addEventListener('click', () => showScreenshotModal(cmsRegistrations[parseInt(btn.dataset.idx)]));
   });
   tbody.querySelectorAll('.approve-reg').forEach(btn => {
     btn.addEventListener('click', async () => {
@@ -1484,11 +1683,11 @@ async function RegistrationsView() {
   setTimeout(async () => {
     try {
       cmsRegistrations = await getAll('registrations', { orderByField: 'createdAt', orderDir: 'desc' });
-      // Ensure cmsEvents is loaded so email dispatch can look up the whatsappLink
       if (cmsEvents.length === 0) {
         cmsEvents = await getAll('events');
       }
       renderRegistrationsTable();
+
       // Event filter tabs
       const events = [...new Set(cmsRegistrations.map(r => r.eventTitle).filter(Boolean))];
       const tabs = document.getElementById('regFilterTabs');
@@ -1505,41 +1704,55 @@ async function RegistrationsView() {
           });
         });
       }
-      // Pass filter tabs
-      const passTabs = document.getElementById('passFilterTabs');
-      if (passTabs) {
-        passTabs.querySelectorAll('.reg-tab').forEach(btn => {
-          btn.addEventListener('click', () => {
-            passFilter = btn.dataset.passFilter;
-            passTabs.querySelectorAll('.reg-tab').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            renderRegistrationsTable();
-          });
+
+      // Live search input
+      const searchInput = document.getElementById('regSearchInput');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          regSearch = e.target.value;
+          renderRegistrationsTable();
         });
       }
-      // Status filter tabs
-      const statusTabs = document.getElementById('statusFilterTabs');
-      if (statusTabs) {
-        statusTabs.querySelectorAll('.reg-tab').forEach(btn => {
-          btn.addEventListener('click', () => {
-            statusFilter = btn.dataset.statusFilter;
-            statusTabs.querySelectorAll('.reg-tab').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            renderRegistrationsTable();
-          });
+
+      // Dropdown filters
+      const statusSelect = document.getElementById('regStatusSelect');
+      if (statusSelect) {
+        statusSelect.value = statusFilter;
+        statusSelect.addEventListener('change', () => {
+          statusFilter = statusSelect.value;
+          renderRegistrationsTable();
         });
       }
-      // Attendance filter tabs
-      const attTabs = document.getElementById('attendanceFilterTabs');
-      if (attTabs) {
-        attTabs.querySelectorAll('.reg-tab').forEach(btn => {
-          btn.addEventListener('click', () => {
-            attendanceFilter = btn.dataset.attFilter;
-            attTabs.querySelectorAll('.reg-tab').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            renderRegistrationsTable();
-          });
+
+      const passSelect = document.getElementById('regPassSelect');
+      if (passSelect) {
+        passSelect.value = passFilter;
+        passSelect.addEventListener('change', () => {
+          passFilter = passSelect.value;
+          renderRegistrationsTable();
         });
+      }
+
+      const attSelect = document.getElementById('regAttSelect');
+      if (attSelect) {
+        attSelect.value = attendanceFilter;
+        attSelect.addEventListener('change', () => {
+          attendanceFilter = attSelect.value;
+          renderRegistrationsTable();
+        });
+      }
+
+      // Drive folder button
+      const driveFolder = localStorage.getItem('ecell_drive_folder_id') || '';
+      const driveBtn = document.getElementById('openDriveFolderBtn');
+      if (driveBtn) {
+        if (driveFolder) {
+          const driveId = extractDriveId(driveFolder) || driveFolder;
+          driveBtn.href = driveFolder.startsWith('http') ? driveFolder : `https://drive.google.com/drive/folders/${driveId}`;
+          driveBtn.style.display = 'inline-flex';
+        } else {
+          driveBtn.style.display = 'none';
+        }
       }
     } catch (err) { alert('Action failed: ' + err.message); }
   }, 50);
@@ -1547,51 +1760,86 @@ async function RegistrationsView() {
   const approvedCount = cmsRegistrations.filter(r => r.status === 'APPROVED').length;
   return `
     <main class="admin-main">
-      <div class="admin-header">
+      <div class="admin-header" style="align-items:flex-start;flex-wrap:wrap;gap:1rem;">
         <div>
           <h1 class="admin-title">Registrations</h1>
-          <p style="color:var(--admin-text-muted);font-size:0.875rem;">View registrations, preview QR passes, and send confirmation emails</p>
+          <p style="color:var(--admin-text-muted);font-size:0.875rem;">Manage event registrations, verify payments, and dispatch passes</p>
         </div>
-        <div style="display:flex;gap:0.75rem;align-items:center;">
-          <button id="sendAllPassesBtn" class="admin-btn admin-btn-primary" onclick="sendAllPasses()">📧 Send All Passes</button>
-          <button class="admin-btn admin-btn-secondary" onclick="exportFilteredCSV()">📥 Export Data</button>
-          <button class="admin-btn admin-btn-danger" onclick="deleteFilteredData()">🗑️ Delete Filtered</button>
+        <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+          <button id="sendAllPassesBtn" class="admin-btn admin-btn-primary" onclick="sendAllPasses()" style="font-size:0.75rem;">📧 Send All Passes</button>
+          <button class="admin-btn admin-btn-secondary" onclick="exportFilteredCSV()" style="font-size:0.75rem;">📥 Export CSV</button>
+          <a id="openDriveFolderBtn" href="#" target="_blank" class="admin-btn admin-btn-secondary" style="font-size:0.75rem;text-decoration:none;display:none;align-items:center;gap:0.3rem;">📁 Screenshots Drive</a>
+          <button class="admin-btn admin-btn-danger" onclick="deleteFilteredData()" style="font-size:0.75rem;">🗑️ Delete Filtered</button>
         </div>
       </div>
 
-      <!-- Filters -->
-      <div id="regFilterTabs" style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;"></div>
-      
-      <div id="statusFilterTabs" style="display:flex;gap:0.5rem;margin-bottom:1rem;">
-        <button class="reg-tab ${statusFilter === 'ALL' ? 'active' : ''}" data-status-filter="ALL">All Statuses</button>
-        <button class="reg-tab ${statusFilter === 'APPROVED' ? 'active' : ''}" data-status-filter="APPROVED">Approved ✓</button>
-        <button class="reg-tab ${statusFilter === 'PENDING' ? 'active' : ''}" data-status-filter="PENDING">Pending ⏳</button>
+      <!-- Compact Stat Cards -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.85rem;margin-bottom:1.25rem;">
+        <div class="stat-card" style="padding:1rem 1.25rem;">
+          <span class="stat-card-label">Total Registrations</span>
+          <span class="stat-card-value" id="statTotal" style="color:#fff;font-size:1.75rem;">${cmsRegistrations.length}</span>
+        </div>
+        <div class="stat-card" style="padding:1rem 1.25rem;">
+          <span class="stat-card-label">Approved</span>
+          <span class="stat-card-value" id="statApproved" style="color:#34d399;font-size:1.75rem;">${approvedCount}</span>
+        </div>
+        <div class="stat-card" style="padding:1rem 1.25rem;">
+          <span class="stat-card-label">Pending Review</span>
+          <span class="stat-card-value" id="statPending" style="color:#fbbf24;font-size:1.75rem;">${cmsRegistrations.length - approvedCount}</span>
+        </div>
+        <div class="stat-card" style="padding:1rem 1.25rem;">
+          <span class="stat-card-label">Passes Sent</span>
+          <span class="stat-card-value" id="statEmails" style="color:#60a5fa;font-size:1.75rem;">${cmsRegistrations.filter(r=>r.emailSent).length}</span>
+        </div>
       </div>
 
-      <div id="passFilterTabs" style="display:flex;gap:0.5rem;margin-bottom:1rem;">
-        <button class="reg-tab ${passFilter === 'ALL' ? 'active' : ''}" data-pass-filter="ALL">All Passes</button>
-        <button class="reg-tab ${passFilter === 'PENDING' ? 'active' : ''}" data-pass-filter="PENDING">Pending Pass ⏳</button>
-        <button class="reg-tab ${passFilter === 'SENT' ? 'active' : ''}" data-pass-filter="SENT">Pass Sent ✓</button>
-      </div>
+      <!-- Unified Clean Filter & Search Toolbar -->
+      <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:0.85rem 1.15rem;margin-bottom:1.25rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.85rem;">
+        <!-- Event Tabs on the left -->
+        <div id="regFilterTabs" style="display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center;"></div>
 
-      <div id="attendanceFilterTabs" style="display:flex;gap:0.5rem;margin-bottom:1.5rem;">
-        <button class="reg-tab ${attendanceFilter === 'ALL' ? 'active' : ''}" data-att-filter="ALL">All Attendance</button>
-        <button class="reg-tab ${attendanceFilter === 'ATTENDED' ? 'active' : ''}" data-att-filter="ATTENDED">Attended ✔️</button>
-        <button class="reg-tab ${attendanceFilter === 'UNSCANNED' ? 'active' : ''}" data-att-filter="UNSCANNED">Unscanned ⏳</button>
-      </div>
-
-      <!-- Stats row -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin-bottom:1.5rem;">
-        <div class="stat-card"><span class="stat-card-label">Total</span><span class="stat-card-value" id="statTotal">${cmsRegistrations.length}</span></div>
-        <div class="stat-card"><span class="stat-card-label">Approved</span><span class="stat-card-value" id="statApproved" style="color:#34d399;">${approvedCount}</span></div>
-        <div class="stat-card"><span class="stat-card-label">Pending</span><span class="stat-card-value" id="statPending" style="color:#fbbf24;">${cmsRegistrations.length - approvedCount}</span></div>
-        <div class="stat-card"><span class="stat-card-label">Emails Sent</span><span class="stat-card-value" id="statEmails">${cmsRegistrations.filter(r=>r.emailSent).length}</span></div>
+        <!-- Filters + Search on the right -->
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;">
+          <div style="position:relative;width:200px;">
+            <input type="text" id="regSearchInput" placeholder="Search registrant, UTR..." style="width:100%;padding:0.4rem 0.65rem 0.4rem 1.85rem;font-size:0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;">
+            <span style="position:absolute;left:0.55rem;top:50%;transform:translateY(-50%);font-size:0.7rem;color:var(--admin-text-muted);pointer-events:none;">🔍</span>
+          </div>
+          <select id="regStatusSelect" style="width:auto;padding:0.4rem 1.85rem 0.4rem 0.65rem;font-size:0.75rem;border-radius:0.5rem;background-color:#111827;">
+            <option value="ALL">All Statuses</option>
+            <option value="APPROVED">Approved ✓</option>
+            <option value="PENDING">Pending ⏳</option>
+          </select>
+          <select id="regPassSelect" style="width:auto;padding:0.4rem 1.85rem 0.4rem 0.65rem;font-size:0.75rem;border-radius:0.5rem;background-color:#111827;">
+            <option value="ALL">All Passes</option>
+            <option value="SENT">Pass Sent ✓</option>
+            <option value="PENDING">Pending Pass ⏳</option>
+          </select>
+          <select id="regAttSelect" style="width:auto;padding:0.4rem 1.85rem 0.4rem 0.65rem;font-size:0.75rem;border-radius:0.5rem;background-color:#111827;">
+            <option value="ALL">All Attendance</option>
+            <option value="ATTENDED">Attended ✔️</option>
+            <option value="UNSCANNED">Unscanned ⏳</option>
+          </select>
+        </div>
       </div>
 
       <div class="admin-table-container">
         <table class="admin-table">
-          <thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Roll No</th><th>Email</th><th>Event</th><th>Payment / UTR</th><th>Status</th><th>Pass Email</th><th>Attendance</th><th>Actions</th></tr></thead>
-          <tbody id="registrationsCMSBody"><tr><td colspan="11" style="text-align:center;">Loading...</td></tr></tbody>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Registrant</th>
+              <th>Phone</th>
+              <th>Roll No</th>
+              <th>Email</th>
+              <th>Event</th>
+              <th>Payment / Proof</th>
+              <th>Status</th>
+              <th>Pass</th>
+              <th>Attended</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="registrationsCMSBody"><tr><td colspan="11" style="text-align:center;padding:2rem;">Loading...</td></tr></tbody>
         </table>
       </div>
     </main>
@@ -1614,24 +1862,30 @@ window.exportFilteredCSV = () => {
 
   if (!filtered.length) return alert('No registrations to export.');
 
-  const headers = ['Name', 'Phone', 'Roll No', 'Email', 'Event', 'Team Name', 'Team Members', 'Ticket Fee', 'UTR Number', 'Payment Status', 'Status', 'Pass Sent', 'Attended', 'Registered At'];
+  const headers = ['Name', 'Phone', 'Roll No', 'Email', 'Year', 'Branch', 'College', 'Event', 'Team Name', 'Team Members', 'Ticket Fee', 'UTR Number', 'Screenshot', 'Payment Status', 'Status', 'Pass Sent', 'Attended', 'Custom Responses', 'Registered At'];
   const csvRows = [headers.join(',')];
 
   filtered.forEach(r => {
+    const customStr = r.customResponses ? Object.entries(r.customResponses).map(([k,v]) => `${k}: ${v}`).join('; ') : '';
     const row = [
       `"${(r.name || '').replace(/"/g, '""')}"`,
       `"${(r.phone || '').replace(/"/g, '""')}"`,
       `"${(r.studentId || '').replace(/"/g, '""')}"`,
       `"${(r.email || '').replace(/"/g, '""')}"`,
+      `"${(r.year || '').replace(/"/g, '""')}"`,
+      `"${(r.branch || '').replace(/"/g, '""')}"`,
+      `"${(r.college || '').replace(/"/g, '""')}"`,
       `"${(r.eventTitle || '').replace(/"/g, '""')}"`,
       `"${(r.teamName || '').replace(/"/g, '""')}"`,
       `"${(r.teamMembers || '').replace(/"/g, '""')}"`,
       `"${r.ticketPrice || 0}"`,
       `"${(r.utrNumber || '').replace(/"/g, '""')}"`,
+      `"${(r.screenshotUrl || '').replace(/"/g, '""')}"`,
       `"${r.paymentStatus || (r.isPaidEvent ? 'UNVERIFIED' : 'PAID')}"`,
       `"${r.status || 'PENDING'}"`,
       r.emailSent ? 'Yes' : 'No',
       r.attended ? 'Yes' : 'No',
+      `"${customStr.replace(/"/g, '""')}"`,
       `"${r.createdAt || ''}"`
     ];
     csvRows.push(row.join(','));
@@ -1936,25 +2190,32 @@ async function SettingsView() {
       document.getElementById('setLinkedin').value = cmsSettings.socialLinkedin || '';
       document.getElementById('setCollege').value = cmsSettings.collegeWeb || '';
       
-      // Load local email automation config
+      // Load email automation & drive config from Firestore or localStorage
       const gasInput = document.getElementById('setGasUrl');
-      if (gasInput) gasInput.value = localStorage.getItem('ecell_gas_url') || '';
+      if (gasInput) gasInput.value = cmsSettings.gasUrl || localStorage.getItem('ecell_gas_url') || 'https://script.google.com/macros/s/AKfycbwhj8n1CIWmJjwi-UmRoFAcL0eRUAG02kypQOolbExAfZHUdHEGxTmi6t-hUGdkA7TO6w/exec';
+      const driveInput = document.getElementById('setDriveFolder');
+      if (driveInput) driveInput.value = cmsSettings.driveFolderId || localStorage.getItem('ecell_drive_folder_id') || '';
 
       document.getElementById('cmsSettingsForm').addEventListener('submit', async (ev) => {
         ev.preventDefault();
+        const gasVal = gasInput ? gasInput.value.trim() : '';
+        const driveVal = driveInput ? driveInput.value.trim() : '';
         const data = {
           logoUrl: document.getElementById('setLogo').value.trim(),
           socialInsta: document.getElementById('setInsta').value.trim(),
           socialLinkedin: document.getElementById('setLinkedin').value.trim(),
-          collegeWeb: document.getElementById('setCollege').value.trim()
+          collegeWeb: document.getElementById('setCollege').value.trim(),
+          gasUrl: gasVal,
+          driveFolderId: driveVal
         };
         
-        // Save local email automation config
-        if (gasInput) localStorage.setItem('ecell_gas_url', gasInput.value.trim());
+        // Save local email automation & drive config
+        if (gasInput) localStorage.setItem('ecell_gas_url', gasVal);
+        if (driveInput) localStorage.setItem('ecell_drive_folder_id', driveVal);
 
         try {
           await setSiteContent('settings', data);
-          alert('Settings updated!');
+          alert('Settings updated successfully!');
         } catch (err) { console.error(err); alert("Action failed: " + err.message); }
       });
     } catch (err) { console.error(err); alert("Action failed: " + err.message); }
@@ -1970,11 +2231,15 @@ async function SettingsView() {
       </div>
       <form id="cmsSettingsForm" style="max-width:36rem;padding-bottom:4rem;" class="space-y-6">
         <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:2rem;">
-          <h3 class="font-display font-bold text-white mb-4" style="color:var(--admin-primary);">📧 Email Automation</h3>
-          <p style="color:var(--admin-text-muted);font-size:0.75rem;margin-bottom:1rem;line-height:1.5;">Connect Google Apps Script to send free QR Pass emails directly from your Gmail account.</p>
-          <div class="form-group">
-            <label>Google Web App URL (GAS)</label>
+          <h3 class="font-display font-bold text-white mb-4" style="color:var(--admin-primary);">📁 Google Drive & Email Automation</h3>
+          <p style="color:var(--admin-text-muted);font-size:0.75rem;margin-bottom:1rem;line-height:1.5;">Connect Google Apps Script to auto-upload payment screenshots to your Google Drive folder & send QR Pass emails.</p>
+          <div class="form-group" style="margin-bottom:1rem;">
+            <label>Google Apps Script Web App URL (GAS)</label>
             <input type="url" id="setGasUrl" placeholder="https://script.google.com/macros/s/..../exec" style="font-family:monospace;font-size:0.8rem;">
+          </div>
+          <div class="form-group">
+            <label>Google Drive Folder Link / ID (Payment Proofs)</label>
+            <input type="text" id="setDriveFolder" placeholder="https://drive.google.com/drive/folders/1ABC... or 1ABC..." style="font-family:monospace;font-size:0.8rem;">
           </div>
         </div>
         <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:2rem;">

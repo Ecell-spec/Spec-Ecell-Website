@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
   <title>SPEC E-Cell — Entrepreneurship Cell</title>
   <meta name="description" content="SPEC E-Cell: Empowering the next generation of innovators and entrepreneurs at SPEC Hyderabad.">
   <link rel="icon" href="images/logo.png" type="image/png">
@@ -38,15 +39,38 @@ function parseField(val) {
   if (val.mapValue)    return parseDoc(val.mapValue.fields || {});
   return null;
 }
+function extractDriveId(url) {
+  if (!url) return null;
+  const str = String(url).trim();
+  if (!str) return null;
+  let m = str.match(/\/d\/([a-zA-Z0-9_-]{25,})/);
+  if (m && m[1]) return m[1];
+  m = str.match(/[?&]id=([a-zA-Z0-9_-]{25,})/);
+  if (m && m[1]) return m[1];
+  m = str.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || str.match(/\/d\/([a-zA-Z0-9_-]+)/) || str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (m && m[1]) return m[1];
+  if (/^[a-zA-Z0-9_-]{25,}$/.test(str)) return str;
+  return null;
+}
+
+function formatImageUrl(url) {
+  if (!url) return '';
+  const str = String(url).trim();
+  const driveId = extractDriveId(str);
+  if (driveId) {
+    return 'https://lh3.googleusercontent.com/d/' + driveId;
+  }
+  return str;
+}
+
 function parseDoc(fields) {
   const out = {};
   for (const k in fields) {
     let v = parseField(fields[k]);
-    if (typeof v === 'string' && (k.toLowerCase().includes('image') || k.toLowerCase().includes('photo') || k.toLowerCase().includes('logo'))) {
-      if (v.includes('drive.google.com/file/d/')) {
-        v = 'https://drive.google.com/uc?export=view&id=' + v.split('/file/d/')[1].split('/')[0];
-      } else if (v.includes('drive.google.com/open?id=')) {
-        try { v = 'https://drive.google.com/uc?export=view&id=' + new URL(v).searchParams.get('id'); } catch(e) {}
+    if (typeof v === 'string') {
+      const driveId = extractDriveId(v);
+      if (driveId) {
+        v = 'https://lh3.googleusercontent.com/d/' + driveId;
       }
     }
     out[k] = v;
@@ -90,6 +114,37 @@ function toFsFields(obj) {
   const f = {};
   for (const k in obj) f[k] = toFsValue(obj[k]);
   return f;
+}
+
+// Compress image to base64 to store in Firestore (max 1MB limit)
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = event => {
+      const img = new Image();
+      img.src = event.target.result;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 600;
+        const MAX_HEIGHT = 1000;
+        let width = img.width;
+        let height = img.height;
+        if (width > height) {
+          if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+        } else {
+          if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.6));
+      };
+      img.onerror = error => reject(error);
+    };
+    reader.onerror = error => reject(error);
+  });
 }
 
 async function fsCreate(col, data) {
@@ -721,7 +776,7 @@ function buildConfirmationUI(e, code, f_name, f_email, paidAmount, utrNumber) {
         <span style="font-size:1.5rem;flex-shrink:0;">⏳</span>
         <div>
           <p style="color:#fbbf24;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 0.25rem;">Payment Verification Pending</p>
-          <p style="color:#a3a3a3;font-size:0.8rem;margin:0;line-height:1.5;">You paid <strong style="color:#fbbf24;">₹${paidAmount}</strong> (UTR: <strong style="color:#e5e5e5;">${utrNumber}</strong>).</p>
+          <p style="color:#a3a3a3;font-size:0.8rem;margin:0;line-height:1.5;">You paid <strong style="color:#fbbf24;">₹${paidAmount}</strong> (UTR: <strong style="color:#e5e5e5;">${utrNumber}</strong>, Screenshot Attached).</p>
           <p style="color:#d4d4d4;font-size:0.8rem;margin:0.5rem 0 0;line-height:1.5;">Your payment is being verified by the admin. <strong style="color:#fff;">Once verified, you will receive your Entry Pass.</strong></p>
         </div>
       </div>
@@ -854,6 +909,28 @@ function renderEventsFeed() {
           <input type="email" name="femail" placeholder="${(e.teamType === 'team' || e.teamType === 'both') ? 'Leader Email Address *' : 'Email Address *'}" required style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;">
           <input type="tel" name="fphone" placeholder="${(e.teamType === 'team' || e.teamType === 'both') ? 'Leader Phone Number *' : 'Phone Number *'}" required style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;">
           <input type="text" name="froll" placeholder="${(e.teamType === 'team' || e.teamType === 'both') ? 'Leader Roll No. *' : 'Student Roll No. *'}" required style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+            <select name="fyear" required style="background:#111827;border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;">
+              <option value="" disabled selected style="background:#0f172a;color:#737373;">Year *</option>
+              <option value="1st Year" style="background:#0f172a;color:#fff;">1st Year</option>
+              <option value="2nd Year" style="background:#0f172a;color:#fff;">2nd Year</option>
+              <option value="3rd Year" style="background:#0f172a;color:#fff;">3rd Year</option>
+              <option value="4th Year" style="background:#0f172a;color:#fff;">4th Year</option>
+            </select>
+            <input type="text" name="fbranch" placeholder="Branch (e.g. CSE, ECE) *" required style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;">
+          </div>
+          <input type="text" name="fcollege" placeholder="College Name *" required style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;">
+          ${(e.customFields && Array.isArray(e.customFields) && e.customFields.length > 0) ? `
+          <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:0.75rem;margin-top:0.25rem;">
+            <div style="font-size:0.7rem;color:#a3a3a3;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;">Additional Information</div>
+            ${e.customFields.map((cf, ci) => {
+              const req = cf.required ? 'required' : '';
+              const star = cf.required ? ' *' : '';
+              if (cf.type === 'textarea') return `<textarea name="custom_${ci}" placeholder="${cf.label}${star}" ${req} rows="3" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;resize:vertical;margin-bottom:0.5rem;"></textarea>`;
+              if (cf.type === 'dropdown') return `<select name="custom_${ci}" ${req} style="background:#111827;border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;margin-bottom:0.5rem;"><option value="" disabled selected style="background:#0f172a;color:#737373;">${cf.label}${star}</option>${(cf.options||'').split(',').map(o => o.trim()).filter(Boolean).map(o => `<option value="${o}" style="background:#0f172a;color:#fff;">${o}</option>`).join('')}</select>`;
+              return `<input type="${cf.type || 'text'}" name="custom_${ci}" placeholder="${cf.label}${star}" ${req} style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;margin-bottom:0.5rem;">`;
+            }).join('')}
+          </div>` : ''}
           ${(e.teamType === 'team' || e.teamType === 'both') ? (() => {
             const minSz = parseInt(e.minTeamSize||2, 10);
             let rawMax = parseInt(e.maxTeamSize||5, 10);
@@ -939,6 +1016,9 @@ function renderEventsFeed() {
         const f_email = rf.querySelector('[name="femail"]').value.trim();
         const f_phone = rf.querySelector('[name="fphone"]').value.trim();
         const f_sid = rf.querySelector('[name="froll"]').value.trim();
+        const f_year = rf.querySelector('[name="fyear"]').value;
+        const f_branch = rf.querySelector('[name="fbranch"]').value.trim();
+        const f_college = rf.querySelector('[name="fcollege"]').value.trim();
         
         let t_name = '', t_members = '';
         let memberError = '';
@@ -977,7 +1057,7 @@ function renderEventsFeed() {
           return;
         }
 
-        if (!f_name||!f_email||!f_sid || (selectedTeamSize > 1 && (!t_name || validMembersCount < selectedTeamSize-1))) {
+        if (!f_name||!f_email||!f_sid||!f_year||!f_branch||!f_college || (selectedTeamSize > 1 && (!t_name || validMembersCount < selectedTeamSize-1))) {
           rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">Please fill in all required fields.</p>');
           return;
         }
@@ -995,7 +1075,16 @@ function renderEventsFeed() {
             return;
           }
           const code = 'REG-'+Math.random().toString(36).substr(2,6).toUpperCase();
-          const regData = {name:f_name,email:f_email,phone:f_phone,studentId:f_sid,eventId:String(e.id),eventTitle:e.title,confirmationCode:code,status:'APPROVED'};
+          const regData = {name:f_name,email:f_email,phone:f_phone,studentId:f_sid,year:f_year,branch:f_branch,college:f_college,eventId:String(e.id),eventTitle:e.title,confirmationCode:code,status:'APPROVED'};
+          // Collect custom field responses
+          if (e.customFields && Array.isArray(e.customFields) && e.customFields.length > 0) {
+            const customResponses = {};
+            e.customFields.forEach((cf, ci) => {
+              const inp = rf.querySelector(`[name="custom_${ci}"]`);
+              if (inp) customResponses[cf.label] = inp.value.trim();
+            });
+            regData.customResponses = customResponses;
+          }
           if ((e.teamType === 'team' || e.teamType === 'both') && (t_name || t_members)) {
             regData.teamName = t_name;
             regData.teamMembers = t_members;
@@ -1005,15 +1094,40 @@ function renderEventsFeed() {
           const eventIsPaid = e.isPaid && e.ticketPrice && parseFloat(e.ticketPrice) > 0;
           if (eventIsPaid) {
             const price = parseFloat(e.ticketPrice);
+            const customQr = (e.qrDriveLink || e.upiQrImage || e.qrCodeLink || '').trim();
+            const mode = e.paymentMode || (customQr ? 'DRIVE_QR' : 'UPI_ID');
             const upiId = (e.upiId || '').trim();
             const upiName = (e.upiName || 'SPEC E-CELL').trim();
-            if (!upiId) {
+
+            if (mode === 'UPI_ID' && !upiId) {
               btn.disabled=false; btn.textContent='Proceed to Payment';
               rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">Payment is not configured for this event. Please contact the organizer.</p>');
               return;
             }
-            const upiUri = 'upi://pay?pa=' + encodeURIComponent(upiId) + '&pn=' + encodeURIComponent(upiName) + '&am=' + price + '&cu=INR&tn=' + encodeURIComponent('Event: ' + e.title + ' | ' + code);
-            const qrUrl = 'https://quickchart.io/qr?size=250x250&margin=1&text=' + encodeURIComponent(upiUri);
+            if (mode === 'DRIVE_QR' && !customQr && !upiId) {
+              btn.disabled=false; btn.textContent='Proceed to Payment';
+              rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">Payment QR is not configured for this event. Please contact the organizer.</p>');
+              return;
+            }
+
+            let upiUri = '';
+            if (upiId) {
+              upiUri = 'upi://pay?pa=' + encodeURIComponent(upiId) + '&pn=' + encodeURIComponent(upiName) + '&am=' + price + '&cu=INR&tn=' + encodeURIComponent('Event: ' + e.title + ' | ' + code);
+            }
+
+            let qrUrl = '';
+            let driveDirectLink = '';
+            if (mode === 'DRIVE_QR' || customQr) {
+              qrUrl = formatImageUrl(customQr);
+              const driveId = extractDriveId(customQr);
+              if (driveId) {
+                driveDirectLink = 'https://drive.google.com/file/d/' + driveId + '/view';
+              } else if (customQr.startsWith('http')) {
+                driveDirectLink = customQr;
+              }
+            } else {
+              qrUrl = 'https://quickchart.io/qr?size=250x250&margin=1&text=' + encodeURIComponent(upiUri);
+            }
 
             // Replace form with payment UI
             const formPart = card.querySelector('.ev-form-part');
@@ -1033,18 +1147,32 @@ function renderEventsFeed() {
 
                 <div style="text-align:center;margin-bottom:1.5rem;">
                   <div style="background:#fff;padding:1rem;border-radius:1rem;display:inline-block;box-shadow:0 4px 20px rgba(251,191,36,0.15);">
-                    <img src="${qrUrl}" alt="UPI Payment QR" style="width:200px;height:200px;display:block;border-radius:0.5rem;" loading="eager">
+                    <img src="${qrUrl}" alt="UPI Payment QR" 
+                         onerror="if(!this.dataset.triedFallback){ this.dataset.triedFallback='true'; const src=this.src; if(src.includes('lh3.googleusercontent.com/d/')){ const id=src.split('/d/')[1]; if(id) this.src='https://drive.google.com/thumbnail?sz=w1000&id='+id; } }" 
+                         style="width:200px;height:200px;display:block;border-radius:0.5rem;object-fit:contain;" loading="eager">
                   </div>
+                  ${driveDirectLink ? `
+                  <div style="margin-top:0.5rem;">
+                    <a href="${driveDirectLink}" target="_blank" rel="noopener noreferrer" style="color:#fbbf24;font-size:0.75rem;text-decoration:underline;display:inline-flex;align-items:center;gap:0.25rem;">
+                      🔗 Open QR in Google Drive
+                    </a>
+                  </div>` : ''}
                 </div>
 
+                ${upiUri ? `
                 <a href="${upiUri}" style="display:flex;align-items:center;justify-content:center;gap:0.5rem;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#000;font-weight:700;font-size:0.85rem;padding:0.875rem 1.5rem;border-radius:0.75rem;text-decoration:none;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:1.5rem;transition:opacity 0.2s;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
                   📲 Pay ₹${price} via UPI App
-                </a>
+                </a>` : ''}
 
                 <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:1.25rem;">
                   <label style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:#a3a3a3;display:block;margin-bottom:0.5rem;">UTR / Transaction Reference Number *</label>
                   <input type="text" id="utrInput-${e.id}" placeholder="Enter 12-digit UTR number" required style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.85rem;width:100%;box-sizing:border-box;margin-bottom:0.75rem;">
                   <p style="font-size:0.7rem;color:#737373;margin:0 0 1rem;">Enter the UTR/transaction ID from your UPI payment confirmation</p>
+                  
+                  <label style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:#a3a3a3;display:block;margin-bottom:0.5rem;">Payment Screenshot *</label>
+                  <input type="file" id="screenshotInput-${e.id}" accept="image/*" required style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.85rem;width:100%;box-sizing:border-box;margin-bottom:0.75rem;">
+                  <p style="font-size:0.7rem;color:#737373;margin:0 0 1rem;">Upload a screenshot of the successful payment</p>
+                  
                   <button id="confirmPayBtn-${e.id}" class="btn-primary" style="width:100%;justify-content:center;border-radius:0.75rem;font-size:0.8rem;">Confirm Payment & Register</button>
                 </div>
 
@@ -1063,19 +1191,82 @@ function renderEventsFeed() {
             document.getElementById('confirmPayBtn-'+e.id)?.addEventListener('click', async () => {
               const utrInput = document.getElementById('utrInput-'+e.id);
               const utrVal = (utrInput?.value || '').trim();
-              if (!utrVal) {
-                utrInput.style.borderColor = '#f87171';
+              const screenshotInput = document.getElementById('screenshotInput-'+e.id);
+              const screenshotFile = screenshotInput?.files[0];
+              
+              if (!utrVal || !screenshotFile) {
+                if (!utrVal) utrInput.style.borderColor = '#f87171';
+                if (!screenshotFile) screenshotInput.style.borderColor = '#f87171';
                 const existingUtrErr = utrInput.parentElement.querySelector('.reg-err-msg');
-                if (!existingUtrErr) utrInput.insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.25rem;">Please enter your UTR / transaction reference number.</p>');
+                if (!existingUtrErr) utrInput.insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.25rem;">Please enter your UTR and upload a screenshot.</p>');
                 return;
               }
               const cpBtn = document.getElementById('confirmPayBtn-'+e.id);
-              cpBtn.disabled = true; cpBtn.textContent = 'Verifying & Registering...';
+              cpBtn.disabled = true; cpBtn.textContent = 'Processing Screenshot...';
+              
+              let screenshotUrl = null;
+              try {
+                screenshotUrl = await compressImage(screenshotFile);
+                if (!screenshotUrl) throw new Error("Compression failed");
+
+                // Auto-upload to Google Drive via Google Apps Script Web App if configured
+                let gasUrl = localStorage.getItem('ecell_gas_url') || 'https://script.google.com/macros/s/AKfycbwhj8n1CIWmJjwi-UmRoFAcL0eRUAG02kypQOolbExAfZHUdHEGxTmi6t-hUGdkA7TO6w/exec';
+                let driveFolder = localStorage.getItem('ecell_drive_folder_id') || '';
+                try {
+                  const sDoc = await fsGetDoc('site_content', 'settings');
+                  if (sDoc) {
+                    if (sDoc.gasUrl) gasUrl = sDoc.gasUrl;
+                    if (sDoc.driveFolderId) driveFolder = sDoc.driveFolderId;
+                  }
+                } catch (sErr) {}
+
+                if (gasUrl) {
+                  cpBtn.textContent = 'Uploading to Google Drive...';
+                  try {
+                    const cleanFolderId = extractDriveId(driveFolder) || driveFolder || '';
+                    const resp = await fetch(gasUrl, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                      body: JSON.stringify({
+                        action: 'uploadScreenshot',
+                        studentName: f_name,
+                        eventTitle: e.title,
+                        folderId: cleanFolderId,
+                        base64: screenshotUrl
+                      })
+                    });
+                    const resText = await resp.text();
+                    try {
+                      const resData = JSON.parse(resText);
+                      if (resData && resData.fileUrl) {
+                        screenshotUrl = resData.fileUrl;
+                        console.log('Successfully uploaded screenshot to Google Drive:', screenshotUrl);
+                      } else if (resData && resData.error) {
+                        console.warn('Google Drive Apps Script reported error:', resData.error);
+                      }
+                    } catch (parseErr) {
+                      console.warn('Google Apps Script returned non-JSON response (likely 403 / permission error):', resText.slice(0, 200));
+                    }
+                  } catch (gErr) {
+                    console.warn('Google Drive auto-upload network error; falling back to base64:', gErr);
+                  }
+                }
+              } catch (err) {
+                console.error('Screenshot process error:', err);
+                cpBtn.disabled = false; cpBtn.textContent = 'Confirm Payment & Register';
+                const existing = formPart.querySelector('.reg-error');
+                if (existing) existing.remove();
+                cpBtn.insertAdjacentHTML('afterend','<div class="reg-error" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:0.75rem;padding:1rem;text-align:center;margin-top:0.75rem;"><p style="color:#fca5a5;font-size:0.8rem;margin:0;">Screenshot processing failed. Please try a smaller or different image.</p></div>');
+                return;
+              }
+              
+              cpBtn.textContent = 'Verifying & Registering...';
               try {
                 regData.isPaidEvent = true;
                 regData.ticketPrice = String(price);
                 regData.paymentStatus = 'UNVERIFIED';
                 regData.utrNumber = utrVal;
+                regData.screenshotUrl = screenshotUrl;
                 await fsCreate('registrations', regData);
                 _registeredEvents[e.id] = { name: f_name, email: f_email, sid: f_sid, code };
                 // Show confirmation UI
