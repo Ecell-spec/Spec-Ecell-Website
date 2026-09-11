@@ -534,6 +534,12 @@
             const mx = form.querySelector('[name="maxTeamSize"]');
             if (mn) mn.value = e.minTeamSize || 2;
             if (mx) mx.value = e.maxTeamSize || 5;
+
+            // Load custom fields
+            clearCustomFieldsUI();
+            if (e.customFields && Array.isArray(e.customFields)) {
+              e.customFields.forEach(cf => addCustomFieldRow(cf));
+            }
           }
 
           // Dynamic toggle listeners
@@ -552,50 +558,59 @@
           }
           const cfBtn = document.getElementById('addCustomFieldBtn');
           if (cfBtn && !cfBtn.dataset.bound) { cfBtn.dataset.bound = 'true'; cfBtn.addEventListener('click', () => addCustomFieldRow()); }
-          clearCustomFieldsUI();
         });
+      });
 
-        // Event edit handlers
-        tbody.querySelectorAll('.edit-event').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const e = cmsEvents.find(x => x.id === btn.dataset.id);
-            if (!e) return;
-            currentEditId = e.id;
-            document.getElementById('modalTitle').textContent = 'Edit Event';
-            const form = document.getElementById('eventForm');
-            form.querySelector('[name="title"]').value = e.title || '';
-            form.querySelector('[name="status"]').value = e.status || 'UPCOMING';
-            form.querySelector('[name="date"]').value = e.date ? e.date.split('T')[0] : '';
-            form.querySelector('[name="time"]').value = e.time || '';
-            form.querySelector('[name="venue"]').value = e.venue || '';
-            form.querySelector('[name="registrationDeadline"]').value = e.registrationDeadline ? e.registrationDeadline.split('T')[0] : '';
-            form.querySelector('[name="bannerImage"]').value = e.bannerImage || '';
-            form.querySelector('[name="description"]').value = e.description || '';
-            form.querySelector('[name="whatsappLink"]').value = e.whatsappLink || '';
+      tbody.querySelectorAll('.delete-event').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (confirm('Delete this event?')) {
+            try {
+              await remove('events', btn.dataset.id);
+              cmsEvents = await getAll('events', { orderByField: 'createdAt', orderDir: 'desc' });
+              renderEventsTable();
+            } catch (err) { console.error(err); alert("Action failed: " + err.message); }
+          }
+        });
+      });
+    }
 
-            const isPaidVal = e.isPaid || (e.ticketPrice && parseFloat(e.ticketPrice) > 0) ? 'PAID' : 'FREE';
-            const eis = document.getElementById('eventIsPaidSelect');
-            if (eis) eis.value = isPaidVal;
+    async function EventsView() {
+      setTimeout(async () => {
+        try {
+          cmsEvents = await getAll('events', { orderByField: 'createdAt', orderDir: 'desc' });
+          renderEventsTable();
+
+          document.getElementById('addEventBtn').addEventListener('click', () => {
+            currentEditId = null;
+            document.getElementById('modalTitle').textContent = 'Add Event';
+            document.getElementById('eventForm').reset();
+            document.getElementById('eventModal').classList.add('open');
+
+            // Reset payment & team toggles
             const pfg = document.getElementById('paymentFieldsGroup');
-            if (pfg) pfg.style.display = isPaidVal === 'PAID' ? 'block' : 'none';
-            form.querySelector('[name="ticketPrice"]').value = e.ticketPrice || '';
-            form.querySelector('[name="upiId"]').value = e.upiId || '';
-            form.querySelector('[name="upiName"]').value = e.upiName || 'SPEC E-CELL';
-
-            const tts = document.getElementById('teamTypeSelect');
-            const tsf = document.getElementById('teamSizeFields');
-            if (tts) tts.value = e.teamType || 'individual';
-            if (tsf) tsf.style.display = (e.teamType === 'team' || e.teamType === 'both') ? 'block' : 'none';
-            const mn = form.querySelector('[name="minTeamSize"]');
-            const mx = form.querySelector('[name="maxTeamSize"]');
-            if (mn) mn.value = e.minTeamSize || 2;
-            if (mx) mx.value = e.maxTeamSize || 5;
-
-            // Load custom fields
-            clearCustomFieldsUI();
-            if (e.customFields && Array.isArray(e.customFields)) {
-              e.customFields.forEach(cf => addCustomFieldRow(cf));
+            if (pfg) pfg.style.display = 'none';
+            const eis = document.getElementById('eventIsPaidSelect');
+            if (eis) {
+              eis.value = 'FREE';
+              if (!eis.dataset.bound) {
+                eis.dataset.bound = 'true';
+                eis.addEventListener('change', () => { pfg.style.display = eis.value === 'PAID' ? 'block' : 'none'; });
+              }
             }
+
+            const tsf = document.getElementById('teamSizeFields');
+            if (tsf) tsf.style.display = 'none';
+            const tts = document.getElementById('teamTypeSelect');
+            if (tts) {
+              tts.value = 'individual';
+              if (!tts.dataset.bound) {
+                tts.dataset.bound = 'true';
+                tts.addEventListener('change', () => { tsf.style.display = (tts.value === 'team' || tts.value === 'both') ? 'block' : 'none'; });
+              }
+            }
+            const cfBtn = document.getElementById('addCustomFieldBtn');
+            if (cfBtn && !cfBtn.dataset.bound) { cfBtn.dataset.bound = 'true'; cfBtn.addEventListener('click', () => addCustomFieldRow()); }
+            clearCustomFieldsUI();
           });
 
           document.getElementById('modalCloseBtn').addEventListener('click', () => document.getElementById('eventModal').classList.remove('open'));
