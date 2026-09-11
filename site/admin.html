@@ -1643,8 +1643,8 @@ function renderRegistrationsTable() {
         <td>
           <div style="display:inline-flex;gap:0.35rem;align-items:center;white-space:nowrap;">
             <button class="admin-btn admin-btn-secondary admin-btn-sm view-qr" data-idx="${cmsRegistrations.indexOf(r)}" title="Preview QR Pass" style="padding:0.25rem 0.5rem;font-size:0.72rem;border-radius:0.4rem;">🎫 QR</button>
-            ${!isApp ? '<button class="admin-btn admin-btn-primary admin-btn-sm approve-reg" data-id="' + r.id + '" title="Approve Registration" style="padding:0.25rem 0.5rem;font-size:0.72rem;border-radius:0.4rem;background:#10b981;border-color:#10b981;color:#fff;">✓ Approve</button>' : ''}
-            <button class="admin-btn admin-btn-danger admin-btn-sm delete-reg" data-id="' + r.id + '" title="Delete Registration" style="padding:0.25rem 0.5rem;font-size:0.72rem;border-radius:0.4rem;">🗑️</button>
+            ${!isApp ? `<button class="admin-btn admin-btn-primary admin-btn-sm approve-reg" data-id="${r.id}" title="Approve Registration" style="padding:0.25rem 0.5rem;font-size:0.72rem;border-radius:0.4rem;background:#10b981;border-color:#10b981;color:#fff;">✓ Approve</button>` : ''}
+            <button class="admin-btn admin-btn-danger admin-btn-sm delete-reg" data-id="${r.id}" title="Delete Registration" style="padding:0.25rem 0.5rem;font-size:0.72rem;border-radius:0.4rem;">🗑️</button>
           </div>
         </td>
       </tr>
@@ -1659,21 +1659,44 @@ function renderRegistrationsTable() {
   });
   tbody.querySelectorAll('.approve-reg').forEach(btn => {
     btn.addEventListener('click', async () => {
+      const regId = btn.dataset.id;
+      if (!regId) return;
       try {
-        await update('registrations', btn.dataset.id, { status: 'APPROVED', paymentStatus: 'PAID' });
-        cmsRegistrations = await getAll('registrations', { orderByField: 'createdAt', orderDir: 'desc' });
+        btn.disabled = true;
+        btn.textContent = '...';
+        await update('registrations', regId, { status: 'APPROVED', paymentStatus: 'PAID' });
+        const reg = cmsRegistrations.find(x => x.id === regId);
+        if (reg) {
+          reg.status = 'APPROVED';
+          reg.paymentStatus = 'PAID';
+        }
         renderRegistrationsTable();
-      } catch (err) { alert('Action failed: ' + err.message); }
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = '✓ Approve';
+        alert('Action failed: ' + err.message);
+      }
     });
   });
   tbody.querySelectorAll('.delete-reg').forEach(btn => {
     btn.addEventListener('click', async () => {
-      if (confirm('Delete registration?')) {
+      const regId = btn.dataset.id;
+      if (!regId) {
+        alert('Error: Registration ID missing');
+        return;
+      }
+      if (confirm('Are you sure you want to delete this registration?')) {
         try {
-          await remove('registrations', btn.dataset.id);
-          cmsRegistrations = await getAll('registrations', { orderByField: 'createdAt', orderDir: 'desc' });
+          btn.disabled = true;
+          btn.textContent = '...';
+          await remove('registrations', regId);
+          cmsRegistrations = cmsRegistrations.filter(x => x.id !== regId);
           renderRegistrationsTable();
-        } catch (err) { alert('Action failed: ' + err.message); }
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = '🗑️';
+          alert('Delete failed: ' + err.message);
+        }
       }
     });
   });
