@@ -1743,16 +1743,12 @@ async function RegistrationsView() {
       }
 
       // Drive folder button
-      const driveFolder = localStorage.getItem('ecell_drive_folder_id') || '';
+      const driveFolder = localStorage.getItem('ecell_drive_folder_id') || '1kbbFeFdIHsf1b7HJOCV9rok6c_p8KsR_';
       const driveBtn = document.getElementById('openDriveFolderBtn');
       if (driveBtn) {
-        if (driveFolder) {
-          const driveId = extractDriveId(driveFolder) || driveFolder;
-          driveBtn.href = driveFolder.startsWith('http') ? driveFolder : `https://drive.google.com/drive/folders/${driveId}`;
-          driveBtn.style.display = 'inline-flex';
-        } else {
-          driveBtn.style.display = 'none';
-        }
+        const driveId = extractDriveId(driveFolder) || driveFolder;
+        driveBtn.href = driveFolder.startsWith('http') ? driveFolder : `https://drive.google.com/drive/folders/${driveId}`;
+        driveBtn.style.display = 'inline-flex';
       }
     } catch (err) { alert('Action failed: ' + err.message); }
   }, 50);
@@ -2194,7 +2190,7 @@ async function SettingsView() {
       const gasInput = document.getElementById('setGasUrl');
       if (gasInput) gasInput.value = cmsSettings.gasUrl || localStorage.getItem('ecell_gas_url') || 'https://script.google.com/macros/s/AKfycbwhj8n1CIWmJjwi-UmRoFAcL0eRUAG02kypQOolbExAfZHUdHEGxTmi6t-hUGdkA7TO6w/exec';
       const driveInput = document.getElementById('setDriveFolder');
-      if (driveInput) driveInput.value = cmsSettings.driveFolderId || localStorage.getItem('ecell_drive_folder_id') || '';
+      if (driveInput) driveInput.value = cmsSettings.driveFolderId || localStorage.getItem('ecell_drive_folder_id') || '1kbbFeFdIHsf1b7HJOCV9rok6c_p8KsR_';
 
       document.getElementById('cmsSettingsForm').addEventListener('submit', async (ev) => {
         ev.preventDefault();

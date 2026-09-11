@@ -1211,7 +1211,7 @@ function renderEventsFeed() {
 
                 // Auto-upload to Google Drive via Google Apps Script Web App if configured
                 let gasUrl = localStorage.getItem('ecell_gas_url') || 'https://script.google.com/macros/s/AKfycbwhj8n1CIWmJjwi-UmRoFAcL0eRUAG02kypQOolbExAfZHUdHEGxTmi6t-hUGdkA7TO6w/exec';
-                let driveFolder = localStorage.getItem('ecell_drive_folder_id') || '';
+                let driveFolder = localStorage.getItem('ecell_drive_folder_id') || '1kbbFeFdIHsf1b7HJOCV9rok6c_p8KsR_';
                 try {
                   const sDoc = await fsGetDoc('site_content', 'settings');
                   if (sDoc) {
