@@ -1445,6 +1445,7 @@ async function sendPassEmail(r) {
   try {
     const eventObj = cmsEvents.find(e => String(e.id) === String(r.eventId)) || {};
     const payload = {
+      action: 'sendEmail',
       to_email: r.email,
       to_name: r.name,
       event_title: r.eventTitle || 'E-Cell Event',
@@ -1538,8 +1539,12 @@ async function sendAllPasses() {
       try {
         const eventObj = cmsEvents.find(e => String(e.id) === String(r.eventId)) || {};
         const payload = {
-          to_email: r.email, to_name: r.name, event_title: r.eventTitle || 'E-Cell Event',
-          confirmation_code: r.confirmationCode || r.id, qr_url: getQRUrl(r.confirmationCode || r.id, 300),
+          action: 'sendEmail',
+          to_email: r.email,
+          to_name: r.name,
+          event_title: r.eventTitle || 'E-Cell Event',
+          confirmation_code: r.confirmationCode || r.id,
+          qr_url: getQRUrl(r.confirmationCode || r.id, 300),
           whatsapp_link: eventObj.whatsappLink || ''
         };
         await fetch(scriptUrl, {
