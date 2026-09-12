@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=1.5">
+  <link rel="stylesheet" href="css/styles.css?v=1.6">
 </head>
 <body>
   <div id="app-root">
@@ -1169,7 +1169,7 @@ function renderEventsFeed() {
             // Replace form with payment UI
             const formPart = card.querySelector('.ev-form-part');
             formPart.innerHTML = `
-              <div style="padding:1.5rem;">
+              <div class="ev-pay-box" style="padding:0.25rem 0;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:1rem;">
                   <h4 style="font-family:'Space Grotesk',sans-serif;font-size:1.2rem;font-weight:700;text-transform:uppercase;">Complete Payment</h4>
                   <button id="payBackBtn-${e.id}" style="background:none;border:1px solid rgba(255,255,255,0.2);border-radius:9999px;padding:0.25rem 1rem;color:#a3a3a3;font-size:0.75rem;text-transform:uppercase;cursor:pointer;">← Back</button>

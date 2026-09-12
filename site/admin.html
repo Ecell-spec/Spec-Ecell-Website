@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CMS Admin Console — SPEC E-Cell</title>
   <link rel="icon" href="images/logo.png" type="image/png">
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=1.6">
 </head>
 <body>
 
@@ -202,8 +202,53 @@ onAuthChange(user => {
   router();
 });
 
-// Render sidebar
+// Render sidebar and mobile navigation drawer
 function renderSidebar(currentHash) {
+  // Mobile Top Navigation Bar
+  let mobileBar = document.getElementById('adminMobileBar');
+  if (!mobileBar) {
+    mobileBar = document.createElement('div');
+    mobileBar.id = 'adminMobileBar';
+    mobileBar.className = 'admin-mobile-bar';
+    document.body.prepend(mobileBar);
+  }
+  mobileBar.style.display = 'flex';
+  mobileBar.innerHTML = `
+    <div style="display:flex;align-items:center;gap:0.75rem;">
+      <button class="admin-mobile-menu-btn" id="adminMobileMenuBtn" aria-label="Toggle menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+      </button>
+      <div style="display:flex;align-items:center;gap:0.5rem;">
+        <img src="images/logo.png" alt="Logo" style="width:22px;height:22px;">
+        <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:0.875rem;text-transform:uppercase;color:#fff;letter-spacing:0.04em;">SPEC CMS</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.5rem;">
+      <a href="index.html" target="_blank" class="admin-btn admin-btn-secondary admin-btn-sm" style="font-size:0.7rem;padding:0.35rem 0.65rem;text-decoration:none;">
+        Live Site ↗
+      </a>
+    </div>
+  `;
+
+  // Backdrop overlay for mobile drawer
+  let backdrop = document.getElementById('adminSidebarBackdrop');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.id = 'adminSidebarBackdrop';
+    backdrop.className = 'admin-sidebar-backdrop';
+    document.body.appendChild(backdrop);
+    backdrop.addEventListener('click', () => {
+      document.body.classList.remove('sidebar-mobile-open');
+    });
+  }
+
+  const menuBtn = document.getElementById('adminMobileMenuBtn');
+  if (menuBtn) {
+    menuBtn.onclick = () => {
+      document.body.classList.toggle('sidebar-mobile-open');
+    };
+  }
+
   let sidebar = document.getElementById('spaAdminSidebar');
   if (!sidebar) {
     sidebar = document.createElement('div');
@@ -256,23 +301,38 @@ function renderSidebar(currentHash) {
     </div>
   `;
 
+  // Auto-close drawer on mobile navigation click
+  sidebar.querySelectorAll('.sidebar-links a').forEach(a => {
+    a.addEventListener('click', () => {
+      document.body.classList.remove('sidebar-mobile-open');
+    });
+  });
+
   document.getElementById('spaLogoutBtn').addEventListener('click', async (e) => {
     e.preventDefault();
     if (confirm('Sign out of the CMS portal?')) {
+      document.body.classList.remove('sidebar-mobile-open');
       await logoutAdmin();
       window.location.hash = '#/';
     }
   });
 
   document.getElementById('sidebarToggleBtn').addEventListener('click', () => {
-    document.body.classList.toggle('sidebar-collapsed');
+    if (window.innerWidth <= 768) {
+      document.body.classList.toggle('sidebar-mobile-open');
+    } else {
+      document.body.classList.toggle('sidebar-collapsed');
+    }
   });
 }
 
 function hideLayout() {
-    const sidebar = document.getElementById('spaAdminSidebar');
+  const sidebar = document.getElementById('spaAdminSidebar');
   if (sidebar) sidebar.style.display = 'none';
+  const mobileBar = document.getElementById('adminMobileBar');
+  if (mobileBar) mobileBar.style.display = 'none';
   document.body.classList.remove('admin-body');
+  document.body.classList.remove('sidebar-mobile-open');
 }
 
 // ── Views ──────────────────────────────────────────────────────────
@@ -1845,7 +1905,7 @@ async function RegistrationsView() {
       </div>
 
       <!-- Compact Stat Cards -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.85rem;margin-bottom:1.25rem;">
+      <div class="reg-stats-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0.85rem;margin-bottom:1.25rem;">
         <div class="stat-card" style="padding:1rem 1.25rem;">
           <span class="stat-card-label">Total Registrations</span>
           <span class="stat-card-value" id="statTotal" style="color:#fff;font-size:1.75rem;">${cmsRegistrations.length}</span>
@@ -1865,31 +1925,33 @@ async function RegistrationsView() {
       </div>
 
       <!-- Unified Clean Filter & Search Toolbar -->
-      <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:0.85rem 1.15rem;margin-bottom:1.25rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.85rem;">
+      <div class="reg-toolbar-container" style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:0.85rem 1.15rem;margin-bottom:1.25rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.85rem;">
         <!-- Event Tabs on the left -->
         <div id="regFilterTabs" style="display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center;"></div>
 
         <!-- Filters + Search on the right -->
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;">
-          <div style="position:relative;width:200px;">
+        <div class="reg-filter-controls" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;">
+          <div class="reg-search-box" style="position:relative;width:200px;">
             <input type="text" id="regSearchInput" placeholder="Search registrant, UTR..." style="width:100%;padding:0.4rem 0.65rem 0.4rem 1.85rem;font-size:0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;">
             <span style="position:absolute;left:0.55rem;top:50%;transform:translateY(-50%);font-size:0.7rem;color:var(--admin-text-muted);pointer-events:none;">🔍</span>
           </div>
-          <select id="regStatusSelect" style="width:auto;padding:0.4rem 1.85rem 0.4rem 0.65rem;font-size:0.75rem;border-radius:0.5rem;background-color:#111827;">
-            <option value="ALL">All Statuses</option>
-            <option value="APPROVED">Approved ✓</option>
-            <option value="PENDING">Pending ⏳</option>
-          </select>
-          <select id="regPassSelect" style="width:auto;padding:0.4rem 1.85rem 0.4rem 0.65rem;font-size:0.75rem;border-radius:0.5rem;background-color:#111827;">
-            <option value="ALL">All Passes</option>
-            <option value="SENT">Pass Sent ✓</option>
-            <option value="PENDING">Pending Pass ⏳</option>
-          </select>
-          <select id="regAttSelect" style="width:auto;padding:0.4rem 1.85rem 0.4rem 0.65rem;font-size:0.75rem;border-radius:0.5rem;background-color:#111827;">
-            <option value="ALL">All Attendance</option>
-            <option value="ATTENDED">Attended ✔️</option>
-            <option value="UNSCANNED">Unscanned ⏳</option>
-          </select>
+          <div class="reg-dropdown-group" style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <select id="regStatusSelect" style="width:auto;padding:0.4rem 1.85rem 0.4rem 0.65rem;font-size:0.75rem;border-radius:0.5rem;background-color:#111827;">
+              <option value="ALL">All Statuses</option>
+              <option value="APPROVED">Approved ✓</option>
+              <option value="PENDING">Pending ⏳</option>
+            </select>
+            <select id="regPassSelect" style="width:auto;padding:0.4rem 1.85rem 0.4rem 0.65rem;font-size:0.75rem;border-radius:0.5rem;background-color:#111827;">
+              <option value="ALL">All Passes</option>
+              <option value="SENT">Pass Sent ✓</option>
+              <option value="PENDING">Pending Pass ⏳</option>
+            </select>
+            <select id="regAttSelect" style="width:auto;padding:0.4rem 1.85rem 0.4rem 0.65rem;font-size:0.75rem;border-radius:0.5rem;background-color:#111827;">
+              <option value="ALL">All Attendance</option>
+              <option value="ATTENDED">Attended ✔️</option>
+              <option value="UNSCANNED">Unscanned ⏳</option>
+            </select>
+          </div>
         </div>
       </div>
 
