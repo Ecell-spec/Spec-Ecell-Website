@@ -217,8 +217,8 @@ function isLoggedIn() {
         
         statusBox.innerHTML = '<div class="idle">Processing...</div>';
         
-        // Find matching registration by confirmationCode or ID
-        const match = allRegistrations.find(r => r.confirmationCode === decodedText || r.id === decodedText);
+        // Find matching registration by confirmationCode or ID in local cache first
+        let match = allRegistrations.find(r => r.confirmationCode === decodedText || r.id === decodedText);
         
         resultOverlay.style.display = 'flex';
         
@@ -228,9 +228,35 @@ function isLoggedIn() {
           return;
         }
 
-        if (match.attended) {
-          resultCard.innerHTML = `<div class="error" style="color:#fca5a5;font-size:1.5rem;margin-bottom:1rem;">⚠️ Already Scanned</div><span class="details" style="color:#fff;font-size:1.1rem;display:block;margin-bottom:1.5rem;">${match.name}<br>(${match.studentId || 'N/A'})<br><br>This pass was already used.</span>
-            <button onclick="resetScanner()" style="width:100%;padding:1rem;background:#fca5a5;color:#7f1d1d;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Next Scan</button>`;
+        try {
+          // Perform live check to ensure registration was not deleted or rejected
+          const liveDoc = await getById('registrations', match.id);
+          if (!liveDoc) {
+            resultCard.innerHTML = `<div class="error" style="font-size:1.5rem;margin-bottom:1rem;">❌ Invalid QR Code</div><span class="details" style="display:block;margin-bottom:1.5rem;">Registration was deleted or revoked.</span>
+              <button onclick="resetScanner()" style="width:100%;padding:1rem;background:#444;color:#fff;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Next Scan</button>`;
+            return;
+          }
+          if (liveDoc.status && liveDoc.status !== 'APPROVED') {
+            resultCard.innerHTML = `<div class="error" style="font-size:1.5rem;margin-bottom:1rem;">❌ Pass Not Approved</div><span class="details" style="display:block;margin-bottom:1.5rem;">This pass is currently ${liveDoc.status}.</span>
+              <button onclick="resetScanner()" style="width:100%;padding:1rem;background:#444;color:#fff;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Next Scan</button>`;
+            return;
+          }
+          match = liveDoc; // Update match with fresh data
+        } catch (err) {
+          console.error("Live check failed, using cached data.", err);
+        }
+
+        if (match.attended === true || String(match.attended) === 'true' || String(match.attended) === '1') {
+          resultCard.innerHTML = `
+            <div style="width:4rem;height:4rem;border-radius:50%;background:linear-gradient(135deg,rgba(153,27,27,0.6),rgba(239,68,68,0.3));border:2px solid rgba(248,113,113,0.5);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div class="error" style="font-size:1.5rem; color:#f87171; margin-bottom: 0.5rem; font-weight:700;">Already Scanned!</div>
+            <div style="background:rgba(255,255,255,0.05);border-radius:1rem;padding:1rem;margin-bottom:1.5rem;">
+              <span class="details" style="color:#fff; font-size:1.25rem; font-weight: 600; display:block;">${match.name}</span>
+              <span class="details" style="color:#fca5a5; font-size:0.95rem; display:block; margin-top:0.25rem;">This pass has already been used.</span>
+            </div>
+            <button onclick="resetScanner()" style="width:100%;padding:1rem;background:#ef4444;color:#000;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Next Scan</button>`;
           return;
         }
 

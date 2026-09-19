@@ -1481,16 +1481,20 @@ select option:checked,
   position: fixed;
   top: 0; left: 0;
   z-index: 100;
-  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+  transform: translateX(0);
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-body.sidebar-collapsed .admin-sidebar {
-  width: 5rem;
+/* Sidebar fully hidden — slides off-screen to the left */
+body.sidebar-hidden .admin-sidebar {
+  transform: translateX(-100%) !important;
 }
 
-body.sidebar-collapsed .sidebar-brand-text,
-body.sidebar-collapsed .sidebar-link-text {
-  display: none;
+.sidebar-brand-text,
+.sidebar-link-text {
+  display: inline;
+  white-space: nowrap;
 }
 
 .sidebar-header {
@@ -1520,6 +1524,8 @@ body.sidebar-collapsed .sidebar-link-text {
   font-size: 0.875rem;
   font-weight: 500;
   border-radius: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
   transition: all 0.3s;
 }
 
@@ -1550,11 +1556,17 @@ body.sidebar-collapsed .sidebar-link-text {
   padding: 2.5rem;
   min-height: 100vh;
   background: var(--admin-bg);
-  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-sizing: border-box;
+  max-width: calc(100% - 16rem);
+  overflow-x: hidden;
+  transition: margin-left 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+              max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-body.sidebar-collapsed .admin-main {
-  margin-left: 5rem;
+/* When sidebar is hidden, content fills full width */
+body.sidebar-hidden .admin-main {
+  margin-left: 0 !important;
+  max-width: 100% !important;
 }
 
 .admin-header {
@@ -1817,38 +1829,17 @@ body.sidebar-collapsed .admin-main {
   color: #fbbf24;
 }
 
+
+/* Backdrop - kept in DOM but disabled; sidebar uses slide toggle instead of overlay */
 .admin-sidebar-backdrop {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  z-index: 1150;
-  opacity: 0;
-  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
+  display: none !important;
 }
 
-body.sidebar-mobile-open .admin-sidebar-backdrop {
-  display: block;
-  opacity: 1;
-  pointer-events: auto;
-}
 
 /* Tablets (769px to 1024px) */
 @media (min-width: 769px) and (max-width: 1024px) {
-  .admin-sidebar {
-    width: 5rem;
-  }
-  .sidebar-brand-text,
-  .sidebar-link-text {
-    display: none;
-  }
   .admin-main {
-    margin-left: 5rem;
     padding: 1.5rem;
-    width: calc(100% - 5rem);
   }
 }
 
@@ -1858,30 +1849,27 @@ body.sidebar-mobile-open .admin-sidebar-backdrop {
     display: flex;
   }
 
+  /* Sidebar on mobile: starts hidden off-screen, same as desktop toggle */
   .admin-sidebar {
-    width: 17rem;
-    max-width: 82vw;
+    width: 16rem;
+    max-width: 85vw;
     height: 100vh;
     height: 100dvh;
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 1200;
+    z-index: 200;
     transform: translateX(-100%);
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 14px 0 40px rgba(0, 0, 0, 0.9);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 8px 0 32px rgba(0, 0, 0, 0.6);
   }
 
-  body.sidebar-mobile-open .admin-sidebar {
-    transform: translateX(0);
+  /* Sidebar visible when NOT hidden */
+  body:not(.sidebar-hidden) .admin-sidebar {
+    transform: translateX(0) !important;
   }
 
-  /* When drawer is open on mobile, text is visible and legible */
-  .sidebar-brand-text,
-  .sidebar-link-text {
-    display: inline-block !important;
-  }
-
+  /* Content always starts from left on mobile (sidebar overlays) */
   .admin-main {
     margin-left: 0 !important;
     padding: 1rem 0.85rem 3.5rem !important;

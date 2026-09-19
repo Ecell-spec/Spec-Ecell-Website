@@ -223,11 +223,6 @@ function renderSidebar(currentHash) {
         <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:0.875rem;text-transform:uppercase;color:#fff;letter-spacing:0.04em;">SPEC CMS</span>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:0.5rem;">
-      <a href="index.html" target="_blank" class="admin-btn admin-btn-secondary admin-btn-sm" style="font-size:0.7rem;padding:0.35rem 0.65rem;text-decoration:none;">
-        Live Site ↗
-      </a>
-    </div>
   `;
 
   // Backdrop overlay for mobile drawer
@@ -245,7 +240,8 @@ function renderSidebar(currentHash) {
   const menuBtn = document.getElementById('adminMobileMenuBtn');
   if (menuBtn) {
     menuBtn.onclick = () => {
-      document.body.classList.toggle('sidebar-mobile-open');
+      // Same toggle as desktop: slide sidebar off/on screen
+      document.body.classList.toggle('sidebar-hidden');
     };
   }
 
@@ -274,14 +270,11 @@ function renderSidebar(currentHash) {
   ];
 
   sidebar.innerHTML = `
-    <div class="sidebar-header" style="justify-content:space-between;">
+    <div class="sidebar-header">
       <div style="display:flex;align-items:center;gap:0.75rem;">
         <img src="images/logo.png" alt="E-CELL Logo" style="width:24px;height:24px;">
         <span class="sidebar-brand-text" style="font-family:'Space Grotesk',sans-serif;font-weight:700;text-transform:uppercase;font-size:0.875rem;letter-spacing:0.05em;color:#fff;">CMS Portal</span>
       </div>
-      <button id="sidebarToggleBtn" style="background:none;border:none;color:#a3a3a3;cursor:pointer;padding:0.25rem;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
-      </button>
     </div>
     <ul class="sidebar-links">
       ${menu.map(m => `
@@ -301,29 +294,23 @@ function renderSidebar(currentHash) {
     </div>
   `;
 
-  // Auto-close drawer on mobile navigation click
+  // Auto-close sidebar on mobile navigation click
   sidebar.querySelectorAll('.sidebar-links a').forEach(a => {
     a.addEventListener('click', () => {
-      document.body.classList.remove('sidebar-mobile-open');
+      if (window.innerWidth <= 768) {
+        document.body.classList.add('sidebar-hidden');
+      }
     });
   });
 
   document.getElementById('spaLogoutBtn').addEventListener('click', async (e) => {
     e.preventDefault();
     if (confirm('Sign out of the CMS portal?')) {
-      document.body.classList.remove('sidebar-mobile-open');
       await logoutAdmin();
       window.location.hash = '#/';
     }
   });
 
-  document.getElementById('sidebarToggleBtn').addEventListener('click', () => {
-    if (window.innerWidth <= 768) {
-      document.body.classList.toggle('sidebar-mobile-open');
-    } else {
-      document.body.classList.toggle('sidebar-collapsed');
-    }
-  });
 }
 
 function hideLayout() {
@@ -332,7 +319,7 @@ function hideLayout() {
   const mobileBar = document.getElementById('adminMobileBar');
   if (mobileBar) mobileBar.style.display = 'none';
   document.body.classList.remove('admin-body');
-  document.body.classList.remove('sidebar-mobile-open');
+  document.body.classList.remove('sidebar-hidden');
 }
 
 // ── Views ──────────────────────────────────────────────────────────
@@ -1328,6 +1315,610 @@ function getQRUrl(code, size = 200) {
   return `https://quickchart.io/qr?size=${size}x${size}&text=${encodeURIComponent(code)}&margin=1`;
 }
 
+// Generate a unique confirmation code
+function generateConfirmationCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = 'EC-';
+  for (let i = 0; i < 8; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+// ── Edit Registration Modal ───────────────────────────────────────────────
+
+window.showEditRegistrationModal = function(regId) {
+  const reg = cmsRegistrations.find(r => r.id === regId);
+  if (!reg) return;
+
+  let modal = document.getElementById('editRegModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'editRegModal';
+    modal.className = 'admin-modal-overlay';
+    document.body.appendChild(modal);
+  }
+
+  const eventOptions = cmsEvents.map(e => `<option value="${e.title}" ${e.title === reg.eventTitle ? 'selected' : ''}>${e.title}</option>`).join('');
+
+  modal.innerHTML = `
+    <div class="admin-modal" style="max-width:520px;width:94%;">
+      <div class="modal-header" style="border-bottom:1px solid var(--admin-border);padding-bottom:0.75rem;margin-bottom:1.25rem;">
+        <div>
+          <h3 class="modal-title" style="font-size:1.1rem;color:#fff;">✏️ Edit Registration</h3>
+          <p style="font-size:0.75rem;color:var(--admin-text-muted);margin:0.2rem 0 0;">Update details for ${reg.name}</p>
+        </div>
+        <button onclick="document.getElementById('editRegModal').classList.remove('open')" class="modal-close">✕</button>
+      </div>
+
+      <form id="editRegForm" autocomplete="off">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;margin-bottom:0.85rem;">
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Full Name *</label>
+            <input type="text" id="edit_name" required value="${reg.name || ''}" style="width:100%;padding:0.5rem 0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Email *</label>
+            <input type="email" id="edit_email" required value="${reg.email || ''}" style="width:100%;padding:0.5rem 0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Phone</label>
+            <input type="tel" id="edit_phone" value="${reg.phone || ''}" style="width:100%;padding:0.5rem 0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Roll No / ID</label>
+            <input type="text" id="edit_roll" value="${reg.studentId || ''}" style="width:100%;padding:0.5rem 0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+          </div>
+        </div>
+
+        <div style="margin-bottom:0.85rem;">
+          <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Event *</label>
+          <select id="edit_event" required style="width:100%;padding:0.5rem 0.75rem;background:#111827;border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+            ${eventOptions}
+          </select>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;margin-bottom:0.85rem;">
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Payment Method</label>
+            <select id="edit_payMethod" style="width:100%;padding:0.5rem 0.75rem;background:#111827;border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+              <option value="Cash" ${reg.utrNumber === 'Cash' ? 'selected' : ''}>Cash</option>
+              <option value="UPI" ${(reg.utrNumber !== 'Cash' && reg.utrNumber !== 'Custom / Other' && reg.utrNumber !== 'Free / Waived' && reg.utrNumber) ? 'selected' : ''}>UPI (Existing)</option>
+              <option value="Custom / Other" ${reg.utrNumber === 'Custom / Other' ? 'selected' : ''}>Custom / Other</option>
+              <option value="Free / Waived" ${reg.utrNumber === 'Free / Waived' ? 'selected' : ''}>Free / Waived</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Amount (₹)</label>
+            <input type="number" id="edit_amount" value="${reg.ticketPrice || 0}" min="0" style="width:100%;padding:0.5rem 0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+          </div>
+        </div>
+        
+        <div style="margin-bottom:1.25rem;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Status</label>
+            <select id="edit_status" style="width:100%;padding:0.5rem 0.75rem;background:#111827;border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+              <option value="PENDING" ${reg.status === 'PENDING' ? 'selected' : ''}>PENDING</option>
+              <option value="APPROVED" ${reg.status === 'APPROVED' ? 'selected' : ''}>APPROVED</option>
+            </select>
+        </div>
+
+        <div style="display:flex;gap:0.75rem;">
+          <button type="button" onclick="document.getElementById('editRegModal').classList.remove('open')" class="admin-btn admin-btn-secondary" style="flex:1;justify-content:center;">Cancel</button>
+          <button type="submit" id="edit_submitBtn" class="admin-btn admin-btn-primary" style="flex:1;justify-content:center;">💾 Save Changes</button>
+        </div>
+      </form>
+    </div>
+  `;
+
+  document.body.classList.add('admin-body');
+  
+  // Need timeout to allow DOM to render before adding class
+  setTimeout(() => modal.classList.add('open'), 10);
+
+  document.getElementById('editRegForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('edit_submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    const newAmount = parseFloat(document.getElementById('edit_amount').value) || 0;
+
+    const updates = {
+      name: document.getElementById('edit_name').value.trim(),
+      email: document.getElementById('edit_email').value.trim(),
+      phone: document.getElementById('edit_phone').value.trim(),
+      studentId: document.getElementById('edit_roll').value.trim(),
+      eventTitle: document.getElementById('edit_event').value,
+      ticketPrice: newAmount,
+      isPaidEvent: newAmount > 0,
+      status: document.getElementById('edit_status').value,
+      paymentStatus: document.getElementById('edit_status').value === 'APPROVED' ? 'PAID' : 'PENDING'
+    };
+
+    const payMethod = document.getElementById('edit_payMethod').value;
+    if (payMethod === 'Cash' || payMethod === 'Custom / Other' || payMethod === 'Free / Waived') {
+        updates.utrNumber = payMethod;
+    }
+
+    try {
+      await update('registrations', reg.id, updates);
+
+      
+      // Update local cache
+      Object.assign(reg, updates);
+      
+      modal.classList.remove('open');
+      renderRegistrationsTable();
+    } catch (err) {
+      alert('Failed to save changes: ' + err.message);
+      btn.disabled = false;
+      btn.textContent = '💾 Save Changes';
+    }
+  });
+}
+
+// ── Manual Entry Modal ──────────────────────────────────────────────────
+
+window.showManualEntryModal = function() {
+  let modal = document.getElementById('manualEntryModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'manualEntryModal';
+    modal.className = 'admin-modal-overlay';
+    document.body.appendChild(modal);
+  }
+
+  const eventOptions = cmsEvents.map(e => `<option value="${e.title}">${e.title}</option>`).join('');
+
+  modal.innerHTML = `
+    <div class="admin-modal" style="max-width:520px;width:94%;">
+      <div class="modal-header" style="border-bottom:1px solid var(--admin-border);padding-bottom:0.75rem;margin-bottom:1.25rem;">
+        <div>
+          <h3 class="modal-title" style="font-size:1.1rem;color:#fff;">➕ Manual Registration Entry</h3>
+          <p style="font-size:0.75rem;color:var(--admin-text-muted);margin:0.2rem 0 0;">Add a participant manually (e.g. cash payment or walk-in).</p>
+        </div>
+        <button onclick="document.getElementById('manualEntryModal').classList.remove('open')" class="modal-close">✕</button>
+      </div>
+
+      <form id="manualEntryForm" autocomplete="off">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;margin-bottom:0.85rem;">
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Full Name *</label>
+            <input type="text" id="me_name" required placeholder="e.g. Rahul Sharma" style="width:100%;padding:0.5rem 0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Email *</label>
+            <input type="email" id="me_email" required placeholder="email@example.com" style="width:100%;padding:0.5rem 0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Phone</label>
+            <input type="tel" id="me_phone" placeholder="10-digit phone" style="width:100%;padding:0.5rem 0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Roll No / Student ID</label>
+            <input type="text" id="me_roll" placeholder="e.g. 23K1A0001" style="width:100%;padding:0.5rem 0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Year</label>
+            <input type="text" id="me_year" placeholder="e.g. 1st Year" style="width:100%;padding:0.5rem 0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Branch</label>
+            <input type="text" id="me_branch" placeholder="e.g. CSM" style="width:100%;padding:0.5rem 0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+          </div>
+        </div>
+
+        <div style="margin-bottom:0.85rem;">
+          <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Event *</label>
+          <select id="me_event" required style="width:100%;padding:0.5rem 0.75rem;background:#111827;border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+            <option value="">-- Select Event --</option>
+            ${eventOptions}
+          </select>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;margin-bottom:0.85rem;">
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Payment Method</label>
+            <select id="me_payMethod" style="width:100%;padding:0.5rem 0.75rem;background:#111827;border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="Custom">Custom / Other</option>
+              <option value="Free">Free / Waived</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Amount Paid (₹)</label>
+            <input type="number" id="me_amount" placeholder="0" min="0" style="width:100%;padding:0.5rem 0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+          </div>
+        </div>
+
+        <div style="margin-bottom:1.25rem;">
+          <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.3rem;">Notes (optional)</label>
+          <input type="text" id="me_notes" placeholder="Any additional notes..." style="width:100%;padding:0.5rem 0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.85rem;box-sizing:border-box;">
+        </div>
+
+        <div style="display:flex;gap:0.75rem;">
+          <button type="button" onclick="document.getElementById('manualEntryModal').classList.remove('open')" class="admin-btn admin-btn-secondary" style="flex:1;justify-content:center;">Cancel</button>
+          <button type="submit" id="me_submitBtn" class="admin-btn admin-btn-primary" style="flex:1;justify-content:center;">✅ Add Registration</button>
+        </div>
+      </form>
+    </div>`;
+
+  modal.classList.add('open');
+  modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
+
+  document.getElementById('manualEntryForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const submitBtn = document.getElementById('me_submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Saving...';
+
+    const eventTitle = document.getElementById('me_event').value;
+    const payMethod = document.getElementById('me_payMethod').value;
+    const amount = parseFloat(document.getElementById('me_amount').value) || 0;
+    const confirmationCode = generateConfirmationCode();
+
+    const regData = {
+      name: document.getElementById('me_name').value.trim(),
+      email: document.getElementById('me_email').value.trim(),
+      phone: document.getElementById('me_phone').value.trim(),
+      studentId: document.getElementById('me_roll').value.trim(),
+      year: document.getElementById('me_year').value.trim(),
+      branch: document.getElementById('me_branch').value.trim(),
+      eventTitle,
+      ticketPrice: amount,
+      paymentMethod: payMethod,
+      paymentStatus: 'PAID',
+      isPaidEvent: amount > 0,
+      utrNumber: payMethod === 'Cash' ? 'CASH-PAYMENT' : '',
+      notes: document.getElementById('me_notes').value.trim(),
+      confirmationCode,
+      status: 'APPROVED',
+      emailSent: false,
+      attended: false,
+      source: 'manual-admin',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    try {
+      const ref = await addDoc(collection(db, 'registrations'), regData);
+      regData.id = ref.id;
+      cmsRegistrations.unshift(regData);
+      modal.classList.remove('open');
+      renderRegistrationsTable();
+      // Rebuild event filter tabs
+      const events = [...new Set(cmsRegistrations.map(r => r.eventTitle).filter(Boolean))];
+      const tabs = document.getElementById('regFilterTabs');
+      if (tabs) {
+        tabs.innerHTML = ['ALL', ...events].map(e =>
+          `<button class="reg-tab ${e === regFilter ? 'active' : ''}" data-ev="${e}">${e === 'ALL' ? '📋 All Events' : e}</button>`
+        ).join('');
+        tabs.querySelectorAll('.reg-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            regFilter = btn.dataset.ev;
+            tabs.querySelectorAll('.reg-tab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderRegistrationsTable();
+          });
+        });
+      }
+      alert(`✅ Registration added!\nConfirmation Code: ${confirmationCode}\n\nYou can now send the QR pass from the table.`);
+    } catch (err) {
+      alert('Failed to add registration: ' + err.message);
+      submitBtn.disabled = false;
+      submitBtn.textContent = '✅ Add Registration';
+    }
+  });
+};
+
+// ── CSV Import ──────────────────────────────────────────────────────────
+
+window.triggerCSVImport = function() {
+  // Show the CSV spec checklist modal before opening file picker
+  let specModal = document.getElementById('csvSpecModal');
+  if (!specModal) {
+    specModal = document.createElement('div');
+    specModal.id = 'csvSpecModal';
+    specModal.className = 'admin-modal-overlay';
+    document.body.appendChild(specModal);
+  }
+
+  specModal.innerHTML = `
+    <div class="admin-modal" style="max-width:560px;width:94%;">
+      <div class="modal-header" style="border-bottom:1px solid var(--admin-border);padding-bottom:0.75rem;margin-bottom:1.25rem;">
+        <div>
+          <h3 class="modal-title" style="font-size:1.1rem;color:#fff;">⬆️ Import CSV — Column Guide</h3>
+          <p style="font-size:0.75rem;color:var(--admin-text-muted);margin:0.25rem 0 0;">Make sure your CSV file has the correct column names. Check off what your file includes before uploading.</p>
+        </div>
+        <button onclick="document.getElementById('csvSpecModal').classList.remove('open')" class="modal-close">✕</button>
+      </div>
+
+      <!-- Required -->
+      <div style="margin-bottom:1.25rem;">
+        <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.08em;color:#f87171;font-weight:700;margin-bottom:0.6rem;">⚠️ Required Columns</div>
+        <div style="display:flex;flex-direction:column;gap:0.45rem;">
+          ${[
+            { col: 'Name', alts: 'Full Name, Student Name, Participant Name', req: true },
+            { col: 'Email', alts: 'Email Address, Mail', req: true },
+          ].map(c => `
+            <label style="display:flex;align-items:flex-start;gap:0.6rem;cursor:pointer;padding:0.5rem 0.75rem;background:rgba(248,113,113,0.06);border:1px solid rgba(248,113,113,0.2);border-radius:0.5rem;">
+              <input type="checkbox" class="csv-spec-check" style="margin-top:0.15rem;accent-color:#f87171;width:14px;height:14px;flex-shrink:0;">
+              <div>
+                <span style="font-size:0.82rem;font-weight:600;color:#fff;font-family:monospace;">${c.col}</span>
+                <span style="font-size:0.7rem;color:var(--admin-text-muted);margin-left:0.4rem;">or: ${c.alts}</span>
+              </div>
+            </label>`).join('')}
+        </div>
+      </div>
+
+      <!-- Optional -->
+      <div style="margin-bottom:1.5rem;">
+        <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.08em;color:#34d399;font-weight:700;margin-bottom:0.6rem;">✅ Optional Columns (recommended)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;">
+          ${[
+            { col: 'Phone',     alts: 'Mobile, Contact' },
+            { col: 'Roll No',   alts: 'Roll Number, Student ID, Roll' },
+            { col: 'Year',      alts: 'Academic Year, Sem, Semester' },
+            { col: 'Branch',    alts: 'Department, Dept, Stream' },
+            { col: 'College',   alts: 'Institution, School' },
+            { col: 'Team Name', alts: 'Team, TeamName' },
+            { col: 'Amount',    alts: 'Fee, Ticket Price, Amount Paid' },
+            { col: 'Notes',     alts: 'Note, Remarks, Comments' },
+          ].map(c => `
+            <label style="display:flex;align-items:flex-start;gap:0.5rem;cursor:pointer;padding:0.45rem 0.65rem;background:rgba(52,211,153,0.05);border:1px solid rgba(52,211,153,0.15);border-radius:0.5rem;">
+              <input type="checkbox" style="margin-top:0.15rem;accent-color:#34d399;width:13px;height:13px;flex-shrink:0;">
+              <div>
+                <span style="font-size:0.78rem;font-weight:600;color:#e5e5e5;font-family:monospace;">${c.col}</span>
+                <div style="font-size:0.65rem;color:#737373;margin-top:0.1rem;">or: ${c.alts}</div>
+              </div>
+            </label>`).join('')}
+        </div>
+      </div>
+
+      <!-- Example row -->
+      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--admin-border);border-radius:0.6rem;padding:0.75rem 1rem;margin-bottom:1.25rem;">
+        <div style="font-size:0.65rem;text-transform:uppercase;color:var(--admin-text-muted);font-weight:700;margin-bottom:0.4rem;">📋 Example CSV Format (first row = headers)</div>
+        <code style="font-size:0.72rem;color:#a78bfa;line-height:1.7;display:block;word-break:break-all;">Name,Email,Phone,Roll No,Year,Branch,Amount<br>Rahul Sharma,rahul@example.com,9876543210,23K1A0001,1st Year,CSM,699<br>Priya Reddy,priya@example.com,9123456789,23K1A0002,2nd Year,ECE,699</code>
+      </div>
+
+      <div id="csvSpecWarning" style="display:none;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3);border-radius:0.5rem;padding:0.6rem 0.85rem;margin-bottom:1rem;font-size:0.78rem;color:#fca5a5;">
+        ⚠️ Please confirm you have at least <strong>Name</strong> and <strong>Email</strong> columns checked before uploading.
+      </div>
+
+      <div style="display:flex;gap:0.75rem;">
+        <button onclick="document.getElementById('csvSpecModal').classList.remove('open')" class="admin-btn admin-btn-secondary" style="flex:1;justify-content:center;">Cancel</button>
+        <button id="csvSpecProceedBtn" class="admin-btn admin-btn-primary" style="flex:1;justify-content:center;background:linear-gradient(135deg,#10b981,#34d399);border-color:#10b981;">📂 Choose CSV File</button>
+      </div>
+    </div>`;
+
+  specModal.classList.add('open');
+  specModal.onclick = e => { if (e.target === specModal) specModal.classList.remove('open'); };
+
+  document.getElementById('csvSpecProceedBtn').addEventListener('click', () => {
+    // Check if both required columns are ticked
+    const checks = specModal.querySelectorAll('.csv-spec-check');
+    const allRequired = Array.from(checks).every(c => c.checked);
+    if (!allRequired) {
+      document.getElementById('csvSpecWarning').style.display = 'block';
+      return;
+    }
+    // All good — open file picker
+    specModal.classList.remove('open');
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.csv,text/csv';
+    input.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      parseAndShowCSVImport(text);
+    };
+    input.click();
+  });
+};
+
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim().toLowerCase());
+  return lines.slice(1).filter(l => l.trim()).map(line => {
+    // Handle quoted commas
+    const cols = [];
+    let inQuote = false, cur = '';
+    for (const ch of line) {
+      if (ch === '"') { inQuote = !inQuote; }
+      else if (ch === ',' && !inQuote) { cols.push(cur.trim()); cur = ''; }
+      else { cur += ch; }
+    }
+    cols.push(cur.trim());
+    const row = {};
+    headers.forEach((h, i) => { row[h] = (cols[i] || '').replace(/^"|"$/g, '').trim(); });
+    return row;
+  });
+}
+
+function normalizeCSVRow(row) {
+  // Flexible column name mapping
+  const get = (...keys) => { for (const k of keys) { if (row[k]) return row[k]; } return ''; };
+  return {
+    name:      get('name', 'full name', 'student name', 'participant name'),
+    email:     get('email', 'email address', 'mail'),
+    phone:     get('phone', 'mobile', 'contact', 'phone number', 'mobile number'),
+    studentId: get('roll no', 'roll number', 'student id', 'rollno', 'roll', 'id'),
+    year:      get('year', 'academic year', 'sem', 'semester'),
+    branch:    get('branch', 'department', 'dept', 'stream'),
+    college:   get('college', 'institution', 'school'),
+    teamName:  get('team name', 'team', 'teamname'),
+    amount:    get('amount', 'fee', 'ticket price', 'amount paid', 'price'),
+    notes:     get('notes', 'note', 'remarks', 'comments'),
+  };
+}
+
+function parseAndShowCSVImport(text) {
+  const rawRows = parseCSV(text);
+  if (!rawRows.length) { alert('No valid data found in the CSV file.'); return; }
+  const rows = rawRows.map(normalizeCSVRow);
+
+  let modal = document.getElementById('csvImportModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'csvImportModal';
+    modal.className = 'admin-modal-overlay';
+    document.body.appendChild(modal);
+  }
+
+  const eventOptions = cmsEvents.map(e => `<option value="${e.title}">${e.title}</option>`).join('');
+  const previewRows = rows.slice(0, 8).map((r, i) => `
+    <tr style="font-size:0.75rem;border-bottom:1px solid rgba(255,255,255,0.05);">
+      <td style="padding:0.4rem 0.5rem;color:#a3a3a3;">${i+1}</td>
+      <td style="padding:0.4rem 0.5rem;color:#fff;font-weight:600;">${r.name || '<span style="color:#ef4444">Missing</span>'}</td>
+      <td style="padding:0.4rem 0.5rem;color:#93c5fd;">${r.email || '—'}</td>
+      <td style="padding:0.4rem 0.5rem;color:#e5e5e5;">${r.phone || '—'}</td>
+      <td style="padding:0.4rem 0.5rem;color:#e5e5e5;">${r.studentId || '—'}</td>
+      <td style="padding:0.4rem 0.5rem;color:#34d399;">${r.amount ? '₹'+r.amount : '—'}</td>
+    </tr>`).join('');
+
+  modal.innerHTML = `
+    <div class="admin-modal" style="max-width:700px;width:96%;">
+      <div class="modal-header" style="border-bottom:1px solid var(--admin-border);padding-bottom:0.75rem;margin-bottom:1.25rem;">
+        <div>
+          <h3 class="modal-title" style="font-size:1.1rem;color:#fff;">⬆️ Import CSV — ${rows.length} row${rows.length !== 1 ? 's' : ''} detected</h3>
+          <p style="font-size:0.75rem;color:var(--admin-text-muted);margin:0.2rem 0 0;">Review the preview below, then choose an event and payment method to bulk-import.</p>
+        </div>
+        <button onclick="document.getElementById('csvImportModal').classList.remove('open')" class="modal-close">✕</button>
+      </div>
+
+      <!-- Preview Table -->
+      <div style="overflow-x:auto;max-height:220px;overflow-y:auto;border:1px solid var(--admin-border);border-radius:0.5rem;margin-bottom:1.25rem;">
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr style="font-size:0.68rem;text-transform:uppercase;color:var(--admin-text-muted);background:rgba(255,255,255,0.03);">
+              <th style="padding:0.4rem 0.5rem;text-align:left;">#</th>
+              <th style="padding:0.4rem 0.5rem;text-align:left;">Name</th>
+              <th style="padding:0.4rem 0.5rem;text-align:left;">Email</th>
+              <th style="padding:0.4rem 0.5rem;text-align:left;">Phone</th>
+              <th style="padding:0.4rem 0.5rem;text-align:left;">Roll No</th>
+              <th style="padding:0.4rem 0.5rem;text-align:left;">Amount</th>
+            </tr>
+          </thead>
+          <tbody>${previewRows}</tbody>
+        </table>
+        ${rows.length > 8 ? `<div style="text-align:center;padding:0.5rem;font-size:0.72rem;color:var(--admin-text-muted);">…and ${rows.length - 8} more rows not shown</div>` : ''}
+      </div>
+
+      <!-- Import Settings -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.85rem;margin-bottom:1.25rem;">
+        <div>
+          <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;display:block;margin-bottom:0.3rem;">Assign Event *</label>
+          <select id="csv_event" required style="width:100%;padding:0.5rem 0.65rem;background:#111827;border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.82rem;">
+            <option value="">-- Select Event --</option>
+            ${eventOptions}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;display:block;margin-bottom:0.3rem;">Payment Method</label>
+          <select id="csv_payMethod" style="width:100%;padding:0.5rem 0.65rem;background:#111827;border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.82rem;">
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="Custom">Custom / Other</option>
+            <option value="Free">Free / Waived</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.72rem;color:var(--admin-text-muted);text-transform:uppercase;display:block;margin-bottom:0.3rem;">Override Amount (₹)</label>
+          <input type="number" id="csv_amount" placeholder="Leave blank to use CSV" min="0" style="width:100%;padding:0.5rem 0.65rem;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:0.5rem;color:#fff;font-size:0.82rem;box-sizing:border-box;">
+        </div>
+      </div>
+
+      <div id="csvImportProgress" style="display:none;margin-bottom:1.25rem;">
+        <div style="height:0.5rem;background:rgba(255,255,255,0.1);border-radius:999px;overflow:hidden;margin-bottom:0.5rem;">
+          <div id="csvImportBar" style="height:100%;width:0%;background:linear-gradient(90deg,#10b981,#34d399);transition:width 0.3s ease;"></div>
+        </div>
+        <p id="csvImportStatusText" style="font-size:0.75rem;color:#34d399;font-weight:600;margin:0;text-align:center;"></p>
+      </div>
+
+      <div id="csvImportActions" style="display:flex;gap:0.75rem;">
+        <button onclick="document.getElementById('csvImportModal').classList.remove('open')" class="admin-btn admin-btn-secondary" style="flex:1;justify-content:center;">Cancel</button>
+        <button id="csvImportConfirmBtn" class="admin-btn admin-btn-primary" style="flex:1;justify-content:center;">⬆️ Import ${rows.length} Registrations</button>
+      </div>
+    </div>`;
+
+  modal.classList.add('open');
+  modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
+
+  document.getElementById('csvImportConfirmBtn').addEventListener('click', async () => {
+    const eventTitle = document.getElementById('csv_event').value;
+    if (!eventTitle) { alert('Please select an event first.'); return; }
+
+    const payMethod = document.getElementById('csv_payMethod').value;
+    const overrideAmount = document.getElementById('csv_amount').value;
+
+    document.getElementById('csvImportActions').style.display = 'none';
+    document.getElementById('csvImportProgress').style.display = 'block';
+    const bar = document.getElementById('csvImportBar');
+    const txt = document.getElementById('csvImportStatusText');
+
+    let imported = 0;
+    for (const row of rows) {
+      if (!row.name && !row.email) continue; // skip blank rows
+      const amount = overrideAmount !== '' ? parseFloat(overrideAmount) : (parseFloat(row.amount) || 0);
+      const confirmationCode = generateConfirmationCode();
+      const regData = {
+        name: row.name,
+        email: row.email,
+        phone: row.phone,
+        studentId: row.studentId,
+        year: row.year,
+        branch: row.branch,
+        college: row.college,
+        teamName: row.teamName,
+        eventTitle,
+        ticketPrice: amount,
+        paymentMethod: payMethod,
+        paymentStatus: 'PAID',
+        isPaidEvent: amount > 0,
+        utrNumber: payMethod === 'Cash' ? 'CASH-PAYMENT' : '',
+        notes: row.notes,
+        confirmationCode,
+        status: 'APPROVED',
+        emailSent: false,
+        attended: false,
+        source: 'csv-import',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      try {
+        const ref = await addDoc(collection(db, 'registrations'), regData);
+        regData.id = ref.id;
+        cmsRegistrations.unshift(regData);
+        imported++;
+        bar.style.width = `${(imported / rows.length) * 100}%`;
+        txt.textContent = `Imported ${imported} of ${rows.length}...`;
+      } catch(e) { console.error('Failed for', row.email, e); }
+    }
+
+    cmsRegistrations = await getAll('registrations', { orderByField: 'createdAt', orderDir: 'desc' });
+    renderRegistrationsTable();
+    // Rebuild tabs
+    const events = [...new Set(cmsRegistrations.map(r => r.eventTitle).filter(Boolean))];
+    const tabs = document.getElementById('regFilterTabs');
+    if (tabs) {
+      tabs.innerHTML = ['ALL', ...events].map(e =>
+        `<button class="reg-tab ${e === regFilter ? 'active' : ''}" data-ev="${e}">${e === 'ALL' ? '📋 All Events' : e}</button>`
+      ).join('');
+      tabs.querySelectorAll('.reg-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          regFilter = btn.dataset.ev;
+          tabs.querySelectorAll('.reg-tab').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderRegistrationsTable();
+        });
+      });
+    }
+    modal.classList.remove('open');
+    alert(`✅ Successfully imported ${imported} registrations into "${eventTitle}".\n\nYou can now send QR passes using "Send All Passes".`);
+  });
+}
+
 // Show QR Pass preview modal
 function showQRPassModal(r) {
   let modal = document.getElementById('qrPassModal');
@@ -1543,7 +2134,23 @@ async function sendAllPasses() {
     alert('Email automation not configured. Go to Settings to set your Google Apps Script URL.');
     return;
   }
-  const approved = cmsRegistrations.filter(r => r.status === 'APPROVED' && !r.emailSent);
+  const q = regSearch.toLowerCase().trim();
+  const approved = cmsRegistrations.filter(r => {
+    if (r.status !== 'APPROVED' || r.emailSent) return false;
+    const matchEvent = regFilter === 'ALL' || r.eventTitle === regFilter;
+    const matchAtt = attendanceFilter === 'ALL' ||
+                     (attendanceFilter === 'ATTENDED' && r.attended) ||
+                     (attendanceFilter === 'UNSCANNED' && !r.attended);
+    const matchSearch = !q || (
+      (r.name && r.name.toLowerCase().includes(q)) ||
+      (r.email && r.email.toLowerCase().includes(q)) ||
+      (r.studentId && r.studentId.toLowerCase().includes(q)) ||
+      (r.phone && r.phone.toLowerCase().includes(q)) ||
+      (r.utrNumber && r.utrNumber.toLowerCase().includes(q)) ||
+      (r.teamName && r.teamName.toLowerCase().includes(q))
+    );
+    return matchEvent && matchAtt && matchSearch;
+  });
   
   // Create beautiful progress modal
   let modal = document.getElementById('bulkEmailModal');
@@ -1744,10 +2351,13 @@ function renderRegistrationsTable() {
           ${r.emailSent ? '<span style="color:#34d399;font-size:0.75rem;font-weight:600;">✓ Sent</span>' : '<span style="color:#737373;font-size:0.75rem;">—</span>'}
         </td>
         <td style="text-align:center;">
-          ${r.attended ? '<span style="color:#34d399;font-size:0.85rem;" title="Attended">✔️</span>' : '<span style="color:#737373;font-size:0.85rem;" title="Unscanned">⏳</span>'}
+          <button class="toggle-attend-btn admin-btn admin-btn-sm" data-id="${r.id}" data-attended="${r.attended ? '1' : '0'}" title="${r.attended ? 'Mark as Not Attended' : 'Mark as Attended'}" style="padding:0.25rem 0.55rem;font-size:0.8rem;border-radius:0.5rem;border:1px solid ${r.attended ? 'rgba(52,211,153,0.4)' : 'rgba(255,255,255,0.12)'};background:${r.attended ? 'rgba(52,211,153,0.15)' : 'rgba(255,255,255,0.04)'};color:${r.attended ? '#34d399' : '#737373'};cursor:pointer;transition:all 0.2s;">
+            ${r.attended ? '✔️ Present' : '⏳ Absent'}
+          </button>
         </td>
         <td>
           <div style="display:inline-flex;gap:0.35rem;align-items:center;white-space:nowrap;">
+            <button class="admin-btn admin-btn-secondary admin-btn-sm edit-reg" data-id="${r.id}" title="Edit Registration" style="padding:0.25rem 0.5rem;font-size:0.72rem;border-radius:0.4rem;">✏️ Edit</button>
             <button class="admin-btn admin-btn-secondary admin-btn-sm view-qr" data-id="${r.id}" title="Preview QR Pass" style="padding:0.25rem 0.5rem;font-size:0.72rem;border-radius:0.4rem;">🎫 QR</button>
             ${!isApp ? `<button class="admin-btn admin-btn-primary admin-btn-sm approve-reg" data-id="${r.id}" title="Approve Registration" style="padding:0.25rem 0.5rem;font-size:0.72rem;border-radius:0.4rem;background:#10b981;border-color:#10b981;color:#fff;">✓ Approve</button>` : ''}
             <button class="admin-btn admin-btn-danger admin-btn-sm delete-reg" data-id="${r.id}" title="Delete Registration" style="padding:0.25rem 0.5rem;font-size:0.72rem;border-radius:0.4rem;">🗑️</button>
@@ -1757,6 +2367,12 @@ function renderRegistrationsTable() {
     `;
   }).join('');
 
+  tbody.querySelectorAll('.edit-reg').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const regId = btn.dataset.id;
+      if (regId) showEditRegistrationModal(regId);
+    });
+  });
   tbody.querySelectorAll('.view-qr').forEach(btn => {
     btn.addEventListener('click', () => {
       const reg = cmsRegistrations.find(x => String(x.id) === String(btn.dataset.id));
@@ -1767,6 +2383,38 @@ function renderRegistrationsTable() {
     btn.addEventListener('click', () => {
       const reg = cmsRegistrations.find(x => String(x.id) === String(btn.dataset.id));
       if (reg) showScreenshotModal(reg);
+    });
+  });
+  tbody.querySelectorAll('.toggle-attend-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const regId = btn.dataset.id;
+      const isCurrentlyAttended = btn.dataset.attended === '1';
+      const newValue = !isCurrentlyAttended;
+      btn.disabled = true;
+      btn.textContent = '...';
+      try {
+        await update('registrations', regId, {
+          attended: newValue,
+          attendedAt: newValue ? new Date().toISOString() : null
+        });
+        const reg = cmsRegistrations.find(x => x.id === regId);
+        if (reg) reg.attended = newValue;
+        // Update button in-place without full re-render
+        btn.dataset.attended = newValue ? '1' : '0';
+        btn.title = newValue ? 'Mark as Not Attended' : 'Mark as Attended';
+        btn.style.border = `1px solid ${newValue ? 'rgba(52,211,153,0.4)' : 'rgba(255,255,255,0.12)'}`;
+        btn.style.background = newValue ? 'rgba(52,211,153,0.15)' : 'rgba(255,255,255,0.04)';
+        btn.style.color = newValue ? '#34d399' : '#737373';
+        btn.innerHTML = newValue ? '✔️ Present' : '⏳ Absent';
+        btn.disabled = false;
+        // Update stats
+        const statAtt = document.getElementById('statAttended');
+        if (statAtt) statAtt.textContent = cmsRegistrations.filter(r => r.attended).length;
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = isCurrentlyAttended ? '✔️ Present' : '⏳ Absent';
+        alert('Failed to update attendance: ' + err.message);
+      }
     });
   });
   tbody.querySelectorAll('.approve-reg').forEach(btn => {
@@ -1898,6 +2546,8 @@ async function RegistrationsView() {
         </div>
         <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
           <button id="sendAllPassesBtn" class="admin-btn admin-btn-primary" onclick="sendAllPasses()" style="font-size:0.75rem;">📧 Send All Passes</button>
+          <button class="admin-btn admin-btn-secondary" onclick="showManualEntryModal()" style="font-size:0.75rem;background:rgba(167,139,250,0.15);border-color:rgba(167,139,250,0.4);color:#a78bfa;">➕ Manual Entry</button>
+          <button class="admin-btn admin-btn-secondary" onclick="triggerCSVImport()" style="font-size:0.75rem;background:rgba(52,211,153,0.12);border-color:rgba(52,211,153,0.35);color:#34d399;">⬆️ Import CSV</button>
           <button class="admin-btn admin-btn-secondary" onclick="exportFilteredCSV()" style="font-size:0.75rem;">📥 Export CSV</button>
           <a id="openDriveFolderBtn" href="#" target="_blank" class="admin-btn admin-btn-secondary" style="font-size:0.75rem;text-decoration:none;display:none;align-items:center;gap:0.3rem;">📁 Screenshots Drive</a>
           <button class="admin-btn admin-btn-danger" onclick="deleteFilteredData()" style="font-size:0.75rem;">🗑️ Delete Filtered</button>
@@ -1985,12 +2635,21 @@ window.exportFilteredCSV = () => {
   const tbody = document.getElementById('registrationsCMSBody');
   if (!tbody || tbody.innerHTML.includes('Loading...')) return alert('Please wait for registrations to load.');
   
+  const q = regSearch.toLowerCase().trim();
   const filtered = cmsRegistrations.filter(r => {
     const matchEvent = regFilter === 'ALL' || r.eventTitle === regFilter;
     const matchStatus = statusFilter === 'ALL' || (statusFilter === 'APPROVED' && r.status === 'APPROVED') || (statusFilter === 'PENDING' && r.status !== 'APPROVED');
     const matchPass = passFilter === 'ALL' || (passFilter === 'SENT' && r.emailSent) || (passFilter === 'PENDING' && !r.emailSent && r.status === 'APPROVED');
     const matchAtt = attendanceFilter === 'ALL' || (attendanceFilter === 'ATTENDED' && r.attended) || (attendanceFilter === 'UNSCANNED' && !r.attended);
-    return matchEvent && matchStatus && matchPass && matchAtt;
+    const matchSearch = !q || (
+      (r.name && r.name.toLowerCase().includes(q)) ||
+      (r.email && r.email.toLowerCase().includes(q)) ||
+      (r.studentId && r.studentId.toLowerCase().includes(q)) ||
+      (r.phone && r.phone.toLowerCase().includes(q)) ||
+      (r.utrNumber && r.utrNumber.toLowerCase().includes(q)) ||
+      (r.teamName && r.teamName.toLowerCase().includes(q))
+    );
+    return matchEvent && matchStatus && matchPass && matchAtt && matchSearch;
   });
 
   if (!filtered.length) return alert('No registrations to export.');
@@ -2034,11 +2693,21 @@ window.exportFilteredCSV = () => {
 };
 
 window.deleteFilteredData = async () => {
+  const q = regSearch.toLowerCase().trim();
   const filtered = cmsRegistrations.filter(r => {
     const matchEvent = regFilter === 'ALL' || r.eventTitle === regFilter;
+    const matchStatus = statusFilter === 'ALL' || (statusFilter === 'APPROVED' && r.status === 'APPROVED') || (statusFilter === 'PENDING' && r.status !== 'APPROVED');
     const matchPass = passFilter === 'ALL' || (passFilter === 'SENT' && r.emailSent) || (passFilter === 'PENDING' && !r.emailSent && r.status === 'APPROVED');
     const matchAtt = attendanceFilter === 'ALL' || (attendanceFilter === 'ATTENDED' && r.attended) || (attendanceFilter === 'UNSCANNED' && !r.attended);
-    return matchEvent && matchPass && matchAtt;
+    const matchSearch = !q || (
+      (r.name && r.name.toLowerCase().includes(q)) ||
+      (r.email && r.email.toLowerCase().includes(q)) ||
+      (r.studentId && r.studentId.toLowerCase().includes(q)) ||
+      (r.phone && r.phone.toLowerCase().includes(q)) ||
+      (r.utrNumber && r.utrNumber.toLowerCase().includes(q)) ||
+      (r.teamName && r.teamName.toLowerCase().includes(q))
+    );
+    return matchEvent && matchStatus && matchPass && matchAtt && matchSearch;
   });
 
   if (!filtered.length) return alert('No registrations to delete.');
