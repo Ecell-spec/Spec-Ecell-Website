@@ -2091,6 +2091,13 @@ async function sendPassEmail(r) {
     alert('Email automation not configured. Go to Settings to set your Google Apps Script URL.');
     return;
   }
+  
+  const pass = prompt('Enter admin password to send this pass:');
+  if (pass !== 'ecell2026') {
+    alert('Incorrect password! Email cancelled.');
+    return;
+  }
+  
   const btn = document.getElementById('qrSendEmailBtn');
   btn.disabled = true; btn.textContent = 'Sending...';
   try {
@@ -2196,6 +2203,12 @@ async function sendAllPasses() {
   modal.classList.add('open');
 
   document.getElementById('bulkEmailConfirmBtn').addEventListener('click', async () => {
+    const pass = prompt('Enter admin password to send ALL passes:');
+    if (pass !== 'ecell2026') {
+      alert('Incorrect password! Bulk email cancelled.');
+      return;
+    }
+    
     document.getElementById('bulkEmailActions').style.display = 'none';
     document.getElementById('bulkEmailProgress').style.display = 'block';
     const bar = document.getElementById('bulkEmailBar');
