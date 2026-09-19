@@ -2096,7 +2096,7 @@ async function sendPassEmail(r) {
   try {
     const eventObj = cmsEvents.find(e => String(e.id) === String(r.eventId)) || {};
     const payload = {
-      action: 'sendEmail',
+      action: 'sendAdminPassSecure',
       to_email: r.email,
       to_name: r.name,
       event_title: r.eventTitle || 'E-Cell Event',
@@ -2206,7 +2206,7 @@ async function sendAllPasses() {
       try {
         const eventObj = cmsEvents.find(e => String(e.id) === String(r.eventId)) || {};
         const payload = {
-          action: 'sendEmail',
+          action: 'sendAdminPassSecure',
           to_email: r.email,
           to_name: r.name,
           event_title: r.eventTitle || 'E-Cell Event',
@@ -2306,7 +2306,7 @@ function renderRegistrationsTable() {
     const isApp = r.status === 'APPROVED';
     const isPaid = Boolean(r.isPaidEvent || (r.ticketPrice && parseFloat(r.ticketPrice) > 0));
     const payBadge = isPaid
-      ? `<span class="badge ${r.paymentStatus === 'PAID' ? 'badge-success' : 'badge-warning'}" style="font-size:0.68rem;padding:0.15rem 0.45rem;">₹${r.ticketPrice} Paid</span>`
+      ? `<span class="badge ${r.paymentStatus === 'PAID' ? 'badge-success' : 'badge-warning'}" style="font-size:0.68rem;padding:0.15rem 0.45rem;">${r.ticketPrice ? '₹' + r.ticketPrice : 'Unknown'} Paid</span>`
       : `<span class="badge" style="background:rgba(255,255,255,0.06);color:#a3a3a3;font-size:0.68rem;padding:0.15rem 0.45rem;">Free Entry</span>`;
     
     const cleanUtr = r.utrNumber ? String(r.utrNumber).trim() : '';
