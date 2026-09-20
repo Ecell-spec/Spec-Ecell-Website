@@ -1556,6 +1556,9 @@ window.showManualEntryModal = function() {
     const amount = parseFloat(document.getElementById('me_amount').value) || 0;
     const confirmationCode = generateConfirmationCode();
 
+    const matchedEvent = cmsEvents.find(e => e.title === eventTitle);
+    const eventId = matchedEvent ? matchedEvent.id : 'manual-event';
+
     const regData = {
       name: document.getElementById('me_name').value.trim(),
       email: document.getElementById('me_email').value.trim(),
@@ -1563,6 +1566,7 @@ window.showManualEntryModal = function() {
       studentId: document.getElementById('me_roll').value.trim(),
       year: document.getElementById('me_year').value.trim(),
       branch: document.getElementById('me_branch').value.trim(),
+      eventId,
       eventTitle,
       ticketPrice: amount,
       paymentMethod: payMethod,
