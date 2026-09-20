@@ -121,6 +121,10 @@ async function checkDuplicateUTR(utr) {
   if (!utr) return false;
   const clean = String(utr).replace(/[\s-]/g, '').trim();
   if (!clean) return false;
+  
+  const uLower = String(utr).toLowerCase();
+  if (uLower.includes('cash') || uLower === 'na' || uLower === 'none') return false;
+
   try {
     const queryUrl = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents:runQuery';
     const checkValue = async (val) => {

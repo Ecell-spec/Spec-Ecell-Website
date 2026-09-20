@@ -2276,7 +2276,10 @@ function renderRegistrationsTable() {
   cmsRegistrations.forEach(r => {
     if (r.utrNumber) {
       const u = String(r.utrNumber).trim();
-      if (u) utrCounts[u] = (utrCounts[u] || 0) + 1;
+      const uLower = u.toLowerCase();
+      if (u && !uLower.includes('cash') && uLower !== 'na' && uLower !== 'none') {
+        utrCounts[u] = (utrCounts[u] || 0) + 1;
+      }
     }
   });
   
