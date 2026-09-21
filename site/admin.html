@@ -2845,13 +2845,14 @@ async function HomepageView() {
 
   return `
     <main class="admin-main">
-      <div class="admin-header">
-        <div>
-          <h1 class="admin-title">Edit Homepage</h1>
-          <p style="color:var(--admin-text-muted);font-size:0.875rem;">Edit hero slogan and advisors list</p>
+      <div style="max-width:48rem; margin:0 auto; width:100%;">
+        <div class="admin-header">
+          <div>
+            <h1 class="admin-title">Edit Homepage</h1>
+            <p style="color:var(--admin-text-muted);font-size:0.875rem;">Edit hero slogan and advisors list</p>
+          </div>
         </div>
-      </div>
-      <form id="cmsHomepageForm" style="max-width:48rem;padding-bottom:4rem;" class="space-y-6">
+        <form id="cmsHomepageForm" style="padding-bottom:4rem;" class="space-y-6">
         <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:2rem;">
           <h3 class="font-display font-bold text-white mb-4" style="color:var(--admin-primary);">Hero Slogan</h3>
           <div class="form-group"><label>Hero Title *</label><input type="text" id="hTitle" required></div>
@@ -2873,6 +2874,7 @@ async function HomepageView() {
         </div>
         <div style="display:flex;justify-content:flex-end;"><button type="submit" class="admin-btn admin-btn-primary">Save Homepage Details</button></div>
       </form>
+      </div>
     </main>
   `;
 }
@@ -2965,29 +2967,31 @@ async function AboutView() {
 
   return `
     <main class="admin-main">
-      <div class="admin-header">
-        <div>
-          <h1 class="admin-title">Edit About Page</h1>
-          <p style="color:var(--admin-text-muted);font-size:0.875rem;">Edit statistics and timeline milestones</p>
+      <div style="max-width:48rem; margin:0 auto; width:100%;">
+        <div class="admin-header">
+          <div>
+            <h1 class="admin-title">Edit About Page</h1>
+            <p style="color:var(--admin-text-muted);font-size:0.875rem;">Edit statistics and timeline milestones</p>
+          </div>
         </div>
+        <form id="cmsAboutForm" style="padding-bottom:4rem;" class="space-y-6">
+          <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:2rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+              <h3 style="margin:0;color:var(--admin-primary);">Incubation Metrics</h3>
+              <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" id="addStatBtn">+ Add</button>
+            </div>
+            <div id="statsContainer"></div>
+          </div>
+          <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:2rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+              <h3 style="margin:0;color:var(--admin-primary);">Timeline Editor</h3>
+              <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" id="addMilestoneBtn">+ Add</button>
+            </div>
+            <div id="milestonesContainer"></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;"><button type="submit" class="admin-btn admin-btn-primary">Save About Content</button></div>
+        </form>
       </div>
-      <form id="cmsAboutForm" style="max-width:48rem;padding-bottom:4rem;" class="space-y-6">
-        <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:2rem;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
-            <h3 style="margin:0;color:var(--admin-primary);">Incubation Metrics</h3>
-            <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" id="addStatBtn">+ Add</button>
-          </div>
-          <div id="statsContainer"></div>
-        </div>
-        <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:2rem;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
-            <h3 style="margin:0;color:var(--admin-primary);">Timeline Editor</h3>
-            <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" id="addMilestoneBtn">+ Add</button>
-          </div>
-          <div id="milestonesContainer"></div>
-        </div>
-        <div style="display:flex;justify-content:flex-end;"><button type="submit" class="admin-btn admin-btn-primary">Save About Content</button></div>
-      </form>
     </main>
   `;
 }
@@ -3036,37 +3040,39 @@ async function SettingsView() {
 
   return `
     <main class="admin-main">
-      <div class="admin-header">
-        <div>
-          <h1 class="admin-title">Settings</h1>
-          <p style="color:var(--admin-text-muted);font-size:0.875rem;">Configure global logos, social channels, and automations</p>
+      <div style="max-width:36rem; margin:0 auto; width:100%;">
+        <div class="admin-header">
+          <div>
+            <h1 class="admin-title">Settings</h1>
+            <p style="color:var(--admin-text-muted);font-size:0.875rem;">Configure global logos, social channels, and automations</p>
+          </div>
         </div>
+        <form id="cmsSettingsForm" style="padding-bottom:4rem;" class="space-y-6">
+          <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:2rem;">
+            <h3 class="font-display font-bold text-white mb-4" style="color:var(--admin-primary);">📁 Google Drive & Email Automation</h3>
+            <p style="color:var(--admin-text-muted);font-size:0.75rem;margin-bottom:1rem;line-height:1.5;">Connect Google Apps Script to auto-upload payment screenshots to your Google Drive folder & send QR Pass emails.</p>
+            <div class="form-group" style="margin-bottom:1rem;">
+              <label>Google Apps Script Web App URL (GAS)</label>
+              <input type="url" id="setGasUrl" placeholder="https://script.google.com/macros/s/..../exec" style="font-family:monospace;font-size:0.8rem;">
+            </div>
+            <div class="form-group">
+              <label>Google Drive Folder Link / ID (Payment Proofs)</label>
+              <input type="text" id="setDriveFolder" placeholder="https://drive.google.com/drive/folders/1ABC... or 1ABC..." style="font-family:monospace;font-size:0.8rem;">
+            </div>
+          </div>
+          <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:2rem;">
+            <h3 class="font-display font-bold text-white mb-4" style="color:var(--admin-primary);">Branding</h3>
+            <div class="form-group"><label>Logo URL</label><input type="text" id="setLogo"></div>
+          </div>
+          <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:2rem;">
+            <h3 class="font-display font-bold text-white mb-4" style="color:var(--admin-primary);">Social Links</h3>
+            <div class="form-group"><label>Instagram Link</label><input type="url" id="setInsta"></div>
+            <div class="form-group"><label>LinkedIn Link</label><input type="url" id="setLinkedin"></div>
+            <div class="form-group"><label>College Web Link</label><input type="url" id="setCollege"></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;"><button type="submit" class="admin-btn admin-btn-primary">Save Settings</button></div>
+        </form>
       </div>
-      <form id="cmsSettingsForm" style="max-width:36rem;padding-bottom:4rem;" class="space-y-6">
-        <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:2rem;">
-          <h3 class="font-display font-bold text-white mb-4" style="color:var(--admin-primary);">📁 Google Drive & Email Automation</h3>
-          <p style="color:var(--admin-text-muted);font-size:0.75rem;margin-bottom:1rem;line-height:1.5;">Connect Google Apps Script to auto-upload payment screenshots to your Google Drive folder & send QR Pass emails.</p>
-          <div class="form-group" style="margin-bottom:1rem;">
-            <label>Google Apps Script Web App URL (GAS)</label>
-            <input type="url" id="setGasUrl" placeholder="https://script.google.com/macros/s/..../exec" style="font-family:monospace;font-size:0.8rem;">
-          </div>
-          <div class="form-group">
-            <label>Google Drive Folder Link / ID (Payment Proofs)</label>
-            <input type="text" id="setDriveFolder" placeholder="https://drive.google.com/drive/folders/1ABC... or 1ABC..." style="font-family:monospace;font-size:0.8rem;">
-          </div>
-        </div>
-        <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:2rem;">
-          <h3 class="font-display font-bold text-white mb-4" style="color:var(--admin-primary);">Branding</h3>
-          <div class="form-group"><label>Logo URL</label><input type="text" id="setLogo"></div>
-        </div>
-        <div style="background:var(--admin-card);border:1px solid var(--admin-border);border-radius:1rem;padding:2rem;">
-          <h3 class="font-display font-bold text-white mb-4" style="color:var(--admin-primary);">Social Links</h3>
-          <div class="form-group"><label>Instagram Link</label><input type="url" id="setInsta"></div>
-          <div class="form-group"><label>LinkedIn Link</label><input type="url" id="setLinkedin"></div>
-          <div class="form-group"><label>College Web Link</label><input type="url" id="setCollege"></div>
-        </div>
-        <div style="display:flex;justify-content:flex-end;"><button type="submit" class="admin-btn admin-btn-primary">Save Settings</button></div>
-      </form>
     </main>
   `;
 }
