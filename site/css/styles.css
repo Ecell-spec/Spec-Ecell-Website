@@ -1560,12 +1560,13 @@ select option:checked,
 
 .admin-main {
   flex: 1;
-  margin-top: 6rem; /* offset for floating fixed navbar */
+  margin: 6rem auto 0 auto; /* offset for floating fixed navbar and center horizontally */
   padding: 2.5rem;
   min-height: calc(100vh - 6rem);
   background: var(--admin-bg);
   box-sizing: border-box;
-  max-width: 100%;
+  width: 100%;
+  max-width: 1400px;
   overflow-x: hidden;
 }
 
