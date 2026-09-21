@@ -1721,21 +1721,57 @@ window.triggerCSVImport = function() {
 };
 
 function parseCSV(text) {
-  const lines = text.trim().split(/\r?\n/);
-  if (lines.length < 2) return [];
-  const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim().toLowerCase());
-  return lines.slice(1).filter(l => l.trim()).map(line => {
-    // Handle quoted commas
-    const cols = [];
-    let inQuote = false, cur = '';
-    for (const ch of line) {
-      if (ch === '"') { inQuote = !inQuote; }
-      else if (ch === ',' && !inQuote) { cols.push(cur.trim()); cur = ''; }
-      else { cur += ch; }
+  // Strip BOM if present
+  text = text.replace(/^\uFEFF/, '');
+  const rows = [];
+  let cols = [];
+  let cur = '';
+  let inQuote = false;
+  
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const nextCh = text[i+1];
+    
+    if (inQuote) {
+      if (ch === '"') {
+        if (nextCh === '"') {
+          cur += '"'; // Escaped quote
+          i++;
+        } else {
+          inQuote = false; // End quote
+        }
+      } else {
+        cur += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuote = true; // Start quote
+      } else if (ch === ',') {
+        cols.push(cur.trim());
+        cur = '';
+      } else if (ch === '\n') {
+        cols.push(cur.trim());
+        if (cols.some(c => c !== '')) rows.push(cols);
+        cols = [];
+        cur = '';
+      } else if (ch === '\r' && nextCh === '\n') {
+        // Ignore \r, let next \n trigger row push
+      } else {
+        cur += ch;
+      }
     }
+  }
+  
+  if (cur !== '' || cols.length > 0) {
     cols.push(cur.trim());
+    if (cols.some(c => c !== '')) rows.push(cols);
+  }
+  
+  if (rows.length < 2) return [];
+  const headers = rows[0].map(h => h.trim().toLowerCase());
+  return rows.slice(1).map(rowCols => {
     const row = {};
-    headers.forEach((h, i) => { row[h] = (cols[i] || '').replace(/^"|"$/g, '').trim(); });
+    headers.forEach((h, i) => { row[h] = (rowCols[i] || '').trim(); });
     return row;
   });
 }
@@ -2680,32 +2716,34 @@ window.exportFilteredCSV = () => {
   const csvRows = [headers.join(',')];
 
   filtered.forEach(r => {
+    const safeStr = (val) => String(val == null ? '' : val).replace(/"/g, '""');
     const customStr = r.customResponses ? Object.entries(r.customResponses).map(([k,v]) => `${k}: ${v}`).join('; ') : '';
     const row = [
-      `"${(r.name || '').replace(/"/g, '""')}"`,
-      `"${(r.phone || '').replace(/"/g, '""')}"`,
-      `"${(r.studentId || '').replace(/"/g, '""')}"`,
-      `"${(r.email || '').replace(/"/g, '""')}"`,
-      `"${(r.year || '').replace(/"/g, '""')}"`,
-      `"${(r.branch || '').replace(/"/g, '""')}"`,
-      `"${(r.college || '').replace(/"/g, '""')}"`,
-      `"${(r.eventTitle || '').replace(/"/g, '""')}"`,
-      `"${(r.teamName || '').replace(/"/g, '""')}"`,
-      `"${(r.teamMembers || '').replace(/"/g, '""')}"`,
-      `"${r.ticketPrice || 0}"`,
-      `"${(r.utrNumber || '').replace(/"/g, '""')}"`,
-      `"${(r.screenshotUrl || '').replace(/"/g, '""')}"`,
-      `"${r.paymentStatus || (r.isPaidEvent ? 'UNVERIFIED' : 'PAID')}"`,
-      `"${r.status || 'PENDING'}"`,
-      r.emailSent ? 'Yes' : 'No',
-      r.attended ? 'Yes' : 'No',
-      `"${customStr.replace(/"/g, '""')}"`,
-      `"${r.createdAt || ''}"`
+      `"${safeStr(r.name)}"`,
+      `"${safeStr(r.phone)}"`,
+      `"${safeStr(r.studentId)}"`,
+      `"${safeStr(r.email)}"`,
+      `"${safeStr(r.year)}"`,
+      `"${safeStr(r.branch)}"`,
+      `"${safeStr(r.college)}"`,
+      `"${safeStr(r.eventTitle)}"`,
+      `"${safeStr(r.teamName)}"`,
+      `"${safeStr(r.teamMembers)}"`,
+      `"${safeStr(r.ticketPrice || 0)}"`,
+      `"${safeStr(r.utrNumber)}"`,
+      `"${safeStr(r.screenshotUrl)}"`,
+      `"${safeStr(r.paymentStatus || (r.isPaidEvent ? 'UNVERIFIED' : 'PAID'))}"`,
+      `"${safeStr(r.status || 'PENDING')}"`,
+      r.emailSent ? '"Yes"' : '"No"',
+      r.attended ? '"Yes"' : '"No"',
+      `"${safeStr(customStr)}"`,
+      `"${safeStr(r.createdAt)}"`
     ];
     csvRows.push(row.join(','));
   });
 
-  const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+  // Added BOM (\uFEFF) so Excel opens UTF-8 correctly
+  const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
