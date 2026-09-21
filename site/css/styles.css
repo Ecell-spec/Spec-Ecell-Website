@@ -1472,20 +1472,25 @@ select option:checked,
 }
 
 .admin-navbar {
-  width: 100%;
+  width: max-content;
+  max-width: 95%;
   height: 4rem;
   background: rgba(15, 23, 42, 0.85);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--admin-border);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 2rem;
   display: flex;
   flex-direction: row;
   align-items: center;
   position: fixed;
-  top: 0; left: 0;
+  top: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 100;
   padding: 0 1.5rem;
   box-sizing: border-box;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
 }
 
 .admin-navbar-brand-text,
@@ -1544,7 +1549,6 @@ select option:checked,
 .admin-navbar-links a.active {
   color: var(--admin-primary);
   border-bottom: 2px solid var(--admin-primary);
-  border-radius: 0.5rem 0.5rem 0 0;
   background: linear-gradient(135deg, rgba(251,191,36,0.15) 0%, rgba(251,191,36,0.05) 100%);
 }
 
@@ -1556,9 +1560,9 @@ select option:checked,
 
 .admin-main {
   flex: 1;
-  margin-top: 4rem; /* offset for fixed navbar */
+  margin-top: 6rem; /* offset for floating fixed navbar */
   padding: 2.5rem;
-  min-height: calc(100vh - 4rem);
+  min-height: calc(100vh - 6rem);
   background: var(--admin-bg);
   box-sizing: border-box;
   max-width: 100%;
@@ -1841,8 +1845,12 @@ select option:checked,
 
 /* Mobile Devices (<= 768px) */
 @media (max-width: 768px) {
-  .admin-mobile-bar {
+  .admin-navbar {
     display: flex;
+    padding: 0 1rem;
+    width: 95%;
+    border-radius: 1.5rem;
+    top: 1rem;
   }
 
   /* Sidebar on mobile: starts hidden off-screen, same as desktop toggle */
