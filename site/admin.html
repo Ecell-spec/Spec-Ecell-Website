@@ -1808,7 +1808,7 @@ function parseAndShowCSVImport(text) {
     document.body.appendChild(modal);
   }
 
-  const eventOptions = cmsEvents.map(e => `<option value="${e.title}">${e.title}</option>`).join('');
+  const eventOptions = cmsEvents.map(e => `<option value="${e.id}" data-title="${e.title.replace(/"/g, '&quot;')}">${e.title}</option>`).join('');
   const previewRows = rows.slice(0, 8).map((r, i) => `
     <tr style="font-size:0.75rem;border-bottom:1px solid rgba(255,255,255,0.05);">
       <td style="padding:0.4rem 0.5rem;color:#a3a3a3;">${i+1}</td>
@@ -1888,8 +1888,10 @@ function parseAndShowCSVImport(text) {
   modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
 
   document.getElementById('csvImportConfirmBtn').addEventListener('click', async () => {
-    const eventTitle = document.getElementById('csv_event').value;
-    if (!eventTitle) { alert('Please select an event first.'); return; }
+    const eventSelect = document.getElementById('csv_event');
+    const eventId = eventSelect.value;
+    if (!eventId) { alert('Please select an event first.'); return; }
+    const eventTitle = eventSelect.options[eventSelect.selectedIndex].getAttribute('data-title');
 
     const payMethod = document.getElementById('csv_payMethod').value;
     const overrideAmount = document.getElementById('csv_amount').value;
@@ -1913,6 +1915,7 @@ function parseAndShowCSVImport(text) {
         branch: row.branch,
         college: row.college,
         teamName: row.teamName,
+        eventId,
         eventTitle,
         ticketPrice: amount,
         paymentMethod: payMethod,
