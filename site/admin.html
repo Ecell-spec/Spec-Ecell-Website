@@ -2731,7 +2731,7 @@ window.exportFilteredCSV = () => {
       `"${safeStr(r.teamMembers)}"`,
       `"${safeStr(r.ticketPrice || 0)}"`,
       `"${safeStr(r.utrNumber)}"`,
-      `"${safeStr(r.screenshotUrl)}"`,
+      `"${safeStr(r.screenshotUrl && r.screenshotUrl.startsWith('data:') ? '[Base64 Image Attached]' : r.screenshotUrl)}"`,
       `"${safeStr(r.paymentStatus || (r.isPaidEvent ? 'UNVERIFIED' : 'PAID'))}"`,
       `"${safeStr(r.status || 'PENDING')}"`,
       r.emailSent ? '"Yes"' : '"No"',
