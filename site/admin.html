@@ -1749,13 +1749,14 @@ function parseCSV(text) {
       } else if (ch === ',') {
         cols.push(cur.trim());
         cur = '';
-      } else if (ch === '\n') {
+      } else if (ch === '\n' || ch === '\r') {
         cols.push(cur.trim());
         if (cols.some(c => c !== '')) rows.push(cols);
         cols = [];
         cur = '';
-      } else if (ch === '\r' && nextCh === '\n') {
-        // Ignore \r, let next \n trigger row push
+        if (ch === '\r' && nextCh === '\n') {
+          i++; // skip the \n
+        }
       } else {
         cur += ch;
       }
@@ -1789,6 +1790,7 @@ function normalizeCSVRow(row) {
     college:   get('college', 'institution', 'school'),
     teamName:  get('team name', 'team', 'teamname'),
     amount:    get('amount', 'fee', 'ticket price', 'amount paid', 'price'),
+    utrNumber: get('transaction id', 'utr', 'utr number', 'transaction', 'payment id', 'reference number'),
     notes:     get('notes', 'note', 'remarks', 'comments'),
   };
 }
@@ -1916,7 +1918,7 @@ function parseAndShowCSVImport(text) {
         paymentMethod: payMethod,
         paymentStatus: 'PAID',
         isPaidEvent: amount > 0,
-        utrNumber: payMethod === 'Cash' ? 'CASH-PAYMENT' : '',
+        utrNumber: row.utrNumber ? row.utrNumber : (payMethod === 'Cash' ? 'CASH-PAYMENT' : ''),
         notes: row.notes,
         confirmationCode,
         status: 'APPROVED',
