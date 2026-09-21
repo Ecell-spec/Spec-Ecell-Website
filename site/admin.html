@@ -202,58 +202,17 @@ onAuthChange(user => {
   router();
 });
 
-// Render sidebar and mobile navigation drawer
-function renderSidebar(currentHash) {
-  // Mobile Top Navigation Bar
-  let mobileBar = document.getElementById('adminMobileBar');
-  if (!mobileBar) {
-    mobileBar = document.createElement('div');
-    mobileBar.id = 'adminMobileBar';
-    mobileBar.className = 'admin-mobile-bar';
-    document.body.prepend(mobileBar);
-  }
-  mobileBar.style.display = 'flex';
-  mobileBar.innerHTML = `
-    <div style="display:flex;align-items:center;gap:0.75rem;">
-      <button class="admin-mobile-menu-btn" id="adminMobileMenuBtn" aria-label="Toggle menu">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
-      </button>
-      <div style="display:flex;align-items:center;gap:0.5rem;">
-        <img src="images/logo.png" alt="Logo" style="width:22px;height:22px;">
-        <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:0.875rem;text-transform:uppercase;color:#fff;letter-spacing:0.04em;">SPEC CMS</span>
-      </div>
-    </div>
-  `;
-
-  // Backdrop overlay for mobile drawer
-  let backdrop = document.getElementById('adminSidebarBackdrop');
-  if (!backdrop) {
-    backdrop = document.createElement('div');
-    backdrop.id = 'adminSidebarBackdrop';
-    backdrop.className = 'admin-sidebar-backdrop';
-    document.body.appendChild(backdrop);
-    backdrop.addEventListener('click', () => {
-      document.body.classList.remove('sidebar-mobile-open');
-    });
-  }
-
-  const menuBtn = document.getElementById('adminMobileMenuBtn');
-  if (menuBtn) {
-    menuBtn.onclick = () => {
-      // Same toggle as desktop: slide sidebar off/on screen
-      document.body.classList.toggle('sidebar-hidden');
-    };
-  }
-
-  let sidebar = document.getElementById('spaAdminSidebar');
-  if (!sidebar) {
-    sidebar = document.createElement('div');
-    sidebar.id = 'spaAdminSidebar';
-    sidebar.className = 'admin-sidebar';
-    document.body.prepend(sidebar);
+// Render top navigation bar
+function renderNavbar(currentHash) {
+  let navbar = document.getElementById('spaAdminNavbar');
+  if (!navbar) {
+    navbar = document.createElement('div');
+    navbar.id = 'spaAdminNavbar';
+    navbar.className = 'admin-navbar';
+    document.body.prepend(navbar);
   }
   
-  sidebar.style.display = 'flex';
+  navbar.style.display = 'flex';
   document.body.classList.add('admin-body');
 
   const menu = [
@@ -269,39 +228,30 @@ function renderSidebar(currentHash) {
     { label: 'Settings', hash: '#/settings', icon: Icons.settings },
   ];
 
-  sidebar.innerHTML = `
-    <div class="sidebar-header">
+  navbar.innerHTML = `
+    <div class="admin-navbar-header">
       <div style="display:flex;align-items:center;gap:0.75rem;">
         <img src="images/logo.png" alt="E-CELL Logo" style="width:24px;height:24px;">
-        <span class="sidebar-brand-text" style="font-family:'Space Grotesk',sans-serif;font-weight:700;text-transform:uppercase;font-size:0.875rem;letter-spacing:0.05em;color:#fff;">CMS Portal</span>
+        <span class="admin-navbar-brand-text" style="font-family:'Space Grotesk',sans-serif;font-weight:700;text-transform:uppercase;font-size:0.875rem;letter-spacing:0.05em;color:#fff;">CMS Portal</span>
       </div>
     </div>
-    <ul class="sidebar-links">
+    <ul class="admin-navbar-links">
       ${menu.map(m => `
         <li>
-          <a href="${m.hash}" class="${currentHash === m.hash ? 'active' : ''}">
+          <a href="${m.hash}" class="${currentHash === m.hash ? 'active' : ''}" title="${m.label}">
             ${m.icon}
-            <span class="sidebar-link-text">${m.label}</span>
+            <span class="admin-navbar-link-text">${m.label}</span>
           </a>
         </li>
       `).join('')}
     </ul>
-    <div class="sidebar-footer">
-      <a href="#" id="spaLogoutBtn" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;color:var(--admin-text-muted);font-size:0.875rem;text-decoration:none;">
+    <div class="admin-navbar-footer">
+      <a href="#" id="spaLogoutBtn" style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0.75rem;color:var(--admin-text-muted);font-size:0.875rem;text-decoration:none;" title="Sign Out">
         ${Icons.logout}
-        <span class="sidebar-link-text">Sign Out</span>
+        <span class="admin-navbar-link-text">Sign Out</span>
       </a>
     </div>
   `;
-
-  // Auto-close sidebar on mobile navigation click
-  sidebar.querySelectorAll('.sidebar-links a').forEach(a => {
-    a.addEventListener('click', () => {
-      if (window.innerWidth <= 768) {
-        document.body.classList.add('sidebar-hidden');
-      }
-    });
-  });
 
   document.getElementById('spaLogoutBtn').addEventListener('click', async (e) => {
     e.preventDefault();
@@ -310,16 +260,12 @@ function renderSidebar(currentHash) {
       window.location.hash = '#/';
     }
   });
-
 }
 
 function hideLayout() {
-  const sidebar = document.getElementById('spaAdminSidebar');
-  if (sidebar) sidebar.style.display = 'none';
-  const mobileBar = document.getElementById('adminMobileBar');
-  if (mobileBar) mobileBar.style.display = 'none';
+  const navbar = document.getElementById('spaAdminNavbar');
+  if (navbar) navbar.style.display = 'none';
   document.body.classList.remove('admin-body');
-  document.body.classList.remove('sidebar-hidden');
 }
 
 // ── Views ──────────────────────────────────────────────────────────
@@ -3138,8 +3084,8 @@ async function router() {
     return;
   }
 
-  // Active admin session, render sidebar frame and matching views
-  renderSidebar(hash);
+  // Active admin session, render navbar and matching views
+  renderNavbar(hash);
 
   if (hash === '#/' || hash === '') {
     root.innerHTML = await DashboardView();
