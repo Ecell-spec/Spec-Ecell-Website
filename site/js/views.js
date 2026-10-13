@@ -1326,7 +1326,7 @@ function renderBlogsFeed() {
             <div class="collapsed-title-overlay" style="position:absolute;bottom:1.5rem;left:1.5rem;right:1.5rem;z-index:10;pointer-events:none;display:${isExpanded ? 'none' : 'block'};">
               <h3 class="font-display font-bold text-white" style="font-size:clamp(1.25rem, 3vw, 1.75rem);line-height:1.2;margin-bottom:0.5rem;">${post.title}</h3>
               <div style="display:flex;align-items:center;gap:0.75rem;font-size:0.75rem;color:#d4d4d4;">
-                <span style="display:flex;align-items:center;gap:0.25rem;">${Icons.calendar} ${new Date(post.createdAt).toLocaleDateString()}</span>
+                <span style="display:flex;align-items:center;gap:0.25rem;">${Icons.calendar} ${new Date(post.publishDate || post.createdAt).toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'})}</span>
                 <span style="width:4px;height:4px;border-radius:50%;background:#d4d4d4;"></span>
                 <span style="display:flex;align-items:center;gap:0.25rem;">${Icons.clock} ${post.readTime || '5 min read'}</span>
               </div>
@@ -1337,7 +1337,7 @@ function renderBlogsFeed() {
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:1rem;border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:1.5rem;font-size:0.75rem;color:#a3a3a3;">
                 <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
-                  <span style="display:flex;align-items:center;gap:0.25rem;">${Icons.calendar} ${new Date(post.createdAt).toLocaleDateString()}</span>
+                  <span style="display:flex;align-items:center;gap:0.25rem;">${Icons.calendar} ${new Date(post.publishDate || post.createdAt).toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'})}</span>
                   <span>🧑 ${post.authorName || 'E-Cell Team'}</span>
                   <span>${Icons.clock} ${post.readTime || '5 min read'}</span>
                 </div>
@@ -1352,7 +1352,10 @@ function renderBlogsFeed() {
 
             <div style="display:flex;justify-content:space-between;align-items:center;padding-top:1rem;border-top:1px solid rgba(255,255,255,0.1);font-size:0.75rem;color:#737373;">
               <span style="font-family:monospace;text-transform:uppercase;letter-spacing:0.05em;color:#fff;">🔖 ${post.category || 'Article'}</span>
-              <button class="close-article-btn-footer" style="background:none;border:none;color:#fff;cursor:pointer;font-weight:600;text-transform:uppercase;">Close Article ↑</button>
+              <div style="display:flex;align-items:center;gap:0.75rem;">
+                <button class="share-article-btn" data-id="${post.id}" style="background:rgba(96,165,250,0.12);border:1px solid rgba(96,165,250,0.35);border-radius:9999px;color:#60a5fa;font-size:0.7rem;font-weight:600;padding:0.35rem 0.9rem;cursor:pointer;text-transform:uppercase;letter-spacing:0.05em;">🔗 Share</button>
+                <button class="close-article-btn-footer" style="background:none;border:none;color:#fff;cursor:pointer;font-weight:600;text-transform:uppercase;">Close Article ↑</button>
+              </div>
             </div>
           </div>
         </div>
@@ -1381,6 +1384,28 @@ function renderBlogsFeed() {
         renderBlogsFeed();
       });
     });
+
+    // Share button — copies direct blog URL
+    const shareBtn = card.querySelector('.share-article-btn');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        const blogUrl = `${location.origin}${location.pathname}#/blogs?id=${post.id}`;
+        try {
+          await navigator.clipboard.writeText(blogUrl);
+          shareBtn.textContent = '✅ Link Copied!';
+        } catch {
+          const tmp = document.createElement('textarea');
+          tmp.value = blogUrl;
+          document.body.appendChild(tmp);
+          tmp.select();
+          document.execCommand('copy');
+          document.body.removeChild(tmp);
+          shareBtn.textContent = '✅ Link Copied!';
+        }
+        setTimeout(() => { shareBtn.textContent = '🔗 Share'; }, 3000);
+      });
+    }
   });
 }
 let expandedId = null;

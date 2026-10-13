@@ -771,22 +771,27 @@ function renderBlogsTable() {
   const tbody = document.getElementById('blogsCMSBody');
   if (!tbody) return;
   if (cmsBlogs.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">No blogs written.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;">No blogs written.</td></tr>`;
     return;
   }
-  tbody.innerHTML = cmsBlogs.map((b, idx) => `
+  tbody.innerHTML = cmsBlogs.map((b, idx) => {
+    const pubDate = b.publishDate ? new Date(b.publishDate).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : (b.createdAt ? new Date(b.createdAt).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : 'N/A');
+    const blogUrl = `${location.origin}${location.pathname.replace('admin.html','index.html')}#/blogs?id=${b.id}`;
+    return `
     <tr>
       <td>${idx+1}</td>
       <td style="font-weight:600;">${b.title}</td>
       <td>${b.authorName || 'N/A'}</td>
       <td>${b.category || 'N/A'}</td>
+      <td style="font-size:0.8rem;white-space:nowrap;">${pubDate}</td>
       <td><span class="badge ${b.status === 'PUBLISHED' ? 'badge-success' : 'badge-warning'}">${b.status || 'DRAFT'}</span></td>
-      <td>
+      <td style="white-space:nowrap;">
         <button class="admin-btn admin-btn-secondary admin-btn-sm edit-blog" data-id="${b.id}">Edit</button>
         <button class="admin-btn admin-btn-danger admin-btn-sm delete-blog" data-id="${b.id}">Delete</button>
+        <button class="admin-btn admin-btn-sm share-blog" data-id="${b.id}" data-url="${blogUrl}" style="background:rgba(96,165,250,0.15);border:1px solid rgba(96,165,250,0.4);color:#60a5fa;" title="Copy share link">🔗 Share</button>
       </td>
     </tr>
-  `).join('');
+  `}).join('');
 
   tbody.querySelectorAll('.edit-blog').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -804,6 +809,31 @@ function renderBlogsTable() {
         form.querySelector('[name="coverImage"]').value = b.coverImage || '';
         form.querySelector('[name="excerpt"]').value = b.excerpt || '';
         form.querySelector('[name="content"]').value = b.content || '';
+        form.querySelector('[name="publishDate"]').value = b.publishDate ? b.publishDate.split('T')[0] : (b.createdAt ? b.createdAt.split('T')[0] : '');
+
+        // Show share link preview for existing posts
+        const sharePreview = document.getElementById('blogSharePreview');
+        const shareInput = document.getElementById('blogShareUrlInput');
+        const copyBtn = document.getElementById('copyShareUrlBtn');
+        if (sharePreview && shareInput) {
+          const blogUrl = `${location.origin}${location.pathname.replace('admin.html','index.html')}#/blogs?id=${b.id}`;
+          shareInput.value = blogUrl;
+          sharePreview.style.display = 'block';
+          if (copyBtn && !copyBtn.dataset.bound) {
+            copyBtn.dataset.bound = 'true';
+            copyBtn.addEventListener('click', async () => {
+              try {
+                await navigator.clipboard.writeText(shareInput.value);
+                copyBtn.textContent = '✅ Copied!';
+              } catch {
+                shareInput.select();
+                document.execCommand('copy');
+                copyBtn.textContent = '✅ Copied!';
+              }
+              setTimeout(() => { copyBtn.textContent = 'Copy Link'; }, 2500);
+            });
+          }
+        }
       }
     });
   });
@@ -819,6 +849,28 @@ function renderBlogsTable() {
       }
     });
   });
+
+  // Share button — copies direct blog link to clipboard
+  tbody.querySelectorAll('.share-blog').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const url = btn.dataset.url;
+      try {
+        await navigator.clipboard.writeText(url);
+        btn.textContent = '✅ Copied!';
+        setTimeout(() => { btn.textContent = '🔗 Share'; }, 2500);
+      } catch {
+        // Fallback for older browsers
+        const tmp = document.createElement('textarea');
+        tmp.value = url;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+        btn.textContent = '✅ Copied!';
+        setTimeout(() => { btn.textContent = '🔗 Share'; }, 2500);
+      }
+    });
+  });
 }
 
 async function BlogsView() {
@@ -831,6 +883,13 @@ async function BlogsView() {
         currentEditId = null;
         document.getElementById('blogModalTitle').textContent = 'Add Blog Post';
         document.getElementById('blogForm').reset();
+        // Set today as default publish date
+        const today = new Date().toISOString().split('T')[0];
+        const pdInput = document.querySelector('[name="publishDate"]');
+        if (pdInput) pdInput.value = today;
+        // Hide share preview for new posts
+        const sharePreview = document.getElementById('blogSharePreview');
+        if (sharePreview) sharePreview.style.display = 'none';
         document.getElementById('blogModal').classList.add('open');
       });
 
@@ -840,6 +899,7 @@ async function BlogsView() {
       document.getElementById('blogForm').addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const form = ev.target;
+        const rawPublishDate = form.querySelector('[name="publishDate"]').value;
         const data = {
           title: form.querySelector('[name="title"]').value.trim(),
           category: form.querySelector('[name="category"]').value.trim(),
@@ -849,8 +909,11 @@ async function BlogsView() {
           coverImage: formatImageUrl(form.querySelector('[name="coverImage"]').value.trim()) || 'images/gallery/gallery-1.jpg',
           excerpt: form.querySelector('[name="excerpt"]').value.trim(),
           content: form.querySelector('[name="content"]').value.trim(),
+          publishDate: rawPublishDate ? new Date(rawPublishDate).toISOString() : new Date().toISOString(),
         };
 
+        const saveBtn = form.querySelector('[type="submit"]');
+        saveBtn.disabled = true; saveBtn.textContent = 'Saving...';
         try {
           if (currentEditId) {
             await update('blogs', currentEditId, data);
@@ -861,6 +924,7 @@ async function BlogsView() {
           cmsBlogs = await getAll('blogs', { orderByField: 'createdAt', orderDir: 'desc' });
           renderBlogsTable();
         } catch (err) { console.error(err); alert("Action failed: " + err.message); }
+        finally { saveBtn.disabled = false; saveBtn.textContent = 'Save Post'; }
       });
     } catch (err) { console.error(err); alert("Action failed: " + err.message); }
   }, 50);
@@ -877,8 +941,8 @@ async function BlogsView() {
         </div>
         <div class="admin-table-container">
           <table class="admin-table">
-            <thead><tr><th>#</th><th>Title</th><th>Author</th><th>Category</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody id="blogsCMSBody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
+            <thead><tr><th>#</th><th>Title</th><th>Author</th><th>Category</th><th>Published</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="blogsCMSBody"><tr><td colspan="7" style="text-align:center;">Loading...</td></tr></tbody>
           </table>
         </div>
       </main>
@@ -896,12 +960,29 @@ async function BlogsView() {
               <div class="form-group"><label>Author Name *</label><input type="text" name="authorName" required></div>
             </div>
             <div class="grid grid-cols-2 gap-4">
-              <div class="form-group"><label>Read Time</label><input type="text" name="readTime"></div>
+              <div class="form-group"><label>Read Time</label><input type="text" name="readTime" placeholder="e.g. 5 min read"></div>
               <div class="form-group"><label>Status *</label><select name="status"><option value="DRAFT">DRAFT</option><option value="PUBLISHED" selected>PUBLISHED</option></select></div>
             </div>
-            <div class="form-group"><label>Cover Image URL</label><input type="text" name="coverImage"></div>
-            <div class="form-group"><label>Excerpt / Hook *</label><input type="text" name="excerpt" required></div>
-            <div class="form-group"><label>Content *</label><textarea name="content" rows="6" required></textarea></div>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="form-group">
+                <label>Publishing Date *</label>
+                <input type="date" name="publishDate" required>
+                <span style="font-size:0.72rem;color:var(--admin-text-muted);margin-top:0.35rem;display:block;">Date shown to readers on the website</span>
+              </div>
+              <div class="form-group"><label>Cover Image URL</label><input type="text" name="coverImage" placeholder="Google Drive link or direct URL"></div>
+            </div>
+            <div class="form-group"><label>Excerpt / Hook *</label><input type="text" name="excerpt" required placeholder="A short teaser that appears on the blog listing"></div>
+            <div class="form-group"><label>Content *</label><textarea name="content" rows="6" required placeholder="Full article content..."></textarea></div>
+
+            <!-- Share Link Preview -->
+            <div id="blogSharePreview" style="display:none;border:1px solid rgba(96,165,250,0.3);border-radius:0.75rem;padding:1rem;background:rgba(96,165,250,0.06);">
+              <p style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:#60a5fa;font-weight:600;margin-bottom:0.5rem;">🔗 Share This Post</p>
+              <div style="display:flex;gap:0.5rem;align-items:center;">
+                <input type="text" id="blogShareUrlInput" readonly style="flex:1;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.5rem;padding:0.4rem 0.75rem;color:#a3a3a3;font-size:0.75rem;font-family:monospace;" value="">
+                <button type="button" id="copyShareUrlBtn" class="admin-btn admin-btn-secondary admin-btn-sm" style="white-space:nowrap;">Copy Link</button>
+              </div>
+            </div>
+
             <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:2rem;">
               <button type="button" class="admin-btn admin-btn-secondary" id="blogCancelBtn">Cancel</button>
               <button type="submit" class="admin-btn admin-btn-primary">Save Post</button>

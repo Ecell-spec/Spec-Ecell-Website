@@ -1,262 +1,266 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="referrer" content="no-referrer">
   <title>SPEC E-Cell — Entrepreneurship Cell</title>
-  <meta name="description" content="SPEC E-Cell: Empowering the next generation of innovators and entrepreneurs at SPEC Hyderabad.">
+  <meta name="description"
+    content="SPEC E-Cell: Empowering the next generation of innovators and entrepreneurs at SPEC Hyderabad.">
   <link rel="icon" href="images/logo.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css?v=1.6">
 </head>
+
 <body>
   <div id="app-root">
-    <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;color:#a3a3a3;font-size:0.875rem;">
-      <div style="width:8px;height:8px;border-radius:50%;background:#fff;margin-right:0.75rem;animation:pulse 1.5s infinite;"></div>
+    <div
+      style="display:flex;align-items:center;justify-content:center;min-height:100vh;color:#a3a3a3;font-size:0.875rem;">
+      <div
+        style="width:8px;height:8px;border-radius:50%;background:#fff;margin-right:0.75rem;animation:pulse 1.5s infinite;">
+      </div>
       Loading SPEC E-Cell...
     </div>
   </div>
 
-<script>
-if ('scrollRestoration' in history) {
-  history.scrollRestoration = 'manual';
-}
-
-const PROJECT = 'e-cell-website-94d58';
-const FSBASE  = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
-
-// Convert Firestore REST response field → plain JS value
-function parseField(val) {
-  if (!val) return null;
-  if (val.stringValue  !== undefined) return val.stringValue;
-  if (val.integerValue !== undefined) return Number(val.integerValue);
-  if (val.doubleValue  !== undefined) return Number(val.doubleValue);
-  if (val.booleanValue !== undefined) return val.booleanValue;
-  if (val.arrayValue)  return (val.arrayValue.values || []).map(parseField);
-  if (val.mapValue)    return parseDoc(val.mapValue.fields || {});
-  return null;
-}
-function extractDriveId(url) {
-  if (!url) return null;
-  const str = String(url).trim();
-  if (!str) return null;
-  let m = str.match(/\/d\/([a-zA-Z0-9_-]{25,})/);
-  if (m && m[1]) return m[1];
-  m = str.match(/[?&]id=([a-zA-Z0-9_-]{25,})/);
-  if (m && m[1]) return m[1];
-  m = str.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || str.match(/\/d\/([a-zA-Z0-9_-]+)/) || str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-  if (m && m[1]) return m[1];
-  if (/^[a-zA-Z0-9_-]{25,}$/.test(str)) return str;
-  return null;
-}
-
-function formatImageUrl(url) {
-  if (!url) return '';
-  const str = String(url).trim();
-  const driveId = extractDriveId(str);
-  if (driveId) {
-    return 'https://lh3.googleusercontent.com/d/' + driveId;
-  }
-  return str;
-}
-
-function parseDoc(fields) {
-  const out = {};
-  for (const k in fields) {
-    let v = parseField(fields[k]);
-    if (typeof v === 'string') {
-      const driveId = extractDriveId(v);
-      if (driveId) {
-        v = 'https://lh3.googleusercontent.com/d/' + driveId;
-      }
+  <script>
+    if ('scrollRestoration' in history) {
+      history.scrollRestoration = 'manual';
     }
-    out[k] = v;
-  }
-  return out;
-}
 
-async function fsGetCollection(col, { orderBy, orderDir, limit } = {}) {
-  try {
-    let url = FSBASE + '/' + col;
-    const params = [];
-    if (orderBy)  params.push('orderBy=' + encodeURIComponent(orderBy + (orderDir === 'desc' ? ' desc' : '')));
-    if (limit)    params.push('pageSize=' + limit);
-    if (params.length) url += '?' + params.join('&');
-    const r = await fetch(url);
-    const d = await r.json();
-    if (!d.documents) return [];
-    return d.documents.map(doc => ({ id: doc.name.split('/').pop(), ...parseDoc(doc.fields) }));
-  } catch(e) { console.error('Firestore GET ' + col, e); return []; }
-}
+    const PROJECT = 'e-cell-website-94d58';
+    const FSBASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
 
-async function fsGetDoc(col, docId) {
-  try {
-    const r = await fetch(FSBASE + '/' + col + '/' + docId);
-    const d = await r.json();
-    if (d.error) return null;
-    return { id: docId, ...parseDoc(d.fields || {}) };
-  } catch(e) { console.error('Firestore GET doc', e); return null; }
-}
+    // Convert Firestore REST response field → plain JS value
+    function parseField(val) {
+      if (!val) return null;
+      if (val.stringValue !== undefined) return val.stringValue;
+      if (val.integerValue !== undefined) return Number(val.integerValue);
+      if (val.doubleValue !== undefined) return Number(val.doubleValue);
+      if (val.booleanValue !== undefined) return val.booleanValue;
+      if (val.arrayValue) return (val.arrayValue.values || []).map(parseField);
+      if (val.mapValue) return parseDoc(val.mapValue.fields || {});
+      return null;
+    }
+    function extractDriveId(url) {
+      if (!url) return null;
+      const str = String(url).trim();
+      if (!str) return null;
+      let m = str.match(/\/d\/([a-zA-Z0-9_-]{25,})/);
+      if (m && m[1]) return m[1];
+      m = str.match(/[?&]id=([a-zA-Z0-9_-]{25,})/);
+      if (m && m[1]) return m[1];
+      m = str.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || str.match(/\/d\/([a-zA-Z0-9_-]+)/) || str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (m && m[1]) return m[1];
+      if (/^[a-zA-Z0-9_-]{25,}$/.test(str)) return str;
+      return null;
+    }
 
-// Build Firestore REST value from JS primitive
-function toFsValue(v) {
-  if (typeof v === 'string')  return { stringValue: v };
-  if (typeof v === 'number')  return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
-  if (typeof v === 'boolean') return { booleanValue: v };
-  if (Array.isArray(v))       return { arrayValue: { values: v.map(toFsValue) } };
-  if (v && typeof v === 'object') return { mapValue: { fields: toFsFields(v) } };
-  return { nullValue: null };
-}
-function toFsFields(obj) {
-  const f = {};
-  for (const k in obj) f[k] = toFsValue(obj[k]);
-  return f;
-}
+    function formatImageUrl(url) {
+      if (!url) return '';
+      const str = String(url).trim();
+      const driveId = extractDriveId(str);
+      if (driveId) {
+        return 'https://lh3.googleusercontent.com/d/' + driveId;
+      }
+      return str;
+    }
 
-// Check if a UTR number has already been registered (prevents fraudulent duplicate payments)
-async function checkDuplicateUTR(utr) {
-  if (!utr) return false;
-  const clean = String(utr).replace(/[\s-]/g, '').trim();
-  if (!clean) return false;
-  
-  const uLower = String(utr).toLowerCase();
-  if (uLower.includes('cash') || uLower === 'na' || uLower === 'none') return false;
-
-  try {
-    const queryUrl = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents:runQuery';
-    const checkValue = async (val) => {
-      const resp = await fetch(queryUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          structuredQuery: {
-            from: [{ collectionId: 'registrations' }],
-            where: {
-              fieldFilter: {
-                field: { fieldPath: 'utrNumber' },
-                op: 'EQUAL',
-                value: { stringValue: val }
-              }
-            },
-            limit: 1
+    function parseDoc(fields) {
+      const out = {};
+      for (const k in fields) {
+        let v = parseField(fields[k]);
+        if (typeof v === 'string') {
+          const driveId = extractDriveId(v);
+          if (driveId) {
+            v = 'https://lh3.googleusercontent.com/d/' + driveId;
           }
-        })
-      });
-      const data = await resp.json();
-      return Array.isArray(data) && data.some(x => x.document);
-    };
-
-    if (await checkValue(clean)) return true;
-    if (clean !== String(utr).trim() && await checkValue(String(utr).trim())) return true;
-  } catch (err) {
-    console.warn('Duplicate UTR check error:', err);
-  }
-  return false;
-}
-
-// Compress image to base64 to store in Firestore (max 1MB limit)
-function compressImage(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = event => {
-      const img = new Image();
-      img.src = event.target.result;
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const MAX_WIDTH = 600;
-        const MAX_HEIGHT = 1000;
-        let width = img.width;
-        let height = img.height;
-        if (width > height) {
-          if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
-        } else {
-          if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; }
         }
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.6));
-      };
-      img.onerror = error => reject(error);
+        out[k] = v;
+      }
+      return out;
+    }
+
+    async function fsGetCollection(col, { orderBy, orderDir, limit } = {}) {
+      try {
+        let url = FSBASE + '/' + col;
+        const params = [];
+        if (orderBy) params.push('orderBy=' + encodeURIComponent(orderBy + (orderDir === 'desc' ? ' desc' : '')));
+        if (limit) params.push('pageSize=' + limit);
+        if (params.length) url += '?' + params.join('&');
+        const r = await fetch(url);
+        const d = await r.json();
+        if (!d.documents) return [];
+        return d.documents.map(doc => ({ id: doc.name.split('/').pop(), ...parseDoc(doc.fields) }));
+      } catch (e) { console.error('Firestore GET ' + col, e); return []; }
+    }
+
+    async function fsGetDoc(col, docId) {
+      try {
+        const r = await fetch(FSBASE + '/' + col + '/' + docId);
+        const d = await r.json();
+        if (d.error) return null;
+        return { id: docId, ...parseDoc(d.fields || {}) };
+      } catch (e) { console.error('Firestore GET doc', e); return null; }
+    }
+
+    // Build Firestore REST value from JS primitive
+    function toFsValue(v) {
+      if (typeof v === 'string') return { stringValue: v };
+      if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+      if (typeof v === 'boolean') return { booleanValue: v };
+      if (Array.isArray(v)) return { arrayValue: { values: v.map(toFsValue) } };
+      if (v && typeof v === 'object') return { mapValue: { fields: toFsFields(v) } };
+      return { nullValue: null };
+    }
+    function toFsFields(obj) {
+      const f = {};
+      for (const k in obj) f[k] = toFsValue(obj[k]);
+      return f;
+    }
+
+    // Check if a UTR number has already been registered (prevents fraudulent duplicate payments)
+    async function checkDuplicateUTR(utr) {
+      if (!utr) return false;
+      const clean = String(utr).replace(/[\s-]/g, '').trim();
+      if (!clean) return false;
+      try {
+        const queryUrl = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents:runQuery';
+        const checkValue = async (val) => {
+          const resp = await fetch(queryUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              structuredQuery: {
+                from: [{ collectionId: 'registrations' }],
+                where: {
+                  fieldFilter: {
+                    field: { fieldPath: 'utrNumber' },
+                    op: 'EQUAL',
+                    value: { stringValue: val }
+                  }
+                },
+                limit: 1
+              }
+            })
+          });
+          const data = await resp.json();
+          return Array.isArray(data) && data.some(x => x.document);
+        };
+
+        if (await checkValue(clean)) return true;
+        if (clean !== String(utr).trim() && await checkValue(String(utr).trim())) return true;
+      } catch (err) {
+        console.warn('Duplicate UTR check error:', err);
+      }
+      return false;
+    }
+
+    // Compress image to base64 to store in Firestore (max 1MB limit)
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = event => {
+          const img = new Image();
+          img.src = event.target.result;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const MAX_WIDTH = 600;
+            const MAX_HEIGHT = 1000;
+            let width = img.width;
+            let height = img.height;
+            if (width > height) {
+              if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+            } else {
+              if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; }
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.6));
+          };
+          img.onerror = error => reject(error);
+        };
+        reader.onerror = error => reject(error);
+      });
+    }
+
+    async function fsCreate(col, data) {
+      const body = { fields: toFsFields({ ...data, createdAt: new Date().toISOString() }) };
+      const r = await fetch(FSBASE + '/' + col, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const d = await r.json();
+      if (d.error) throw new Error(d.error.message);
+      return { id: d.name.split('/').pop(), ...data };
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  ICONS
+    // ═══════════════════════════════════════════════════════════════════
+    const IC = {
+      arrow: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>`,
+      chevron: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>`,
+      cal: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+      clock: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+      pin: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
+      spark: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>`,
+      send: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`,
+      help: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+      ig: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`,
+      li: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>`,
+      menu: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>`,
+      close: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
     };
-    reader.onerror = error => reject(error);
-  });
-}
 
-async function fsCreate(col, data) {
-  const body = { fields: toFsFields({ ...data, createdAt: new Date().toISOString() }) };
-  const r = await fetch(FSBASE + '/' + col, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
-  const d = await r.json();
-  if (d.error) throw new Error(d.error.message);
-  return { id: d.name.split('/').pop(), ...data };
-}
+    const SPIN = '<div style="display:flex;align-items:center;justify-content:center;padding:6rem 0;gap:0.75rem;color:#737373;font-size:0.8rem;"><span style="width:8px;height:8px;border-radius:50%;background:#444;display:inline-block;animation:pulse 1.2s infinite;"></span>Loading...</div>';
 
-// ═══════════════════════════════════════════════════════════════════
-//  ICONS
-// ═══════════════════════════════════════════════════════════════════
-const IC = {
-  arrow: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>`,
-  chevron: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>`,
-  cal: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
-  clock: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
-  pin: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
-  spark: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>`,
-  send: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`,
-  help: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
-  ig: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`,
-  li: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>`,
-  menu: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>`,
-  close: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
-};
+    // ═══════════════════════════════════════════════════════════════════
+    //  STATE
+    // ═══════════════════════════════════════════════════════════════════
+    let _events = [], _blogs = [], _team = [], _gallery = [], _registeredEvents = {}, _expandedBlog = null, _hovered = 0;
 
-const SPIN = '<div style="display:flex;align-items:center;justify-content:center;padding:6rem 0;gap:0.75rem;color:#737373;font-size:0.8rem;"><span style="width:8px;height:8px;border-radius:50%;background:#444;display:inline-block;animation:pulse 1.2s infinite;"></span>Loading...</div>';
+    // ═══════════════════════════════════════════════════════════════════
+    //  HELPERS
+    // ═══════════════════════════════════════════════════════════════════
+    function fmtDate(d) { try { return d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; } catch (e) { return d || ''; } }
 
-// ═══════════════════════════════════════════════════════════════════
-//  STATE
-// ═══════════════════════════════════════════════════════════════════
-let _events=[], _blogs=[], _team=[], _gallery=[], _registeredEvents={}, _expandedBlog=null, _hovered=0;
+    function revealObserver() {
+      const obs = new IntersectionObserver(entries => {
+        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+      }, { threshold: 0.08 });
+      document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+    }
 
-// ═══════════════════════════════════════════════════════════════════
-//  HELPERS
-// ═══════════════════════════════════════════════════════════════════
-function fmtDate(d) { try { return d ? new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : ''; } catch(e){ return d||''; } }
-
-function revealObserver() {
-  const obs = new IntersectionObserver(entries => {
-    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
-  }, { threshold: 0.08 });
-  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
-}
-
-// ═══════════════════════════════════════════════════════════════════
-//  NAVBAR + FOOTER
-// ═══════════════════════════════════════════════════════════════════
-function renderNavbar(hash) {
-  let nav = document.getElementById('spaNav');
-  if (!nav) { nav = document.createElement('nav'); nav.id='spaNav'; nav.className='navbar'; document.body.prepend(nav); }
-  nav.innerHTML = `
+    // ═══════════════════════════════════════════════════════════════════
+    //  NAVBAR + FOOTER
+    // ═══════════════════════════════════════════════════════════════════
+    function renderNavbar(hash) {
+      let nav = document.getElementById('spaNav');
+      if (!nav) { nav = document.createElement('nav'); nav.id = 'spaNav'; nav.className = 'navbar'; document.body.prepend(nav); }
+      nav.innerHTML = `
     <a href="#/" style="display:flex;align-items:center;gap:0.5rem;flex-shrink:0;">
       <img src="images/logo.png" alt="Logo" class="navbar-logo">
       <span class="navbar-brand">SPEC E-CELL</span>
     </a>
     <ul class="navbar-links" style="flex-shrink:0;">
-      <li><a href="#/"      class="${hash==='#/'||hash===''||hash==='#/contact'?'active':''}">Home</a></li>
-      <li><a href="#/about" class="${hash==='#/about'?'active':''}">About Us</a></li>
-      <li><a href="#/events"class="${hash==='#/events'?'active':''}">Events</a></li>
-      <li><a href="#/team"  class="${hash==='#/team'?'active':''}">Our Team</a></li>
-      <li><a href="#/blog"  class="${hash==='#/blog'?'active':''}">Blog</a></li>
+      <li><a href="#/"      class="${hash === '#/' || hash === '' || hash === '#/contact' ? 'active' : ''}">Home</a></li>
+      <li><a href="#/about" class="${hash === '#/about' ? 'active' : ''}">About Us</a></li>
+      <li><a href="#/events"class="${hash === '#/events' ? 'active' : ''}">Events</a></li>
+      <li><a href="#/team"  class="${hash === '#/team' ? 'active' : ''}">Our Team</a></li>
+      <li><a href="#/blog"  class="${hash === '#/blog' ? 'active' : ''}">Blog</a></li>
       <li><a href="#/contact">Contact</a></li>
     </ul>
     <button class="navbar-toggle" onclick="toggleMenu()">${IC.menu}</button>
   `;
-  let mm = document.getElementById('spaMobileMenu');
-  if (!mm) { mm=document.createElement('div'); mm.id='spaMobileMenu'; mm.className='mobile-menu'; document.body.prepend(mm); }
-  mm.innerHTML = `
+      let mm = document.getElementById('spaMobileMenu');
+      if (!mm) { mm = document.createElement('div'); mm.id = 'spaMobileMenu'; mm.className = 'mobile-menu'; document.body.prepend(mm); }
+      mm.innerHTML = `
     <button onclick="toggleMenu()" style="position:absolute;top:1.5rem;right:1.5rem;background:none;border:none;color:#fff;cursor:pointer;">${IC.close}</button>
     <a href="#/"      onclick="toggleMenu()">Home</a>
     <a href="#/about" onclick="toggleMenu()">About Us</a>
@@ -265,13 +269,13 @@ function renderNavbar(hash) {
     <a href="#/blog"  onclick="toggleMenu()">Blog</a>
     <a href="#/contact" onclick="toggleMenu()">Contact</a>
   `;
-}
-window.toggleMenu = () => { const m=document.getElementById('spaMobileMenu'); if(m) m.classList.toggle('open'); };
+    }
+    window.toggleMenu = () => { const m = document.getElementById('spaMobileMenu'); if (m) m.classList.toggle('open'); };
 
-function renderFooter() {
-  let ft = document.getElementById('spaFooter');
-  if (!ft) { ft=document.createElement('footer'); ft.id='spaFooter'; ft.className='footer'; document.body.appendChild(ft); }
-  ft.innerHTML = `
+    function renderFooter() {
+      let ft = document.getElementById('spaFooter');
+      if (!ft) { ft = document.createElement('footer'); ft.id = 'spaFooter'; ft.className = 'footer'; document.body.appendChild(ft); }
+      ft.innerHTML = `
     <div class="footer-grid">
       <div class="footer-brand">
         <h3>SPEC E-Cell</h3>
@@ -292,13 +296,13 @@ function renderFooter() {
       <span>&copy; ${new Date().getFullYear()} SPEC E-Cell. All rights reserved.</span>
       <span>Designed with premium craft</span>
     </div>`;
-}
+    }
 
-// ═══════════════════════════════════════════════════════════════════
-//  HOME VIEW
-// ═══════════════════════════════════════════════════════════════════
-function homeHTML() {
-  return `
+    // ═══════════════════════════════════════════════════════════════════
+    //  HOME VIEW
+    // ═══════════════════════════════════════════════════════════════════
+    function homeHTML() {
+      return `
   <section class="hero">
     <div class="hero-bg"><img src="images/SPEC-ECELL.png" alt="SPEC"><div class="hero-bg-overlay"></div></div>
   </section>
@@ -456,47 +460,47 @@ function homeHTML() {
       </div>
     </div>
   </section>`;
-}
+    }
 
-async function loadHome() {
-  renderMarquee('SPEC','marquee1');
-  renderMarquee('E-CELL','marquee2');
-  bindContactForm();
+    async function loadHome() {
+      renderMarquee('SPEC', 'marquee1');
+      renderMarquee('E-CELL', 'marquee2');
+      bindContactForm();
 
-  const [hp, events, blogs, gallery, team] = await Promise.all([
-    fsGetDoc('site_content','homepage'),
-    fsGetCollection('events',{orderBy:'createdAt',orderDir:'desc',limit:10}),
-    fsGetCollection('blogs',{orderBy:'createdAt',orderDir:'desc',limit:4}),
-    fsGetCollection('gallery',{orderBy:'order',limit:20}),
-    fsGetCollection('team_members',{limit:35}),
-  ]);
+      const [hp, events, blogs, gallery, team] = await Promise.all([
+        fsGetDoc('site_content', 'homepage'),
+        fsGetCollection('events', { orderBy: 'createdAt', orderDir: 'desc', limit: 10 }),
+        fsGetCollection('blogs', { orderBy: 'createdAt', orderDir: 'desc', limit: 4 }),
+        fsGetCollection('gallery', { orderBy: 'order', limit: 20 }),
+        fsGetCollection('team_members', { limit: 35 }),
+      ]);
 
-  _events=events; _blogs=blogs; _gallery=gallery; _team=team;
+      _events = events; _blogs = blogs; _gallery = gallery; _team = team;
 
-  // Hero text
-  if (hp && hp.hero) {
-    const t=document.getElementById('heroTitle'), s=document.getElementById('heroSub');
-    if (t && hp.hero.title) t.innerHTML = hp.hero.title.replace(/\n/g,'<br>');
-    if (s && hp.hero.subtitle) s.textContent = hp.hero.subtitle;
-  }
+      // Hero text
+      if (hp && hp.hero) {
+        const t = document.getElementById('heroTitle'), s = document.getElementById('heroSub');
+        if (t && hp.hero.title) t.innerHTML = hp.hero.title.replace(/\n/g, '<br>');
+        if (s && hp.hero.subtitle) s.textContent = hp.hero.subtitle;
+      }
 
-  // Live banner
-  const liveBanner = document.getElementById('liveBanner');
-  if (liveBanner) {
-    const safeStatus = (st) => (st || '').toLowerCase();
-    const now = new Date();
-    const isNotCompleted = (e) => {
-      const st = safeStatus(e.status);
-      if (st === 'completed') return false;
-      // Also hide events whose date has already passed (even if status wasn't updated)
-      if (e.date && new Date(e.date) < now && st !== 'live') return false;
-      return true;
-    };
-    const live = _events.find(e => safeStatus(e.status) === 'live') || _events.find(e => isNotCompleted(e));
-    if (live) {
-      const isLive = safeStatus(live.status) === 'live';
-      const dl = live.registrationDeadline||live.date||'2027-01-01';
-      liveBanner.innerHTML = `
+      // Live banner
+      const liveBanner = document.getElementById('liveBanner');
+      if (liveBanner) {
+        const safeStatus = (st) => (st || '').toLowerCase();
+        const now = new Date();
+        const isNotCompleted = (e) => {
+          const st = safeStatus(e.status);
+          if (st === 'completed') return false;
+          // Also hide events whose date has already passed (even if status wasn't updated)
+          if (e.date && new Date(e.date) < now && st !== 'live') return false;
+          return true;
+        };
+        const live = _events.find(e => safeStatus(e.status) === 'live') || _events.find(e => isNotCompleted(e));
+        if (live) {
+          const isLive = safeStatus(live.status) === 'live';
+          const dl = live.registrationDeadline || live.date || '2027-01-01';
+          liveBanner.innerHTML = `
         <a href="#/events" class="live-banner glass-card" style="display:block;padding:2rem 2.5rem;">
           ${live.bannerImage ? `<div style="position:absolute;inset:0;opacity:0.2;z-index:0;overflow:hidden;border-radius:inherit;"><img src="${live.bannerImage}" style="width:100%;height:100%;object-fit:cover;filter:grayscale(1);"><div style="position:absolute;inset:0;background:linear-gradient(to right,#000,rgba(0,0,0,0.7));"></div></div>` : ''}
           <div class="glass-corner">${IC.arrow}</div>
@@ -511,11 +515,11 @@ async function loadHome() {
                 `}
               </div>
               <h2 style="font-family:'Space Grotesk',sans-serif;font-size:clamp(1.5rem,4vw,3rem);font-weight:700;text-transform:uppercase;letter-spacing:-0.025em;margin-bottom:0.75rem;">${live.title}</h2>
-              <p style="color:#a3a3a3;font-size:0.875rem;line-height:1.6;margin-bottom:1rem;">${live.description||''}</p>
+              <p style="color:#a3a3a3;font-size:0.875rem;line-height:1.6;margin-bottom:1rem;">${live.description || ''}</p>
               <div style="display:flex;flex-wrap:wrap;gap:0.75rem;">
-                ${live.date?`<span class="info-chip">${IC.cal} ${fmtDate(live.date)}</span>`:''}
-                ${live.time?`<span class="info-chip">${IC.clock} ${live.time}</span>`:''}
-                ${live.venue?`<span class="info-chip">${IC.pin} ${live.venue}</span>`:''}
+                ${live.date ? `<span class="info-chip">${IC.cal} ${fmtDate(live.date)}</span>` : ''}
+                ${live.time ? `<span class="info-chip">${IC.clock} ${live.time}</span>` : ''}
+                ${live.venue ? `<span class="info-chip">${IC.pin} ${live.venue}</span>` : ''}
               </div>
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:1.5rem;flex-shrink:0;">
@@ -531,25 +535,25 @@ async function loadHome() {
             </div>
           </div>
         </a>`;
-      if (isLive) {
-        startCountdown('ctd', dl);
+          if (isLive) {
+            startCountdown('ctd', dl);
+          }
+        } else {
+          liveBanner.innerHTML = `<p style="color:#737373;text-align:center;padding:2rem;">Stay tuned for upcoming announcements!</p>`;
+        }
       }
-    } else {
-      liveBanner.innerHTML = `<p style="color:#737373;text-align:center;padding:2rem;">Stay tuned for upcoming announcements!</p>`;
-    }
-  }
 
-  // Support
-  const suppGrid = document.getElementById('suppGrid');
-  if (suppGrid) {
-    const leadership = [
-      { role: 'Chairman', photoUrl: 'images/support/chairman.jpg', link: 'https://www.spechyd.ac.in/management' },
-      { role: 'Secretary', photoUrl: 'images/support/secretary.jpg', link: 'https://www.spechyd.ac.in/management' },
-      { role: 'Academic Director', photoUrl: 'images/support/academic-director.jpg', link: 'https://www.spechyd.ac.in/management' },
-      { role: 'Administrative Director', photoUrl: 'images/support/administrative-director.jpg', link: 'https://www.spechyd.ac.in/management' },
-      { role: 'Principal', photoUrl: 'images/support/principal.jpg', link: 'https://www.spechyd.ac.in/principal' }
-    ];
-    suppGrid.innerHTML = leadership.map(l=>`
+      // Support
+      const suppGrid = document.getElementById('suppGrid');
+      if (suppGrid) {
+        const leadership = [
+          { role: 'Chairman', photoUrl: 'images/support/chairman.jpg', link: 'https://www.spechyd.ac.in/management' },
+          { role: 'Secretary', photoUrl: 'images/support/secretary.jpg', link: 'https://www.spechyd.ac.in/management' },
+          { role: 'Academic Director', photoUrl: 'images/support/academic-director.jpg', link: 'https://www.spechyd.ac.in/management' },
+          { role: 'Administrative Director', photoUrl: 'images/support/administrative-director.jpg', link: 'https://www.spechyd.ac.in/management' },
+          { role: 'Principal', photoUrl: 'images/support/principal.jpg', link: 'https://www.spechyd.ac.in/principal' }
+        ];
+        suppGrid.innerHTML = leadership.map(l => `
       <a href="${l.link}" target="_blank" class="people-card reveal" style="background:#111;text-decoration:none;display:block;">
         <img src="${l.photoUrl}" alt="${l.role}" loading="lazy" onerror="this.style.display='none'">
         <div class="people-card-overlay"></div>
@@ -558,164 +562,164 @@ async function loadHome() {
           <h3 style="font-family:'Space Grotesk',sans-serif;font-size:1.1rem;font-weight:700;color:#fff;margin:0;letter-spacing:0.05em;text-transform:uppercase;">${l.role}</h3>
         </div>
       </a>`).join('');
-  }
+      }
 
-  // Faculty
-  const facGrid = document.getElementById('facGrid');
-  if (facGrid) {
-    if (hp && hp.faculty && hp.faculty.length) {
-      facGrid.innerHTML = hp.faculty.map(f=>`
+      // Faculty
+      const facGrid = document.getElementById('facGrid');
+      if (facGrid) {
+        if (hp && hp.faculty && hp.faculty.length) {
+          facGrid.innerHTML = hp.faculty.map(f => `
         <div class="people-card reveal">
-          <img src="${f.photoUrl||'images/support/support-1.jpg'}" alt="${f.name}" loading="lazy">
+          <img src="${f.photoUrl || 'images/support/support-1.jpg'}" alt="${f.name}" loading="lazy">
           <div class="people-card-overlay"></div>
           <div class="glass-corner">${IC.arrow}</div>
-          <div class="people-card-info"><span class="people-role-badge">${f.role||f.title||''}</span><h3 style="font-size:1rem;font-weight:700;">${f.name}</h3></div>
+          <div class="people-card-info"><span class="people-role-badge">${f.role || f.title || ''}</span><h3 style="font-size:1rem;font-weight:700;">${f.name}</h3></div>
         </div>`).join('');
-    } else facGrid.innerHTML = `<p style="color:#737373;padding:2rem;">Coming soon.</p>`;
-  }
+        } else facGrid.innerHTML = `<p style="color:#737373;padding:2rem;">Coming soon.</p>`;
+      }
 
-  // Team collage
-  renderCollage();
+      // Team collage
+      renderCollage();
 
-  // Events summary
-  const evGrid = document.getElementById('evGrid');
-  if (evGrid) {
-    if (_events.length) {
-      evGrid.innerHTML = _events.slice(0,3).map(e=>{
-        const sStatus = (e.status || '').toLowerCase();
-        const live = sStatus === 'live';
-        const statusText = live ? 'Live' : (sStatus === 'upcoming' ? 'Upcoming' : 'Completed');
-        return `
+      // Events summary
+      const evGrid = document.getElementById('evGrid');
+      if (evGrid) {
+        if (_events.length) {
+          evGrid.innerHTML = _events.slice(0, 3).map(e => {
+            const sStatus = (e.status || '').toLowerCase();
+            const live = sStatus === 'live';
+            const statusText = live ? 'Live' : (sStatus === 'upcoming' ? 'Upcoming' : 'Completed');
+            return `
         <a href="#/events" class="glass-card reveal ev-img-part" style="width:100%;max-width:380px;display:block;border-radius:1.5rem;overflow:hidden;position:relative;background:#0d0d0d;text-decoration:none;">
           <div style="position:relative;min-height:20rem;overflow:hidden;background:#111;">
-            <img src="${e.bannerImage||'images/events/event-1.jpg'}" alt="${e.title}" onerror="this.style.display='none'" style="width:100%;height:100%;min-height:20rem;object-fit:cover;transition:transform 0.6s;">
+            <img src="${e.bannerImage || 'images/events/event-1.jpg'}" alt="${e.title}" onerror="this.style.display='none'" style="width:100%;height:100%;min-height:20rem;object-fit:cover;transition:transform 0.6s;">
             <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.92),rgba(0,0,0,0.4),transparent);pointer-events:none;"></div>
             <span style="position:absolute;top:1.5rem;left:1.5rem;background:#fff;color:#000;font-size:0.75rem;font-weight:700;padding:0.375rem 0.875rem;border-radius:9999px;display:flex;align-items:center;gap:0.4rem;text-transform:uppercase;">
-              ${live?'<span style="width:7px;height:7px;background:#10b981;border-radius:50%;display:inline-block;"></span>':''}${statusText}
+              ${live ? '<span style="width:7px;height:7px;background:#10b981;border-radius:50%;display:inline-block;"></span>' : ''}${statusText}
             </span>
             <div class="glass-corner">${IC.arrow}</div>
             <div style="position:absolute;bottom:1.5rem;left:1.5rem;right:1.5rem;z-index:10;pointer-events:none;">
               <h3 style="font-family:'Space Grotesk',sans-serif;font-weight:700;color:#fff;font-size:clamp(1.5rem,4vw,2.5rem);text-transform:uppercase;letter-spacing:-0.025em;margin-bottom:0.75rem;">${e.title}</h3>
               <div style="display:flex;flex-wrap:wrap;gap:0.75rem;">
-                ${e.date?'<span class="info-chip">'+IC.cal+' '+fmtDate(e.date)+'</span>':''}
-                ${e.time?'<span class="info-chip">'+IC.clock+' '+e.time+'</span>':''}
-                ${e.venue?'<span class="info-chip">'+IC.pin+' '+e.venue+'</span>':''}
+                ${e.date ? '<span class="info-chip">' + IC.cal + ' ' + fmtDate(e.date) + '</span>' : ''}
+                ${e.time ? '<span class="info-chip">' + IC.clock + ' ' + e.time + '</span>' : ''}
+                ${e.venue ? '<span class="info-chip">' + IC.pin + ' ' + e.venue + '</span>' : ''}
               </div>
               <div style="margin-top:0.75rem;font-size:0.75rem;color:#fff;opacity:0.7;font-weight:600;text-transform:uppercase;">Click to view details ${IC.arrow}</div>
             </div>
           </div>
         </a>`;
-      }).join('');
-    } else evGrid.innerHTML = `<p style="color:#737373;text-align:center;padding:2rem;">No events scheduled yet.</p>`;
-  }
+          }).join('');
+        } else evGrid.innerHTML = `<p style="color:#737373;text-align:center;padding:2rem;">No events scheduled yet.</p>`;
+      }
 
-  // Blogs summary
-  const blGrid = document.getElementById('blGrid');
-  if (blGrid) {
-    if (_blogs.length) {
-      blGrid.innerHTML = _blogs.slice(0,2).map(b=>`
+      // Blogs summary
+      const blGrid = document.getElementById('blGrid');
+      if (blGrid) {
+        if (_blogs.length) {
+          blGrid.innerHTML = _blogs.slice(0, 2).map(b => `
         <a href="#/blog" class="blog-card reveal">
-          <div class="blog-card-image"><img src="${b.coverImage||'images/gallery/gallery-1.jpg'}" alt="${b.title}" loading="lazy"></div>
-          <div class="blog-meta"><span>${fmtDate(b.createdAt)}</span><span class="blog-meta-dot"></span><span>${b.category||'Article'}</span></div>
+          <div class="blog-card-image"><img src="${b.coverImage || 'images/gallery/gallery-1.jpg'}" alt="${b.title}" loading="lazy"></div>
+          <div class="blog-meta"><span>${fmtDate(b.createdAt)}</span><span class="blog-meta-dot"></span><span>${b.category || 'Article'}</span></div>
           <h3 style="font-size:1.5rem;font-weight:700;font-family:'Space Grotesk',sans-serif;">${b.title}</h3>
         </a>`).join('');
-    } else blGrid.innerHTML = `<p style="color:#737373;text-align:center;padding:2rem;">No insights yet.</p>`;
-  }
+        } else blGrid.innerHTML = `<p style="color:#737373;text-align:center;padding:2rem;">No insights yet.</p>`;
+      }
 
-  // Gallery
-  const galGrid = document.getElementById('galGrid');
-  if (galGrid) {
-    if (_gallery.length) {
-      galGrid.innerHTML = _gallery.map((g,i)=>`<div class="masonry-item glass-card reveal"><img src="${g.imageUrl||g}" alt="Gallery ${i+1}" loading="lazy"></div>`).join('');
-    } else galGrid.innerHTML = `<p style="color:#737373;text-align:center;padding:2rem;">Gallery is empty.</p>`;
-  }
+      // Gallery
+      const galGrid = document.getElementById('galGrid');
+      if (galGrid) {
+        if (_gallery.length) {
+          galGrid.innerHTML = _gallery.map((g, i) => `<div class="masonry-item glass-card reveal"><img src="${g.imageUrl || g}" alt="Gallery ${i + 1}" loading="lazy"></div>`).join('');
+        } else galGrid.innerHTML = `<p style="color:#737373;text-align:center;padding:2rem;">Gallery is empty.</p>`;
+      }
 
-  // FAQ
-  const faqList = document.getElementById('faqList');
-  if (faqList) {
-    const faqs = hp && hp.faq && hp.faq.length ? hp.faq : [
-      {question:'How do I join SPEC E-Cell?',answer:'Fill out the membership form on our Contact page. We accept students from all departments.'},
-      {question:'What kind of support does E-Cell provide?',answer:'We provide mentorship, funding pathways, incubation support, and networking opportunities.'},
-      {question:'When are events held?',answer:'We host events throughout the academic year. Check the Events page for upcoming opportunities.'},
-    ];
-    faqList.innerHTML = faqs.map((f,i)=>`
-      <div class="faq-item${i===0?' open':''}">
+      // FAQ
+      const faqList = document.getElementById('faqList');
+      if (faqList) {
+        const faqs = hp && hp.faq && hp.faq.length ? hp.faq : [
+          { question: 'How do I join SPEC E-Cell?', answer: 'Fill out the membership form on our Contact page. We accept students from all departments.' },
+          { question: 'What kind of support does E-Cell provide?', answer: 'We provide mentorship, funding pathways, incubation support, and networking opportunities.' },
+          { question: 'When are events held?', answer: 'We host events throughout the academic year. Check the Events page for upcoming opportunities.' },
+        ];
+        faqList.innerHTML = faqs.map((f, i) => `
+      <div class="faq-item${i === 0 ? ' open' : ''}">
         <button class="faq-question"><span>${f.question}</span><div class="faq-toggle">${IC.chevron}</div></button>
         <div class="faq-answer"><div class="faq-answer-inner">${f.answer}</div></div>
       </div>`).join('');
-    faqList.querySelectorAll('.faq-item').forEach(item=>{
-      item.querySelector('.faq-question').addEventListener('click',()=>{
-        const open = item.classList.contains('open');
-        faqList.querySelectorAll('.faq-item').forEach(el=>el.classList.remove('open'));
-        if (!open) item.classList.add('open');
+        faqList.querySelectorAll('.faq-item').forEach(item => {
+          item.querySelector('.faq-question').addEventListener('click', () => {
+            const open = item.classList.contains('open');
+            faqList.querySelectorAll('.faq-item').forEach(el => el.classList.remove('open'));
+            if (!open) item.classList.add('open');
+          });
+        });
+      }
+
+      revealObserver();
+    }
+
+    function startCountdown(id, deadline) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const end = new Date(deadline).getTime();
+      const tick = () => {
+        const diff = Math.max(0, end - Date.now());
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        el.innerHTML = ['Days', 'Hrs', 'Min', 'Sec'].map((lbl, i) => `<div class="countdown-unit"><span class="countdown-value">${String([d, h, m, s][i]).padStart(2, '0')}</span><span class="countdown-label">${lbl}</span></div>`).join('');
+        if (diff > 0) setTimeout(tick, 1000);
+      };
+      tick();
+    }
+
+    function renderCollage() {
+      const mob = document.getElementById('collMob');
+      const desk = document.getElementById('collDesk');
+      if (!mob || !desk) return;
+      const positions = [
+        { top: '2%', left: '0%', r: -5, z: 5 }, { top: '0%', left: '22%', r: 3, z: 8 }, { top: '5%', left: '48%', r: -2, z: 3 },
+        { top: '3%', left: '72%', r: 6, z: 6 }, { top: '18%', left: '8%', r: 4, z: 10 }, { top: '20%', left: '35%', r: -7, z: 2 },
+        { top: '16%', left: '60%', r: 2, z: 9 }, { top: '22%', left: '80%', r: -4, z: 4 }, { top: '38%', left: '0%', r: 5, z: 7 },
+        { top: '35%', left: '25%', r: -3, z: 11 }, { top: '40%', left: '50%', r: 7, z: 1 }, { top: '36%', left: '75%', r: -6, z: 12 },
+        { top: '55%', left: '10%', r: -1, z: 6 }, { top: '52%', left: '38%', r: 4, z: 13 }, { top: '58%', left: '62%', r: -5, z: 3 },
+        { top: '70%', left: '0%', r: 3, z: 8 }, { top: '68%', left: '28%', r: -4, z: 5 }, { top: '72%', left: '55%', r: 6, z: 10 },
+        { top: '65%', left: '78%', r: -2, z: 7 }
+      ];
+      const members = _team.filter(m => m.active !== false).slice(0, 19);
+      if (!members.length) { mob.innerHTML = `<p style="color:#737373;">Team coming soon.</p>`; desk.innerHTML = ''; return; }
+      desk.innerHTML = members.map((m, i) => `<div class="team-collage-card" style="top:${positions[i]?.top};left:${positions[i]?.left};z-index:${positions[i]?.z};transform:rotate(${positions[i]?.r}deg);opacity:0;animation:fadeInUp 0.4s ${i * 40}ms forwards;"><img src="${m.photoUrl}" alt="${m.name}" loading="lazy"></div>`).join('');
+      mob.innerHTML = members.map(m => `<div style="width:5.5rem;height:6.5rem;border-radius:0.75rem;overflow:hidden;border:1px solid rgba(255,255,255,0.1);"><img src="${m.photoUrl}" alt="${m.name}" style="width:100%;height:100%;object-fit:cover;" loading="lazy"></div>`).join('');
+      if (window.innerWidth >= 768) { desk.style.display = 'block'; mob.style.display = 'none'; }
+      else { desk.style.display = 'none'; mob.style.display = 'flex'; }
+    }
+
+    function renderMarquee(text, id) {
+      const c = document.getElementById(id);
+      if (!c) return;
+      const t = Array(20).fill(`<span>${text}</span><span class="marquee-dot"></span>`).join('');
+      c.innerHTML = `<div class="marquee"><div class="marquee-track">${t}</div></div>`;
+    }
+
+    function bindContactForm() {
+      const form = document.getElementById('contactForm');
+      if (!form) return;
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const d = { firstName: form.firstName.value.trim(), lastName: form.lastName.value.trim(), email: form.email.value.trim(), message: form.message.value.trim(), status: 'NEW' };
+        if (!d.firstName || !d.lastName || !d.email || !d.message) { alert('Please fill in all fields.'); return; }
+        try { await fsCreate('contacts', d); alert('Message sent! Thank you ' + d.firstName + '!'); form.reset(); }
+        catch (err) { alert('Error sending message. Please try again.'); }
       });
-    });
-  }
+    }
 
-  revealObserver();
-}
-
-function startCountdown(id, deadline) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const end = new Date(deadline).getTime();
-  const tick = () => {
-    const diff = Math.max(0, end - Date.now());
-    const d = Math.floor(diff/86400000);
-    const h = Math.floor((diff%86400000)/3600000);
-    const m = Math.floor((diff%3600000)/60000);
-    const s = Math.floor((diff%60000)/1000);
-    el.innerHTML = ['Days','Hrs','Min','Sec'].map((lbl,i)=>`<div class="countdown-unit"><span class="countdown-value">${String([d,h,m,s][i]).padStart(2,'0')}</span><span class="countdown-label">${lbl}</span></div>`).join('');
-    if (diff > 0) setTimeout(tick, 1000);
-  };
-  tick();
-}
-
-function renderCollage() {
-  const mob = document.getElementById('collMob');
-  const desk = document.getElementById('collDesk');
-  if (!mob || !desk) return;
-  const positions = [
-    {top:'2%',left:'0%',r:-5,z:5},{top:'0%',left:'22%',r:3,z:8},{top:'5%',left:'48%',r:-2,z:3},
-    {top:'3%',left:'72%',r:6,z:6},{top:'18%',left:'8%',r:4,z:10},{top:'20%',left:'35%',r:-7,z:2},
-    {top:'16%',left:'60%',r:2,z:9},{top:'22%',left:'80%',r:-4,z:4},{top:'38%',left:'0%',r:5,z:7},
-    {top:'35%',left:'25%',r:-3,z:11},{top:'40%',left:'50%',r:7,z:1},{top:'36%',left:'75%',r:-6,z:12},
-    {top:'55%',left:'10%',r:-1,z:6},{top:'52%',left:'38%',r:4,z:13},{top:'58%',left:'62%',r:-5,z:3},
-    {top:'70%',left:'0%',r:3,z:8},{top:'68%',left:'28%',r:-4,z:5},{top:'72%',left:'55%',r:6,z:10},
-    {top:'65%',left:'78%',r:-2,z:7}
-  ];
-  const members = _team.filter(m=>m.active!==false).slice(0,19);
-  if (!members.length) { mob.innerHTML=`<p style="color:#737373;">Team coming soon.</p>`; desk.innerHTML=''; return; }
-  desk.innerHTML = members.map((m,i)=>`<div class="team-collage-card" style="top:${positions[i]?.top};left:${positions[i]?.left};z-index:${positions[i]?.z};transform:rotate(${positions[i]?.r}deg);opacity:0;animation:fadeInUp 0.4s ${i*40}ms forwards;"><img src="${m.photoUrl}" alt="${m.name}" loading="lazy"></div>`).join('');
-  mob.innerHTML = members.map(m=>`<div style="width:5.5rem;height:6.5rem;border-radius:0.75rem;overflow:hidden;border:1px solid rgba(255,255,255,0.1);"><img src="${m.photoUrl}" alt="${m.name}" style="width:100%;height:100%;object-fit:cover;" loading="lazy"></div>`).join('');
-  if (window.innerWidth>=768) { desk.style.display='block'; mob.style.display='none'; }
-  else { desk.style.display='none'; mob.style.display='flex'; }
-}
-
-function renderMarquee(text, id) {
-  const c = document.getElementById(id);
-  if (!c) return;
-  const t = Array(20).fill(`<span>${text}</span><span class="marquee-dot"></span>`).join('');
-  c.innerHTML = `<div class="marquee"><div class="marquee-track">${t}</div></div>`;
-}
-
-function bindContactForm() {
-  const form = document.getElementById('contactForm');
-  if (!form) return;
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
-    const d = { firstName:form.firstName.value.trim(), lastName:form.lastName.value.trim(), email:form.email.value.trim(), message:form.message.value.trim(), status:'NEW' };
-    if (!d.firstName||!d.lastName||!d.email||!d.message) { alert('Please fill in all fields.'); return; }
-    try { await fsCreate('contacts',d); alert('Message sent! Thank you '+d.firstName+'!'); form.reset(); }
-    catch(err) { alert('Error sending message. Please try again.'); }
-  });
-}
-
-// ═══════════════════════════════════════════════════════════════════
-//  ABOUT VIEW
-// ═══════════════════════════════════════════════════════════════════
-function aboutHTML() {
-  return `<div style="padding:9rem 2rem 6rem;min-height:100vh;position:relative;">
+    // ═══════════════════════════════════════════════════════════════════
+    //  ABOUT VIEW
+    // ═══════════════════════════════════════════════════════════════════
+    function aboutHTML() {
+      return `<div style="padding:9rem 2rem 6rem;min-height:100vh;position:relative;">
     <div style="max-width:72rem;margin:0 auto;">
       <div style="text-align:center;margin-bottom:6rem;">
         <span style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.2em;color:#a3a3a3;font-family:monospace;">Behind the Vision</span>
@@ -733,48 +737,48 @@ function aboutHTML() {
       <div id="timelineBox" style="position:relative;border-left:1px solid rgba(255,255,255,0.15);padding-left:2rem;display:flex;flex-direction:column;gap:3rem;max-width:48rem;margin:0 auto;">${SPIN}</div>
     </div>
   </div>`;
-}
+    }
 
-async function loadAbout() {
-  const ab = await fsGetDoc('site_content','about');
-  const pillars = (ab && ab.corePillars && ab.corePillars.length) ? ab.corePillars : [
-    { title:'Vision & Mission', description:'To establish a self-sustaining ecosystem that transforms students into job creators, fostering leadership and commercializing ideas.' },
-    { title:'Mentorship & Guidance', description:'Connecting aspiring founders with seasoned entrepreneurs, legal consultants, and VC partners for real-world insights.' },
-    { title:'Incubation Support', description:'Providing infrastructure, resources, legal incorporation aid, and prototype development grants to promising ventures.' },
-  ];
-  const pGrid = document.getElementById('pillarsGrid');
-  if (pGrid) pGrid.innerHTML = pillars.map(p=>`
+    async function loadAbout() {
+      const ab = await fsGetDoc('site_content', 'about');
+      const pillars = (ab && ab.corePillars && ab.corePillars.length) ? ab.corePillars : [
+        { title: 'Vision & Mission', description: 'To establish a self-sustaining ecosystem that transforms students into job creators, fostering leadership and commercializing ideas.' },
+        { title: 'Mentorship & Guidance', description: 'Connecting aspiring founders with seasoned entrepreneurs, legal consultants, and VC partners for real-world insights.' },
+        { title: 'Incubation Support', description: 'Providing infrastructure, resources, legal incorporation aid, and prototype development grants to promising ventures.' },
+      ];
+      const pGrid = document.getElementById('pillarsGrid');
+      if (pGrid) pGrid.innerHTML = pillars.map(p => `
     <div class="glass-card reveal" style="border-radius:1.5rem;padding:2rem;min-height:200px;position:relative;">
       <div class="glass-corner">${IC.arrow}</div>
       <h3 style="font-size:1.25rem;font-weight:700;margin-bottom:1rem;font-family:'Space Grotesk',sans-serif;">${p.title}</h3>
-      <p style="color:#a3a3a3;font-size:0.875rem;line-height:1.7;">${p.description||p.desc||''}</p>
+      <p style="color:#a3a3a3;font-size:0.875rem;line-height:1.7;">${p.description || p.desc || ''}</p>
     </div>`).join('');
 
 
-  const milestones = (ab && ab.milestones && ab.milestones.length) ? ab.milestones : [
-    {year:'Jul 2025',title:'E-Cell Starting',description:'The beginning of our journey to foster entrepreneurship and innovation on campus.'},
-    {year:'18th Aug 2025',title:'Eureka',description:'Organized our flagship startup pitching and business modeling competition.'},
-    {year:'13th Oct 2025',title:'Illuminate',description:'Hosted the Illuminate event to guide and inspire future student founders.'},
-    {year:'Dec 2025',title:'IITB E-Summit Finals',description:'Visited the IIT Bombay E-Summit and proudly participated in the grand finals.'},
-    {year:'Jul 2026',title:"Participating in NEC'26",description:'Currently participating and competing in the National Entrepreneurship Challenge (Ongoing).'},
-  ];
-  const tGrid = document.getElementById('timelineBox');
-  if (tGrid) tGrid.innerHTML = milestones.map((m,i)=>`
-    <div class="reveal" style="position:relative;transition-delay:${i*0.1}s;">
+      const milestones = (ab && ab.milestones && ab.milestones.length) ? ab.milestones : [
+        { year: 'Jul 2025', title: 'E-Cell Starting', description: 'The beginning of our journey to foster entrepreneurship and innovation on campus.' },
+        { year: '18th Aug 2025', title: 'Eureka', description: 'Organized our flagship startup pitching and business modeling competition.' },
+        { year: '13th Oct 2025', title: 'Illuminate', description: 'Hosted the Illuminate event to guide and inspire future student founders.' },
+        { year: 'Dec 2025', title: 'IITB E-Summit Finals', description: 'Visited the IIT Bombay E-Summit and proudly participated in the grand finals.' },
+        { year: 'Jul 2026', title: "Participating in NEC'26", description: 'Currently participating and competing in the National Entrepreneurship Challenge (Ongoing).' },
+      ];
+      const tGrid = document.getElementById('timelineBox');
+      if (tGrid) tGrid.innerHTML = milestones.map((m, i) => `
+    <div class="reveal" style="position:relative;transition-delay:${i * 0.1}s;">
       <div style="position:absolute;width:0.875rem;height:0.875rem;border-radius:50%;background:#000;border:2px solid rgba(255,255,255,0.5);left:-2.5rem;top:0.3rem;"></div>
       <span style="font-size:0.875rem;font-family:monospace;color:#a3a3a3;display:block;margin-bottom:0.25rem;">${m.year}</span>
       <h3 style="font-size:1.25rem;font-weight:700;font-family:'Space Grotesk',sans-serif;margin-bottom:0.5rem;">${m.title}</h3>
-      <p style="color:#a3a3a3;font-size:0.875rem;line-height:1.7;max-width:40rem;">${m.description||m.desc||''}</p>
+      <p style="color:#a3a3a3;font-size:0.875rem;line-height:1.7;max-width:40rem;">${m.description || m.desc || ''}</p>
     </div>`).join('');
 
-  revealObserver();
-}
+      revealObserver();
+    }
 
-// ═══════════════════════════════════════════════════════════════════
-//  EVENTS VIEW
-// ═══════════════════════════════════════════════════════════════════
-function eventsHTML() {
-  return `<div style="padding:9rem 2rem 6rem;min-height:100vh;">
+    // ═══════════════════════════════════════════════════════════════════
+    //  EVENTS VIEW
+    // ═══════════════════════════════════════════════════════════════════
+    function eventsHTML() {
+      return `<div style="padding:9rem 2rem 6rem;min-height:100vh;">
     <div style="max-width:72rem;margin:0 auto;">
       <span style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.2em;color:#a3a3a3;font-family:monospace;display:block;margin-bottom:0.5rem;">Participate &amp; Conquer</span>
       <h1 style="font-family:'Space Grotesk',sans-serif;font-size:clamp(3rem,8vw,5.5rem);font-weight:700;text-transform:uppercase;letter-spacing:-0.04em;line-height:1;margin-bottom:1.5rem;">All Events</h1>
@@ -784,25 +788,25 @@ function eventsHTML() {
       <div class="masonry-grid" id="hlGrid">${SPIN}</div>
     </div>
   </div>`;
-}
+    }
 
-async function loadEvents() {
-  const [events, gallery] = await Promise.all([
-    fsGetCollection('events',{orderBy:'createdAt',orderDir:'desc'}),
-    fsGetCollection('gallery',{orderBy:'order',limit:15}),
-  ]);
-  _events = events;
-  renderEventsFeed();
-  const hl = document.getElementById('hlGrid');
-  if (hl) hl.innerHTML = gallery.length
-    ? gallery.map((g,i)=>`<div class="masonry-item glass-card reveal" style="background:#111;"><img src="${g.imageUrl||g}" alt="Highlight ${i+1}" loading="lazy" onerror="this.style.display='none'"></div>`).join('')
-    : `<p style="color:#737373;text-align:center;padding:2rem;">No gallery photos yet.</p>`;
-  revealObserver();
-}
+    async function loadEvents() {
+      const [events, gallery] = await Promise.all([
+        fsGetCollection('events', { orderBy: 'createdAt', orderDir: 'desc' }),
+        fsGetCollection('gallery', { orderBy: 'order', limit: 15 }),
+      ]);
+      _events = events;
+      renderEventsFeed();
+      const hl = document.getElementById('hlGrid');
+      if (hl) hl.innerHTML = gallery.length
+        ? gallery.map((g, i) => `<div class="masonry-item glass-card reveal" style="background:#111;"><img src="${g.imageUrl || g}" alt="Highlight ${i + 1}" loading="lazy" onerror="this.style.display='none'"></div>`).join('')
+        : `<p style="color:#737373;text-align:center;padding:2rem;">No gallery photos yet.</p>`;
+      revealObserver();
+    }
 
-function buildConfirmationUI(e, code, f_name, f_email, paidAmount, utrNumber) {
-  const isPaid = paidAmount && parseFloat(paidAmount) > 0;
-  return `
+    function buildConfirmationUI(e, code, f_name, f_email, paidAmount, utrNumber) {
+      const isPaid = paidAmount && parseFloat(paidAmount) > 0;
+      return `
     <div style="padding:0.5rem;">
       <div style="text-align:center;padding:2rem 1rem 1.5rem;">
         <div style="width:5rem;height:5rem;border-radius:50%;background:linear-gradient(135deg,rgba(6,78,59,0.6),rgba(16,185,129,0.3));border:2px solid rgba(52,211,153,0.5);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;animation:fadeInUp 0.4s ease;">
@@ -872,31 +876,31 @@ function buildConfirmationUI(e, code, f_name, f_email, paidAmount, utrNumber) {
         <p style="color:#a3a3a3;font-size:0.775rem;line-height:1.6;margin:0;">Save your confirmation code <strong style="color:#e5e5e5;">${code}</strong> — you may need it for entry at the venue. We'll see you there!</p>
       </div>` : ''}
     </div>`;
-}
+    }
 
-function renderEventsFeed() {
-  const c = document.getElementById('eventsFeed');
-  if (!c) return;
-  if (!_events.length) { c.innerHTML=`<p style="color:#737373;text-align:center;padding:4rem 0;">No events yet. Check back soon!</p>`; return; }
-  c.innerHTML = _events.map(e=>{
-    const safeStatus = (e.status || '').toLowerCase();
-    const live = safeStatus === 'live';
-    const statusText = live ? 'Live' : (safeStatus === 'upcoming' ? 'Upcoming' : 'Completed');
-    return `
+    function renderEventsFeed() {
+      const c = document.getElementById('eventsFeed');
+      if (!c) return;
+      if (!_events.length) { c.innerHTML = `<p style="color:#737373;text-align:center;padding:4rem 0;">No events yet. Check back soon!</p>`; return; }
+      c.innerHTML = _events.map(e => {
+        const safeStatus = (e.status || '').toLowerCase();
+        const live = safeStatus === 'live';
+        const statusText = live ? 'Live' : (safeStatus === 'upcoming' ? 'Upcoming' : 'Completed');
+        return `
     <div class="event-item-wrapper glass-card reveal" id="ecard-${e.id}" style="width:100%;max-width:380px;border-radius:1.5rem;overflow:hidden;position:relative;background:#0d0d0d;">
       <div style="position:relative;min-height:20rem;overflow:hidden;cursor:pointer;background:#111;" class="ev-img-part">
-        <img src="${e.bannerImage||'images/events/event-1.jpg'}" alt="${e.title}" onerror="this.style.display='none'" style="width:100%;height:100%;min-height:20rem;object-fit:cover;transition:transform 0.6s;">
+        <img src="${e.bannerImage || 'images/events/event-1.jpg'}" alt="${e.title}" onerror="this.style.display='none'" style="width:100%;height:100%;min-height:20rem;object-fit:cover;transition:transform 0.6s;">
         <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.92),rgba(0,0,0,0.4),transparent);pointer-events:none;"></div>
         <span style="position:absolute;top:1.5rem;left:1.5rem;background:#fff;color:#000;font-size:0.75rem;font-weight:700;padding:0.375rem 0.875rem;border-radius:9999px;display:flex;align-items:center;gap:0.4rem;text-transform:uppercase;">
-          ${live?`<span style="width:7px;height:7px;background:#10b981;border-radius:50%;display:inline-block;"></span>`:''}${statusText}
+          ${live ? `<span style="width:7px;height:7px;background:#10b981;border-radius:50%;display:inline-block;"></span>` : ''}${statusText}
         </span>
         <div class="glass-corner">${IC.arrow}</div>
         <div style="position:absolute;bottom:1.5rem;left:1.5rem;right:1.5rem;z-index:10;pointer-events:none;">
           <h3 style="font-family:'Space Grotesk',sans-serif;font-weight:700;color:#fff;font-size:clamp(1.5rem,4vw,2.5rem);text-transform:uppercase;letter-spacing:-0.025em;margin-bottom:0.75rem;">${e.title}</h3>
           <div style="display:flex;flex-wrap:wrap;gap:0.75rem;">
-            ${e.date?`<span class="info-chip">${IC.cal} ${fmtDate(e.date)}</span>`:''}
-            ${e.time?`<span class="info-chip">${IC.clock} ${e.time}</span>`:''}
-            ${e.venue?`<span class="info-chip">${IC.pin} ${e.venue}</span>`:''}
+            ${e.date ? `<span class="info-chip">${IC.cal} ${fmtDate(e.date)}</span>` : ''}
+            ${e.time ? `<span class="info-chip">${IC.clock} ${e.time}</span>` : ''}
+            ${e.venue ? `<span class="info-chip">${IC.pin} ${e.venue}</span>` : ''}
             ${(e.isPaid && e.ticketPrice && parseFloat(e.ticketPrice) > 0) ? `<span class="info-chip" style="background:rgba(251,191,36,0.15);color:#fbbf24;border-color:rgba(251,191,36,0.3);">₹${e.ticketPrice}</span>` : `<span class="info-chip" style="background:rgba(52,211,153,0.1);color:#34d399;border-color:rgba(52,211,153,0.25);">Free</span>`}
           </div>
           <div style="margin-top:0.75rem;font-size:0.75rem;color:#fff;opacity:0.7;font-weight:600;text-transform:uppercase;">
@@ -909,25 +913,25 @@ function renderEventsFeed() {
           <h4 style="font-family:'Space Grotesk',sans-serif;font-size:1.2rem;font-weight:700;text-transform:uppercase;">Event Registration</h4>
           <button class="ev-close-btn" style="background:none;border:1px solid rgba(255,255,255,0.2);border-radius:9999px;padding:0.25rem 1rem;color:#a3a3a3;font-size:0.75rem;text-transform:uppercase;cursor:pointer;">Close ✕</button>
         </div>
-        <p style="color:#a3a3a3;font-size:0.875rem;line-height:1.625;margin-bottom:1.5rem;">${e.description||''}</p>
-        ${statusText === 'Completed' ?`
+        <p style="color:#a3a3a3;font-size:0.875rem;line-height:1.625;margin-bottom:1.5rem;">${e.description || ''}</p>
+        ${statusText === 'Completed' ? `
         <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:1.5rem;text-align:center;">
           <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registrations Closed</h5>
           <p style="color:#a3a3a3;font-size:0.75rem;">This event has been completed.</p>
-        </div>` : (statusText === 'Upcoming' ?`
+        </div>` : (statusText === 'Upcoming' ? `
         <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:1.5rem;text-align:center;">
           <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registrations Opening Soon</h5>
           <p style="color:#a3a3a3;font-size:0.75rem;">Stay tuned! Registrations will open when this event goes live.</p>
-        </div>` : (_registeredEvents[e.id]?`
+        </div>` : (_registeredEvents[e.id] ? `
         <div style="background:rgba(6,78,59,0.3);border:1px solid rgba(52,211,153,0.3);border-radius:1rem;padding:1.5rem;text-align:center;">
           <div style="font-size:1.5rem;color:#34d399;margin-bottom:0.5rem;">✓</div>
           <h5 style="color:#fff;font-weight:700;margin-bottom:0.25rem;">Registration Confirmed!</h5>
           <p style="color:#a7f3d0;font-size:0.75rem;">Your spot is secured. See you at the event!</p>
-        </div>`:`
+        </div>`: `
         <form id="regf-${e.id}" style="display:flex;flex-direction:column;gap:1rem;">
           ${(e.teamType === 'team' || e.teamType === 'both') ? (() => {
-            const minSz = parseInt(e.minTeamSize||2, 10);
-            let rawMax = parseInt(e.maxTeamSize||5, 10);
+            const minSz = parseInt(e.minTeamSize || 2, 10);
+            let rawMax = parseInt(e.maxTeamSize || 5, 10);
             if (rawMax < 2) rawMax = 5; // Fix for broken DB data where max is 1
             const maxSz = Math.max(rawMax, minSz);
             let options = '';
@@ -965,26 +969,26 @@ function renderEventsFeed() {
           <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:0.75rem;margin-top:0.25rem;">
             <div style="font-size:0.7rem;color:#a3a3a3;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;">Additional Information</div>
             ${e.customFields.map((cf, ci) => {
-              const req = cf.required ? 'required' : '';
-              const star = cf.required ? ' *' : '';
-              if (cf.type === 'textarea') return `<textarea name="custom_${ci}" placeholder="${cf.label}${star}" ${req} rows="3" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;resize:vertical;margin-bottom:0.5rem;"></textarea>`;
-              if (cf.type === 'dropdown') return `<select name="custom_${ci}" ${req} style="background:#111827;border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;margin-bottom:0.5rem;"><option value="" disabled selected style="background:#0f172a;color:#737373;">${cf.label}${star}</option>${(cf.options||'').split(',').map(o => o.trim()).filter(Boolean).map(o => `<option value="${o}" style="background:#0f172a;color:#fff;">${o}</option>`).join('')}</select>`;
-              return `<input type="${cf.type || 'text'}" name="custom_${ci}" placeholder="${cf.label}${star}" ${req} style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;margin-bottom:0.5rem;">`;
-            }).join('')}
+            const req = cf.required ? 'required' : '';
+            const star = cf.required ? ' *' : '';
+            if (cf.type === 'textarea') return `<textarea name="custom_${ci}" placeholder="${cf.label}${star}" ${req} rows="3" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;resize:vertical;margin-bottom:0.5rem;"></textarea>`;
+            if (cf.type === 'dropdown') return `<select name="custom_${ci}" ${req} style="background:#111827;border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;margin-bottom:0.5rem;"><option value="" disabled selected style="background:#0f172a;color:#737373;">${cf.label}${star}</option>${(cf.options || '').split(',').map(o => o.trim()).filter(Boolean).map(o => `<option value="${o}" style="background:#0f172a;color:#fff;">${o}</option>`).join('')}</select>`;
+            return `<input type="${cf.type || 'text'}" name="custom_${ci}" placeholder="${cf.label}${star}" ${req} style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;width:100%;box-sizing:border-box;margin-bottom:0.5rem;">`;
+          }).join('')}
           </div>` : ''}
           ${(e.teamType === 'team' || e.teamType === 'both') ? (() => {
-            const minSz = parseInt(e.minTeamSize||2, 10);
-            let rawMax = parseInt(e.maxTeamSize||5, 10);
+            const minSz = parseInt(e.minTeamSize || 2, 10);
+            let rawMax = parseInt(e.maxTeamSize || 5, 10);
             if (rawMax < 2) rawMax = 5;
             const maxSz = Math.max(rawMax, minSz);
             return `
           <div id="members-container-${e.id}" style="display:none;flex-direction:column;gap:0.75rem;">
             <div style="font-size:0.75rem;color:#a3a3a3;text-transform:uppercase;letter-spacing:0.1em;margin-top:0.5rem;">Other Members</div>
-            ${Array.from({length: maxSz-1}).map((_, i) => {
+            ${Array.from({ length: maxSz - 1 }).map((_, i) => {
               return `
-              <div class="member-input-group m-group-${e.id}" data-index="${i+1}" style="display:none;gap:0.5rem;flex-wrap:wrap;">
-                <input type="text" name="member_name_${i}" placeholder="Member ${i+2} Name *" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;flex:1;min-width:140px;box-sizing:border-box;">
-                <input type="text" name="member_roll_${i}" placeholder="Member ${i+2} Roll No *" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;flex:1;min-width:140px;box-sizing:border-box;">
+              <div class="member-input-group m-group-${e.id}" data-index="${i + 1}" style="display:none;gap:0.5rem;flex-wrap:wrap;">
+                <input type="text" name="member_name_${i}" placeholder="Member ${i + 2} Name *" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;flex:1;min-width:140px;box-sizing:border-box;">
+                <input type="text" name="member_roll_${i}" placeholder="Member ${i + 2} Roll No *" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem 1rem;color:#fff;font-size:0.8rem;flex:1;min-width:140px;box-sizing:border-box;">
               </div>
               `;
             }).join('')}
@@ -995,184 +999,184 @@ function renderEventsFeed() {
         </form>`))}
       </div>
     </div>`;
-  }).join('');
+      }).join('');
 
-  _events.forEach(e=>{
-    const card = document.getElementById('ecard-'+e.id);
-    if (!card) return;
-    const img = card.querySelector('.ev-img-part');
-    const form = card.querySelector('.ev-form-part');
-    const close = card.querySelector('.ev-close-btn');
-    img.addEventListener('click',()=>{ form.style.display='block'; card.classList.add('expanded-card'); });
-    if (close) close.addEventListener('click',ev=>{ ev.stopPropagation(); form.style.display='none'; card.classList.remove('expanded-card'); });
-    const rf = card.querySelector('#regf-'+e.id);
-    if (rf) {
-      const tSizeSelect = rf.querySelector('#tsize-'+e.id);
-      if (tSizeSelect) {
-        tSizeSelect.addEventListener('change', (ev) => {
-           const val = parseInt(ev.target.value, 10);
-           const tNameGroup = rf.querySelector('#team-name-group-'+e.id);
-           const mContainer = rf.querySelector('#members-container-'+e.id);
-           const mGroups = rf.querySelectorAll('.m-group-'+e.id);
-           
-           if (val > 1) {
-             tNameGroup.style.display = 'flex';
-             rf.querySelector('[name="teamName"]').required = true;
-             rf.querySelector('[name="fname"]').placeholder = 'Leader Full Name *';
-             rf.querySelector('[name="femail"]').placeholder = 'Leader Email Address *';
-             rf.querySelector('[name="fphone"]').placeholder = 'Leader Phone Number *';
-             rf.querySelector('[name="froll"]').placeholder = 'Leader Roll No. *';
-             mContainer.style.display = 'flex';
-             mGroups.forEach((g, idx) => {
-               if (idx < val - 1) {
-                 g.style.display = 'flex';
-                 g.querySelector(`[name="member_name_${idx}"]`).required = true;
-                 g.querySelector(`[name="member_roll_${idx}"]`).required = true;
-               } else {
-                 g.style.display = 'none';
-                 g.querySelector(`[name="member_name_${idx}"]`).required = false;
-                 g.querySelector(`[name="member_roll_${idx}"]`).required = false;
-               }
-             });
-           } else {
-             tNameGroup.style.display = 'none';
-             rf.querySelector('[name="teamName"]').required = false;
-             rf.querySelector('[name="fname"]').placeholder = 'Full Name *';
-             rf.querySelector('[name="femail"]').placeholder = 'Email Address *';
-             rf.querySelector('[name="fphone"]').placeholder = 'Phone Number *';
-             rf.querySelector('[name="froll"]').placeholder = 'Student Roll No. *';
-             mContainer.style.display = 'none';
-             mGroups.forEach((g, idx) => {
-               g.style.display = 'none';
-               g.querySelector(`[name="member_name_${idx}"]`).required = false;
-               g.querySelector(`[name="member_roll_${idx}"]`).required = false;
-             });
-           }
-        });
-      }
+      _events.forEach(e => {
+        const card = document.getElementById('ecard-' + e.id);
+        if (!card) return;
+        const img = card.querySelector('.ev-img-part');
+        const form = card.querySelector('.ev-form-part');
+        const close = card.querySelector('.ev-close-btn');
+        img.addEventListener('click', () => { form.style.display = 'block'; card.classList.add('expanded-card'); });
+        if (close) close.addEventListener('click', ev => { ev.stopPropagation(); form.style.display = 'none'; card.classList.remove('expanded-card'); });
+        const rf = card.querySelector('#regf-' + e.id);
+        if (rf) {
+          const tSizeSelect = rf.querySelector('#tsize-' + e.id);
+          if (tSizeSelect) {
+            tSizeSelect.addEventListener('change', (ev) => {
+              const val = parseInt(ev.target.value, 10);
+              const tNameGroup = rf.querySelector('#team-name-group-' + e.id);
+              const mContainer = rf.querySelector('#members-container-' + e.id);
+              const mGroups = rf.querySelectorAll('.m-group-' + e.id);
 
-      rf.addEventListener('submit', async ev=>{
-        ev.preventDefault();
-        const f_name = rf.querySelector('[name="fname"]').value.trim();
-        const f_email = rf.querySelector('[name="femail"]').value.trim();
-        const f_phone = rf.querySelector('[name="fphone"]').value.trim();
-        const f_sid = rf.querySelector('[name="froll"]').value.trim();
-        const f_year = rf.querySelector('[name="fyear"]').value;
-        const f_branch = rf.querySelector('[name="fbranch"]').value.trim();
-        const f_college = rf.querySelector('[name="fcollege"]').value.trim();
-        
-        let t_name = '', t_members = '';
-        let memberError = '';
-        let validMembersCount = 0;
-        let selectedTeamSize = 1;
-        
-        if (e.teamType === 'team' || e.teamType === 'both') {
-          selectedTeamSize = parseInt(rf.querySelector('#tsize-'+e.id)?.value || '1', 10);
-          if (selectedTeamSize > 1) {
-            t_name = (rf.querySelector('[name="teamName"]') || {}).value?.trim() || '';
-            const memberArr = [];
-            for (let i = 0; i < selectedTeamSize-1; i++) {
-              const mName = (rf.querySelector(`[name="member_name_${i}"]`) || {}).value?.trim();
-              const mRoll = (rf.querySelector(`[name="member_roll_${i}"]`) || {}).value?.trim();
-              if (mName || mRoll) {
-                 if (!mName || !mRoll) memberError = 'Please provide both Name and Roll No for all entered members.';
-                 else {
-                   memberArr.push(`${mName} (${mRoll})`);
-                   validMembersCount++;
-                 }
+              if (val > 1) {
+                tNameGroup.style.display = 'flex';
+                rf.querySelector('[name="teamName"]').required = true;
+                rf.querySelector('[name="fname"]').placeholder = 'Leader Full Name *';
+                rf.querySelector('[name="femail"]').placeholder = 'Leader Email Address *';
+                rf.querySelector('[name="fphone"]').placeholder = 'Leader Phone Number *';
+                rf.querySelector('[name="froll"]').placeholder = 'Leader Roll No. *';
+                mContainer.style.display = 'flex';
+                mGroups.forEach((g, idx) => {
+                  if (idx < val - 1) {
+                    g.style.display = 'flex';
+                    g.querySelector(`[name="member_name_${idx}"]`).required = true;
+                    g.querySelector(`[name="member_roll_${idx}"]`).required = true;
+                  } else {
+                    g.style.display = 'none';
+                    g.querySelector(`[name="member_name_${idx}"]`).required = false;
+                    g.querySelector(`[name="member_roll_${idx}"]`).required = false;
+                  }
+                });
+              } else {
+                tNameGroup.style.display = 'none';
+                rf.querySelector('[name="teamName"]').required = false;
+                rf.querySelector('[name="fname"]').placeholder = 'Full Name *';
+                rf.querySelector('[name="femail"]').placeholder = 'Email Address *';
+                rf.querySelector('[name="fphone"]').placeholder = 'Phone Number *';
+                rf.querySelector('[name="froll"]').placeholder = 'Student Roll No. *';
+                mContainer.style.display = 'none';
+                mGroups.forEach((g, idx) => {
+                  g.style.display = 'none';
+                  g.querySelector(`[name="member_name_${idx}"]`).required = false;
+                  g.querySelector(`[name="member_roll_${idx}"]`).required = false;
+                });
               }
-            }
-            t_members = memberArr.join(', ');
-            
-            if (validMembersCount < selectedTeamSize-1) {
-               memberError = `Please provide details for all ${selectedTeamSize-1} other member(s).`;
-            }
-          }
-        }
-
-        const existingErr = rf.querySelector('.reg-err-msg');
-        if (existingErr) existingErr.remove();
-
-        if (memberError) {
-          rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend',`<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">${memberError}</p>`);
-          return;
-        }
-
-        if (!f_name||!f_email||!f_sid||!f_year||!f_branch||!f_college || (selectedTeamSize > 1 && (!t_name || validMembersCount < selectedTeamSize-1))) {
-          rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">Please fill in all required fields.</p>');
-          return;
-        }
-        const btn = rf.querySelector('button[type=submit]');
-        btn.disabled=true; btn.textContent='Registering...';
-        try {
-          // Duplicate check
-          const allRegs = await fsGetCollection('registrations');
-          const isDuplicate = allRegs.some(r => r.eventId === String(e.id) && (r.email === f_email || (f_phone && r.phone === f_phone)));
-          if (isDuplicate) {
-            btn.disabled=false; btn.textContent='Complete Registration';
-            const existing = rf.querySelector('.reg-err-msg');
-            if (existing) existing.remove();
-            rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">You have already registered for this event with this email or phone number.</p>');
-            return;
-          }
-          const code = 'REG-'+Math.random().toString(36).substr(2,6).toUpperCase();
-          const regData = {name:f_name,email:f_email,phone:f_phone,studentId:f_sid,year:f_year,branch:f_branch,college:f_college,eventId:String(e.id),eventTitle:e.title,confirmationCode:code,status:'APPROVED'};
-          // Collect custom field responses
-          if (e.customFields && Array.isArray(e.customFields) && e.customFields.length > 0) {
-            const customResponses = {};
-            e.customFields.forEach((cf, ci) => {
-              const inp = rf.querySelector(`[name="custom_${ci}"]`);
-              if (inp) customResponses[cf.label] = inp.value.trim();
             });
-            regData.customResponses = customResponses;
-          }
-          if ((e.teamType === 'team' || e.teamType === 'both') && (t_name || t_members)) {
-            regData.teamName = t_name;
-            regData.teamMembers = t_members;
           }
 
-          // ── PAYMENT STEP for paid events ──
-          const eventIsPaid = e.isPaid && e.ticketPrice && parseFloat(e.ticketPrice) > 0;
-          if (eventIsPaid) {
-            const price = parseFloat(e.ticketPrice);
-            const customQr = (e.qrDriveLink || e.upiQrImage || e.qrCodeLink || '').trim();
-            const mode = e.paymentMode || (customQr ? 'DRIVE_QR' : 'UPI_ID');
-            const upiId = (e.upiId || '').trim();
-            const upiName = (e.upiName || 'SPEC E-CELL').trim();
+          rf.addEventListener('submit', async ev => {
+            ev.preventDefault();
+            const f_name = rf.querySelector('[name="fname"]').value.trim();
+            const f_email = rf.querySelector('[name="femail"]').value.trim();
+            const f_phone = rf.querySelector('[name="fphone"]').value.trim();
+            const f_sid = rf.querySelector('[name="froll"]').value.trim();
+            const f_year = rf.querySelector('[name="fyear"]').value;
+            const f_branch = rf.querySelector('[name="fbranch"]').value.trim();
+            const f_college = rf.querySelector('[name="fcollege"]').value.trim();
 
-            if (mode === 'UPI_ID' && !upiId) {
-              btn.disabled=false; btn.textContent='Proceed to Payment';
-              rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">Payment is not configured for this event. Please contact the organizer.</p>');
-              return;
-            }
-            if (mode === 'DRIVE_QR' && !customQr && !upiId) {
-              btn.disabled=false; btn.textContent='Proceed to Payment';
-              rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">Payment QR is not configured for this event. Please contact the organizer.</p>');
-              return;
-            }
+            let t_name = '', t_members = '';
+            let memberError = '';
+            let validMembersCount = 0;
+            let selectedTeamSize = 1;
 
-            let upiUri = '';
-            if (upiId) {
-              upiUri = 'upi://pay?pa=' + encodeURIComponent(upiId) + '&pn=' + encodeURIComponent(upiName) + '&am=' + price + '&cu=INR&tn=' + encodeURIComponent('Event: ' + e.title + ' | ' + code);
-            }
+            if (e.teamType === 'team' || e.teamType === 'both') {
+              selectedTeamSize = parseInt(rf.querySelector('#tsize-' + e.id)?.value || '1', 10);
+              if (selectedTeamSize > 1) {
+                t_name = (rf.querySelector('[name="teamName"]') || {}).value?.trim() || '';
+                const memberArr = [];
+                for (let i = 0; i < selectedTeamSize - 1; i++) {
+                  const mName = (rf.querySelector(`[name="member_name_${i}"]`) || {}).value?.trim();
+                  const mRoll = (rf.querySelector(`[name="member_roll_${i}"]`) || {}).value?.trim();
+                  if (mName || mRoll) {
+                    if (!mName || !mRoll) memberError = 'Please provide both Name and Roll No for all entered members.';
+                    else {
+                      memberArr.push(`${mName} (${mRoll})`);
+                      validMembersCount++;
+                    }
+                  }
+                }
+                t_members = memberArr.join(', ');
 
-            let qrUrl = '';
-            let driveDirectLink = '';
-            if (mode === 'DRIVE_QR' || customQr) {
-              qrUrl = formatImageUrl(customQr);
-              const driveId = extractDriveId(customQr);
-              if (driveId) {
-                driveDirectLink = 'https://drive.google.com/file/d/' + driveId + '/view';
-              } else if (customQr.startsWith('http')) {
-                driveDirectLink = customQr;
+                if (validMembersCount < selectedTeamSize - 1) {
+                  memberError = `Please provide details for all ${selectedTeamSize - 1} other member(s).`;
+                }
               }
-            } else {
-              qrUrl = 'https://quickchart.io/qr?size=250x250&margin=1&text=' + encodeURIComponent(upiUri);
             }
 
-            // Replace form with payment UI
-            const formPart = card.querySelector('.ev-form-part');
-            formPart.innerHTML = `
+            const existingErr = rf.querySelector('.reg-err-msg');
+            if (existingErr) existingErr.remove();
+
+            if (memberError) {
+              rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend', `<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">${memberError}</p>`);
+              return;
+            }
+
+            if (!f_name || !f_email || !f_sid || !f_year || !f_branch || !f_college || (selectedTeamSize > 1 && (!t_name || validMembersCount < selectedTeamSize - 1))) {
+              rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend', '<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">Please fill in all required fields.</p>');
+              return;
+            }
+            const btn = rf.querySelector('button[type=submit]');
+            btn.disabled = true; btn.textContent = 'Registering...';
+            try {
+              // Duplicate check
+              const allRegs = await fsGetCollection('registrations');
+              const isDuplicate = allRegs.some(r => r.eventId === String(e.id) && (r.email === f_email || (f_phone && r.phone === f_phone)));
+              if (isDuplicate) {
+                btn.disabled = false; btn.textContent = 'Complete Registration';
+                const existing = rf.querySelector('.reg-err-msg');
+                if (existing) existing.remove();
+                rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend', '<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">You have already registered for this event with this email or phone number.</p>');
+                return;
+              }
+              const code = 'REG-' + Math.random().toString(36).substr(2, 6).toUpperCase();
+              const regData = { name: f_name, email: f_email, phone: f_phone, studentId: f_sid, year: f_year, branch: f_branch, college: f_college, eventId: String(e.id), eventTitle: e.title, confirmationCode: code, status: 'APPROVED' };
+              // Collect custom field responses
+              if (e.customFields && Array.isArray(e.customFields) && e.customFields.length > 0) {
+                const customResponses = {};
+                e.customFields.forEach((cf, ci) => {
+                  const inp = rf.querySelector(`[name="custom_${ci}"]`);
+                  if (inp) customResponses[cf.label] = inp.value.trim();
+                });
+                regData.customResponses = customResponses;
+              }
+              if ((e.teamType === 'team' || e.teamType === 'both') && (t_name || t_members)) {
+                regData.teamName = t_name;
+                regData.teamMembers = t_members;
+              }
+
+              // ── PAYMENT STEP for paid events ──
+              const eventIsPaid = e.isPaid && e.ticketPrice && parseFloat(e.ticketPrice) > 0;
+              if (eventIsPaid) {
+                const price = parseFloat(e.ticketPrice);
+                const customQr = (e.qrDriveLink || e.upiQrImage || e.qrCodeLink || '').trim();
+                const mode = e.paymentMode || (customQr ? 'DRIVE_QR' : 'UPI_ID');
+                const upiId = (e.upiId || '').trim();
+                const upiName = (e.upiName || 'SPEC E-CELL').trim();
+
+                if (mode === 'UPI_ID' && !upiId) {
+                  btn.disabled = false; btn.textContent = 'Proceed to Payment';
+                  rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend', '<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">Payment is not configured for this event. Please contact the organizer.</p>');
+                  return;
+                }
+                if (mode === 'DRIVE_QR' && !customQr && !upiId) {
+                  btn.disabled = false; btn.textContent = 'Proceed to Payment';
+                  rf.querySelector('button[type=submit]').insertAdjacentHTML('afterend', '<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin-top:0.5rem;text-align:center;">Payment QR is not configured for this event. Please contact the organizer.</p>');
+                  return;
+                }
+
+                let upiUri = '';
+                if (upiId) {
+                  upiUri = 'upi://pay?pa=' + encodeURIComponent(upiId) + '&pn=' + encodeURIComponent(upiName) + '&am=' + price + '&cu=INR&tn=' + encodeURIComponent('Event: ' + e.title + ' | ' + code);
+                }
+
+                let qrUrl = '';
+                let driveDirectLink = '';
+                if (mode === 'DRIVE_QR' || customQr) {
+                  qrUrl = formatImageUrl(customQr);
+                  const driveId = extractDriveId(customQr);
+                  if (driveId) {
+                    driveDirectLink = 'https://drive.google.com/file/d/' + driveId + '/view';
+                  } else if (customQr.startsWith('http')) {
+                    driveDirectLink = customQr;
+                  }
+                } else {
+                  qrUrl = 'https://quickchart.io/qr?size=250x250&margin=1&text=' + encodeURIComponent(upiUri);
+                }
+
+                // Replace form with payment UI
+                const formPart = card.querySelector('.ev-form-part');
+                formPart.innerHTML = `
               <div class="ev-pay-box" style="padding:0.25rem 0;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:1rem;">
                   <h4 style="font-family:'Space Grotesk',sans-serif;font-size:1.2rem;font-weight:700;text-transform:uppercase;">Complete Payment</h4>
@@ -1223,162 +1227,162 @@ function renderEventsFeed() {
                 </div>
               </div>`;
 
-            // Back button handler — re-render the events feed
-            document.getElementById('payBackBtn-'+e.id)?.addEventListener('click', () => {
-              renderEventsFeed();
-            });
+                // Back button handler — re-render the events feed
+                document.getElementById('payBackBtn-' + e.id)?.addEventListener('click', () => {
+                  renderEventsFeed();
+                });
 
-            // Clear any error when typing in UTR input
-            const utrInputEl = document.getElementById('utrInput-'+e.id);
-            if (utrInputEl) {
-              utrInputEl.addEventListener('input', () => {
-                utrInputEl.style.borderColor = 'rgba(255,255,255,0.15)';
-                const formPart = card.querySelector('.ev-form-part');
-                if (formPart) formPart.querySelectorAll('.reg-err-msg, .reg-error').forEach(el => el.remove());
-              });
-            }
+                // Clear any error when typing in UTR input
+                const utrInputEl = document.getElementById('utrInput-' + e.id);
+                if (utrInputEl) {
+                  utrInputEl.addEventListener('input', () => {
+                    utrInputEl.style.borderColor = 'rgba(255,255,255,0.15)';
+                    const formPart = card.querySelector('.ev-form-part');
+                    if (formPart) formPart.querySelectorAll('.reg-err-msg, .reg-error').forEach(el => el.remove());
+                  });
+                }
 
-            // Confirm payment handler
-            document.getElementById('confirmPayBtn-'+e.id)?.addEventListener('click', async () => {
-              const utrInput = document.getElementById('utrInput-'+e.id);
-              const utrVal = (utrInput?.value || '').trim();
-              const screenshotInput = document.getElementById('screenshotInput-'+e.id);
-              const screenshotFile = screenshotInput?.files[0];
-              const formPart = card.querySelector('.ev-form-part');
-              
-              if (formPart) formPart.querySelectorAll('.reg-err-msg, .reg-error').forEach(el => el.remove());
+                // Confirm payment handler
+                document.getElementById('confirmPayBtn-' + e.id)?.addEventListener('click', async () => {
+                  const utrInput = document.getElementById('utrInput-' + e.id);
+                  const utrVal = (utrInput?.value || '').trim();
+                  const screenshotInput = document.getElementById('screenshotInput-' + e.id);
+                  const screenshotFile = screenshotInput?.files[0];
+                  const formPart = card.querySelector('.ev-form-part');
 
-              if (!utrVal || !screenshotFile) {
-                if (!utrVal) utrInput.style.borderColor = '#f87171';
-                if (!screenshotFile) screenshotInput.style.borderColor = '#f87171';
-                utrInput.insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin:0.25rem 0 0.5rem;">Please enter your UTR and upload a payment screenshot.</p>');
-                return;
-              }
+                  if (formPart) formPart.querySelectorAll('.reg-err-msg, .reg-error').forEach(el => el.remove());
 
-              const cleanUtr = utrVal.replace(/[\s-]/g, '').trim();
-              if (cleanUtr.length < 6) {
-                utrInput.style.borderColor = '#f87171';
-                utrInput.insertAdjacentHTML('afterend','<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin:0.25rem 0 0.5rem;">⚠️ Please enter a valid 12-digit UTR / Reference number.</p>');
-                return;
-              }
+                  if (!utrVal || !screenshotFile) {
+                    if (!utrVal) utrInput.style.borderColor = '#f87171';
+                    if (!screenshotFile) screenshotInput.style.borderColor = '#f87171';
+                    utrInput.insertAdjacentHTML('afterend', '<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin:0.25rem 0 0.5rem;">Please enter your UTR and upload a payment screenshot.</p>');
+                    return;
+                  }
 
-              const cpBtn = document.getElementById('confirmPayBtn-'+e.id);
-              cpBtn.disabled = true; cpBtn.textContent = 'Verifying UTR...';
+                  const cleanUtr = utrVal.replace(/[\s-]/g, '').trim();
+                  if (cleanUtr.length < 6) {
+                    utrInput.style.borderColor = '#f87171';
+                    utrInput.insertAdjacentHTML('afterend', '<p class="reg-err-msg" style="color:#f87171;font-size:0.75rem;margin:0.25rem 0 0.5rem;">⚠️ Please enter a valid 12-digit UTR / Reference number.</p>');
+                    return;
+                  }
 
-              // Anti-Fraud: Check if UTR is already used in Firestore
-              const isDuplicate = await checkDuplicateUTR(cleanUtr);
-              if (isDuplicate) {
-                cpBtn.disabled = false; cpBtn.textContent = 'Confirm Payment & Register';
-                utrInput.style.borderColor = '#ef4444';
-                utrInput.insertAdjacentHTML('afterend', `
+                  const cpBtn = document.getElementById('confirmPayBtn-' + e.id);
+                  cpBtn.disabled = true; cpBtn.textContent = 'Verifying UTR...';
+
+                  // Anti-Fraud: Check if UTR is already used in Firestore
+                  const isDuplicate = await checkDuplicateUTR(cleanUtr);
+                  if (isDuplicate) {
+                    cpBtn.disabled = false; cpBtn.textContent = 'Confirm Payment & Register';
+                    utrInput.style.borderColor = '#ef4444';
+                    utrInput.insertAdjacentHTML('afterend', `
                   <div class="reg-error reg-err-msg" style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.4);border-radius:0.75rem;padding:0.75rem 1rem;margin:0.5rem 0 0.75rem;text-align:left;">
                     <p style="color:#fca5a5;font-size:0.75rem;font-weight:700;margin:0 0 0.25rem;">🚫 Duplicate UTR Detected</p>
                     <p style="color:#fecaca;font-size:0.72rem;margin:0;line-height:1.4;">This UTR / Transaction reference (<strong style="font-family:monospace;color:#fff;">${cleanUtr}</strong>) has already been submitted for another registration. Each registration requires a unique payment receipt.</p>
                   </div>
                 `);
-                return;
-              }
-
-              cpBtn.textContent = 'Processing Screenshot...';
-              
-              let screenshotUrl = null;
-              try {
-                screenshotUrl = await compressImage(screenshotFile);
-                if (!screenshotUrl) throw new Error("Compression failed");
-
-                // Auto-upload to Google Drive via Google Apps Script Web App if configured
-                let gasUrl = localStorage.getItem('ecell_gas_url') || 'https://script.google.com/macros/s/AKfycbwhj8n1CIWmJjwi-UmRoFAcL0eRUAG02kypQOolbExAfZHUdHEGxTmi6t-hUGdkA7TO6w/exec';
-                let driveFolder = localStorage.getItem('ecell_drive_folder_id') || '1kbbFeFdIHsf1b7HJOCV9rok6c_p8KsR_';
-                try {
-                  const sDoc = await fsGetDoc('site_content', 'settings');
-                  if (sDoc) {
-                    if (sDoc.gasUrl) gasUrl = sDoc.gasUrl;
-                    if (sDoc.driveFolderId) driveFolder = sDoc.driveFolderId;
+                    return;
                   }
-                } catch (sErr) {}
 
-                if (gasUrl) {
-                  cpBtn.textContent = 'Uploading to Google Drive...';
+                  cpBtn.textContent = 'Processing Screenshot...';
+
+                  let screenshotUrl = null;
                   try {
-                    const cleanFolderId = extractDriveId(driveFolder) || driveFolder || '';
-                    const resp = await fetch(gasUrl, {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                      body: JSON.stringify({
-                        action: 'uploadScreenshot',
-                        studentName: f_name,
-                        eventTitle: e.title,
-                        folderId: cleanFolderId,
-                        base64: screenshotUrl
-                      })
-                    });
-                    const resText = await resp.text();
-                    try {
-                      const resData = JSON.parse(resText);
-                      if (resData && resData.fileUrl) {
-                        screenshotUrl = resData.fileUrl;
-                        console.log('Successfully uploaded screenshot to Google Drive:', screenshotUrl);
-                      } else if (resData && resData.error) {
-                        console.warn('Google Drive Apps Script reported error:', resData.error);
-                      }
-                    } catch (parseErr) {
-                      console.warn('Google Apps Script returned non-JSON response (likely 403 / permission error):', resText.slice(0, 200));
-                    }
-                  } catch (gErr) {
-                    console.warn('Google Drive auto-upload network error; falling back to base64:', gErr);
-                  }
-                }
-              } catch (err) {
-                console.error('Screenshot process error:', err);
-                cpBtn.disabled = false; cpBtn.textContent = 'Confirm Payment & Register';
-                const existing = formPart.querySelector('.reg-error');
-                if (existing) existing.remove();
-                cpBtn.insertAdjacentHTML('afterend','<div class="reg-error" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:0.75rem;padding:1rem;text-align:center;margin-top:0.75rem;"><p style="color:#fca5a5;font-size:0.8rem;margin:0;">Screenshot processing failed. Please try a smaller or different image.</p></div>');
-                return;
-              }
-              
-              cpBtn.textContent = 'Verifying & Registering...';
-              try {
-                regData.isPaidEvent = true;
-                regData.ticketPrice = String(price);
-                regData.paymentStatus = 'UNVERIFIED';
-                regData.utrNumber = cleanUtr;
-                regData.screenshotUrl = screenshotUrl;
-                await fsCreate('registrations', regData);
-                _registeredEvents[e.id] = { name: f_name, email: f_email, sid: f_sid, code };
-                // Show confirmation UI
-                formPart.innerHTML = buildConfirmationUI(e, code, f_name, f_email, price, cleanUtr);
-              } catch(err) {
-                cpBtn.disabled = false; cpBtn.textContent = 'Confirm Payment & Register';
-                const existing = formPart.querySelector('.reg-error');
-                if (existing) existing.remove();
-                cpBtn.insertAdjacentHTML('afterend','<div class="reg-error" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:0.75rem;padding:1rem;text-align:center;margin-top:0.75rem;"><p style="color:#fca5a5;font-size:0.8rem;margin:0;">Registration failed: '+err.message+'</p></div>');
-              }
-            });
-            return; // Exit early — paid flow handled via event listeners
-          }
+                    screenshotUrl = await compressImage(screenshotFile);
+                    if (!screenshotUrl) throw new Error("Compression failed");
 
-          // ── FREE EVENT: direct registration ──
-          await fsCreate('registrations', regData);
-          _registeredEvents[e.id] = { name: f_name, email: f_email, sid: f_sid, code };
-          const formPart = card.querySelector('.ev-form-part');
-          if (formPart) formPart.innerHTML = buildConfirmationUI(e, code, f_name, f_email, 0, '');
-        } catch(err) {
-          btn.disabled=false; btn.textContent='Complete Registration';
-          const existing = rf.querySelector('.reg-error');
-          if (existing) existing.remove();
-          rf.insertAdjacentHTML('beforeend',`<div class="reg-error" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:0.75rem;padding:1rem;text-align:center;"><p style="color:#fca5a5;font-size:0.8rem;margin:0;">⚠️ Registration failed: ${err.message}</p></div>`);
+                    // Auto-upload to Google Drive via Google Apps Script Web App if configured
+                    let gasUrl = localStorage.getItem('ecell_gas_url') || 'https://script.google.com/macros/s/AKfycbwhj8n1CIWmJjwi-UmRoFAcL0eRUAG02kypQOolbExAfZHUdHEGxTmi6t-hUGdkA7TO6w/exec';
+                    let driveFolder = localStorage.getItem('ecell_drive_folder_id') || '1kbbFeFdIHsf1b7HJOCV9rok6c_p8KsR_';
+                    try {
+                      const sDoc = await fsGetDoc('site_content', 'settings');
+                      if (sDoc) {
+                        if (sDoc.gasUrl) gasUrl = sDoc.gasUrl;
+                        if (sDoc.driveFolderId) driveFolder = sDoc.driveFolderId;
+                      }
+                    } catch (sErr) { }
+
+                    if (gasUrl) {
+                      cpBtn.textContent = 'Uploading to Google Drive...';
+                      try {
+                        const cleanFolderId = extractDriveId(driveFolder) || driveFolder || '';
+                        const resp = await fetch(gasUrl, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                          body: JSON.stringify({
+                            action: 'uploadScreenshot',
+                            studentName: f_name,
+                            eventTitle: e.title,
+                            folderId: cleanFolderId,
+                            base64: screenshotUrl
+                          })
+                        });
+                        const resText = await resp.text();
+                        try {
+                          const resData = JSON.parse(resText);
+                          if (resData && resData.fileUrl) {
+                            screenshotUrl = resData.fileUrl;
+                            console.log('Successfully uploaded screenshot to Google Drive:', screenshotUrl);
+                          } else if (resData && resData.error) {
+                            console.warn('Google Drive Apps Script reported error:', resData.error);
+                          }
+                        } catch (parseErr) {
+                          console.warn('Google Apps Script returned non-JSON response (likely 403 / permission error):', resText.slice(0, 200));
+                        }
+                      } catch (gErr) {
+                        console.warn('Google Drive auto-upload network error; falling back to base64:', gErr);
+                      }
+                    }
+                  } catch (err) {
+                    console.error('Screenshot process error:', err);
+                    cpBtn.disabled = false; cpBtn.textContent = 'Confirm Payment & Register';
+                    const existing = formPart.querySelector('.reg-error');
+                    if (existing) existing.remove();
+                    cpBtn.insertAdjacentHTML('afterend', '<div class="reg-error" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:0.75rem;padding:1rem;text-align:center;margin-top:0.75rem;"><p style="color:#fca5a5;font-size:0.8rem;margin:0;">Screenshot processing failed. Please try a smaller or different image.</p></div>');
+                    return;
+                  }
+
+                  cpBtn.textContent = 'Verifying & Registering...';
+                  try {
+                    regData.isPaidEvent = true;
+                    regData.ticketPrice = String(price);
+                    regData.paymentStatus = 'UNVERIFIED';
+                    regData.utrNumber = cleanUtr;
+                    regData.screenshotUrl = screenshotUrl;
+                    await fsCreate('registrations', regData);
+                    _registeredEvents[e.id] = { name: f_name, email: f_email, sid: f_sid, code };
+                    // Show confirmation UI
+                    formPart.innerHTML = buildConfirmationUI(e, code, f_name, f_email, price, cleanUtr);
+                  } catch (err) {
+                    cpBtn.disabled = false; cpBtn.textContent = 'Confirm Payment & Register';
+                    const existing = formPart.querySelector('.reg-error');
+                    if (existing) existing.remove();
+                    cpBtn.insertAdjacentHTML('afterend', '<div class="reg-error" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:0.75rem;padding:1rem;text-align:center;margin-top:0.75rem;"><p style="color:#fca5a5;font-size:0.8rem;margin:0;">Registration failed: ' + err.message + '</p></div>');
+                  }
+                });
+                return; // Exit early — paid flow handled via event listeners
+              }
+
+              // ── FREE EVENT: direct registration ──
+              await fsCreate('registrations', regData);
+              _registeredEvents[e.id] = { name: f_name, email: f_email, sid: f_sid, code };
+              const formPart = card.querySelector('.ev-form-part');
+              if (formPart) formPart.innerHTML = buildConfirmationUI(e, code, f_name, f_email, 0, '');
+            } catch (err) {
+              btn.disabled = false; btn.textContent = 'Complete Registration';
+              const existing = rf.querySelector('.reg-error');
+              if (existing) existing.remove();
+              rf.insertAdjacentHTML('beforeend', `<div class="reg-error" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:0.75rem;padding:1rem;text-align:center;"><p style="color:#fca5a5;font-size:0.8rem;margin:0;">⚠️ Registration failed: ${err.message}</p></div>`);
+            }
+          });
         }
       });
     }
-  });
-}
 
-// ═══════════════════════════════════════════════════════════════════
-//  TEAM VIEW
-// ═══════════════════════════════════════════════════════════════════
-function teamHTML() {
-  return `<div style="padding:9rem 2rem 6rem;min-height:100vh;">
+    // ═══════════════════════════════════════════════════════════════════
+    //  TEAM VIEW
+    // ═══════════════════════════════════════════════════════════════════
+    function teamHTML() {
+      return `<div style="padding:9rem 2rem 6rem;min-height:100vh;">
     <div style="max-width:80rem;margin:0 auto;display:flex;flex-wrap:wrap;gap:4rem;">
       <div style="flex:1;min-width:280px;">
         <span style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.2em;color:#a3a3a3;font-family:monospace;display:block;margin-bottom:0.5rem;">The Minds &amp; Makers</span>
@@ -1397,105 +1401,105 @@ function teamHTML() {
       </div>
     </div>
   </div>`;
-}
+    }
 
-async function loadTeam() {
-  const teamData = await fsGetCollection('team_members',{limit:100});
-  if (teamData && teamData.length > 0) {
-    _team = teamData;
-  } else {
-    _team = [
-      { department: 'Leadership', name: 'President', position: 'President', photoUrl: 'images/team/president.jpg' },
-      { department: 'Leadership', name: 'Vice President', position: 'Vice President', photoUrl: 'images/team/vice-president.jpg' },
-      { department: 'Operations & Execution', name: 'Member 1', position: 'Member', photoUrl: 'images/team/operations-1.jpg' },
-      { department: 'Operations & Execution', name: 'Member 2', position: 'Member', photoUrl: 'images/team/operations-2.jpg' },
-      { department: 'Operations & Execution', name: 'Member 3', position: 'Member', photoUrl: 'images/team/operations-3.jpg' },
-      { department: 'Finance', name: 'Member 1', position: 'Member', photoUrl: 'images/team/finance-1.jpg' },
-      { department: 'Finance', name: 'Member 2', position: 'Member', photoUrl: 'images/team/finance.jpg' },
-      { department: 'Designing & Editing', name: 'Member 1', position: 'Member', photoUrl: 'images/team/design-1.jpg' },
-      { department: 'Designing & Editing', name: 'Member 2', position: 'Member', photoUrl: 'images/team/design-2.jpg' },
-      { department: 'Designing & Editing', name: 'Member 3', position: 'Member', photoUrl: 'images/team/design-3.jpg' },
-      { department: 'Social Media & Marketing', name: 'Member 1', position: 'Member', photoUrl: 'images/team/social-1.jpg' },
-      { department: 'Social Media & Marketing', name: 'Member 2', position: 'Member', photoUrl: 'images/team/social-2.jpg' },
-      { department: 'Social Media & Marketing', name: 'Member 3', position: 'Member', photoUrl: 'images/team/social-3.jpg' },
-      { department: 'Documentation', name: 'Member 1', position: 'Member', photoUrl: 'images/team/documentation-1.jpg' },
-      { department: 'Documentation', name: 'Member 2', position: 'Member', photoUrl: 'images/team/documentation-2.jpg' },
-      { department: 'Public Relations', name: 'Member 1', position: 'Member', photoUrl: 'images/team/pr-1.jpg' },
-      { department: 'Public Relations', name: 'Member 2', position: 'Member', photoUrl: 'images/team/pr-2.jpg' },
-      { department: 'Public Relations', name: 'Member 3', position: 'Member', photoUrl: 'images/team/pr-3.jpg' },
-      { department: 'Public Relations', name: 'Member 4', position: 'Member', photoUrl: 'images/team/pr-4.jpg' },
-      { department: 'Campus Ambassador', name: 'Member 1', position: 'Member', photoUrl: 'images/team/campus-1.jpg' },
-      { department: 'Campus Ambassador', name: 'Member 2', position: 'Member', photoUrl: 'images/team/campus-2.jpg' },
-      { department: 'Campus Ambassador', name: 'Member 3', position: 'Member', photoUrl: 'images/team/campus-3.jpg' }
-    ];
-  }
-  renderTeamGrid();
-}
+    async function loadTeam() {
+      const teamData = await fsGetCollection('team_members', { limit: 100 });
+      if (teamData && teamData.length > 0) {
+        _team = teamData;
+      } else {
+        _team = [
+          { department: 'Leadership', name: 'President', position: 'President', photoUrl: 'images/team/president.jpg' },
+          { department: 'Leadership', name: 'Vice President', position: 'Vice President', photoUrl: 'images/team/vice-president.jpg' },
+          { department: 'Operations & Execution', name: 'Member 1', position: 'Member', photoUrl: 'images/team/operations-1.jpg' },
+          { department: 'Operations & Execution', name: 'Member 2', position: 'Member', photoUrl: 'images/team/operations-2.jpg' },
+          { department: 'Operations & Execution', name: 'Member 3', position: 'Member', photoUrl: 'images/team/operations-3.jpg' },
+          { department: 'Finance', name: 'Member 1', position: 'Member', photoUrl: 'images/team/finance-1.jpg' },
+          { department: 'Finance', name: 'Member 2', position: 'Member', photoUrl: 'images/team/finance.jpg' },
+          { department: 'Designing & Editing', name: 'Member 1', position: 'Member', photoUrl: 'images/team/design-1.jpg' },
+          { department: 'Designing & Editing', name: 'Member 2', position: 'Member', photoUrl: 'images/team/design-2.jpg' },
+          { department: 'Designing & Editing', name: 'Member 3', position: 'Member', photoUrl: 'images/team/design-3.jpg' },
+          { department: 'Social Media & Marketing', name: 'Member 1', position: 'Member', photoUrl: 'images/team/social-1.jpg' },
+          { department: 'Social Media & Marketing', name: 'Member 2', position: 'Member', photoUrl: 'images/team/social-2.jpg' },
+          { department: 'Social Media & Marketing', name: 'Member 3', position: 'Member', photoUrl: 'images/team/social-3.jpg' },
+          { department: 'Documentation', name: 'Member 1', position: 'Member', photoUrl: 'images/team/documentation-1.jpg' },
+          { department: 'Documentation', name: 'Member 2', position: 'Member', photoUrl: 'images/team/documentation-2.jpg' },
+          { department: 'Public Relations', name: 'Member 1', position: 'Member', photoUrl: 'images/team/pr-1.jpg' },
+          { department: 'Public Relations', name: 'Member 2', position: 'Member', photoUrl: 'images/team/pr-2.jpg' },
+          { department: 'Public Relations', name: 'Member 3', position: 'Member', photoUrl: 'images/team/pr-3.jpg' },
+          { department: 'Public Relations', name: 'Member 4', position: 'Member', photoUrl: 'images/team/pr-4.jpg' },
+          { department: 'Campus Ambassador', name: 'Member 1', position: 'Member', photoUrl: 'images/team/campus-1.jpg' },
+          { department: 'Campus Ambassador', name: 'Member 2', position: 'Member', photoUrl: 'images/team/campus-2.jpg' },
+          { department: 'Campus Ambassador', name: 'Member 3', position: 'Member', photoUrl: 'images/team/campus-3.jpg' }
+        ];
+      }
+      renderTeamGrid();
+    }
 
-function renderTeamGrid() {
-  const list = document.getElementById('deptList');
-  const grid = document.getElementById('deptGrid');
-  const title = document.getElementById('deptTitle');
-  const count = document.getElementById('deptCount');
-  if (!list) return;
-  const active = _team.filter(m=>m.active!==false);
-  const map = {};
-  active.forEach(m=>{ const d=m.department||'Core'; if(!map[d]) map[d]=[]; map[d].push({name:m.name,role:m.position||'Member',img:m.photoUrl}); });
-  const depts = Object.keys(map).map(name=>({name,count:map[name].length,members:map[name]}));
-  
-  const getOrder = (name) => {
-    const n = name.toLowerCase();
-    if (n.includes('vice president')) return 2;
-    if (n.includes('president')) return 1;
-    if (n.includes('operation')) return 3;
-    if (n.includes('finance')) return 4;
-    if (n.includes('design')) return 5;
-    if (n.includes('social')) return 6;
-    if (n.includes('document')) return 7;
-    if (n.includes('public') || n.includes('pr')) return 8;
-    if (n.includes('campus') || n.includes('ambassador')) return 9;
-    return 999;
-  };
-  depts.sort((a,b) => getOrder(a.name) - getOrder(b.name));
-  if (!depts.length) { list.innerHTML=`<p style="color:#737373;">No team members yet.</p>`; return; }
-  list.innerHTML = depts.map((d,i)=>`
-    <div class="team-dept-row" data-i="${i}" style="cursor:pointer;padding-bottom:1.5rem;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;gap:1.5rem;opacity:${_hovered===i?1:0.4};transition:opacity 0.3s;">
-      <span style="font-family:monospace;font-size:0.875rem;color:#737373;width:2rem;margin-top:0.4rem;">${String(i+1).padStart(2,'0')}</span>
+    function renderTeamGrid() {
+      const list = document.getElementById('deptList');
+      const grid = document.getElementById('deptGrid');
+      const title = document.getElementById('deptTitle');
+      const count = document.getElementById('deptCount');
+      if (!list) return;
+      const active = _team.filter(m => m.active !== false);
+      const map = {};
+      active.forEach(m => { const d = m.department || 'Core'; if (!map[d]) map[d] = []; map[d].push({ name: m.name, role: m.position || 'Member', img: m.photoUrl }); });
+      const depts = Object.keys(map).map(name => ({ name, count: map[name].length, members: map[name] }));
+
+      const getOrder = (name) => {
+        const n = name.toLowerCase();
+        if (n.includes('vice president')) return 2;
+        if (n.includes('president')) return 1;
+        if (n.includes('operation')) return 3;
+        if (n.includes('finance')) return 4;
+        if (n.includes('design')) return 5;
+        if (n.includes('social')) return 6;
+        if (n.includes('document')) return 7;
+        if (n.includes('public') || n.includes('pr')) return 8;
+        if (n.includes('campus') || n.includes('ambassador')) return 9;
+        return 999;
+      };
+      depts.sort((a, b) => getOrder(a.name) - getOrder(b.name));
+      if (!depts.length) { list.innerHTML = `<p style="color:#737373;">No team members yet.</p>`; return; }
+      list.innerHTML = depts.map((d, i) => `
+    <div class="team-dept-row" data-i="${i}" style="cursor:pointer;padding-bottom:1.5rem;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;gap:1.5rem;opacity:${_hovered === i ? 1 : 0.4};transition:opacity 0.3s;">
+      <span style="font-family:monospace;font-size:0.875rem;color:#737373;width:2rem;margin-top:0.4rem;">${String(i + 1).padStart(2, '0')}</span>
       <div style="flex:1;">
         <div style="display:flex;align-items:center;gap:0.75rem;">
           <h2 style="font-family:'Space Grotesk',sans-serif;font-size:clamp(1.25rem,3vw,1.75rem);font-weight:700;">${d.name}</h2>
           <span style="font-size:0.75rem;font-family:monospace;color:#737373;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:9999px;padding:0.125rem 0.625rem;">×${d.count}</span>
         </div>
-        <div class="hide-on-desktop" style="overflow:hidden;height:${_hovered===i?'16rem':'0'};opacity:${_hovered===i?1:0};border-radius:0.75rem;margin-top:${_hovered===i?'1.5rem':'0'};transition:all 0.5s;">
+        <div class="hide-on-desktop" style="overflow:hidden;height:${_hovered === i ? '16rem' : '0'};opacity:${_hovered === i ? 1 : 0};border-radius:0.75rem;margin-top:${_hovered === i ? '1.5rem' : '0'};transition:all 0.5s;">
           <div style="display:grid;grid-template-columns:repeat(4,1fr);height:100%;gap:3px;">
-            ${d.members.map((m,idx)=>`<img src="${m.img}" alt="${m.name}" style="width:100%;height:100%;object-fit:cover;filter:grayscale(1);grid-column:${d.members.length===3 && idx===2 ? '2 / 4' : 'span 2'};">`).join('')}
+            ${d.members.map((m, idx) => `<img src="${m.img}" alt="${m.name}" style="width:100%;height:100%;object-fit:cover;filter:grayscale(1);grid-column:${d.members.length === 3 && idx === 2 ? '2 / 4' : 'span 2'};">`).join('')}
           </div>
         </div>
       </div>
     </div>`).join('');
-  const cur = depts[_hovered]||depts[0];
-  if (cur && grid) {
-    if (title) title.textContent = cur.name;
-    if (count) count.textContent = cur.count+' Members';
-    
-    let colStyle = 'repeat(2,1fr)';
-    if (cur.members.length === 1) colStyle = '1fr';
-    else if (cur.members.length === 3) colStyle = 'repeat(3,1fr)';
-    
-    grid.innerHTML = `<div style="position:absolute;inset:0;display:grid;grid-template-columns:${colStyle};gap:3px;">${cur.members.map(m=>`<img src="${m.img}" alt="${m.name}" style="width:100%;height:100%;object-fit:cover;filter:grayscale(1);">`).join('')}</div>`;
-  }
-  list.querySelectorAll('.team-dept-row').forEach(row=>{
-    ['mouseenter','click'].forEach(ev=>row.addEventListener(ev,()=>{ _hovered=parseInt(row.dataset.i); renderTeamGrid(); }));
-  });
-  const viewer = document.getElementById('teamViewer');
-  if (viewer) viewer.style.display = window.innerWidth>=1024?'block':'none';
-}
+      const cur = depts[_hovered] || depts[0];
+      if (cur && grid) {
+        if (title) title.textContent = cur.name;
+        if (count) count.textContent = cur.count + ' Members';
 
-// ═══════════════════════════════════════════════════════════════════
-//  BLOG VIEW
-// ═══════════════════════════════════════════════════════════════════
-function blogHTML() {
-  return `<div style="padding:9rem 2rem 6rem;min-height:100vh;">
+        let colStyle = 'repeat(2,1fr)';
+        if (cur.members.length === 1) colStyle = '1fr';
+        else if (cur.members.length === 3) colStyle = 'repeat(3,1fr)';
+
+        grid.innerHTML = `<div style="position:absolute;inset:0;display:grid;grid-template-columns:${colStyle};gap:3px;">${cur.members.map(m => `<img src="${m.img}" alt="${m.name}" style="width:100%;height:100%;object-fit:cover;filter:grayscale(1);">`).join('')}</div>`;
+      }
+      list.querySelectorAll('.team-dept-row').forEach(row => {
+        ['mouseenter', 'click'].forEach(ev => row.addEventListener(ev, () => { _hovered = parseInt(row.dataset.i); renderTeamGrid(); }));
+      });
+      const viewer = document.getElementById('teamViewer');
+      if (viewer) viewer.style.display = window.innerWidth >= 1024 ? 'block' : 'none';
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  BLOG VIEW
+    // ═══════════════════════════════════════════════════════════════════
+    function blogHTML() {
+      return `<div style="padding:9rem 2rem 6rem;min-height:100vh;">
     <div style="max-width:72rem;margin:0 auto;">
       <span style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.2em;color:#a3a3a3;font-family:monospace;display:block;margin-bottom:0.5rem;">Knowledge &amp; Insights</span>
       <h1 style="font-family:'Space Grotesk',sans-serif;font-size:clamp(3rem,8vw,5.5rem);font-weight:700;text-transform:uppercase;letter-spacing:-0.04em;line-height:1;margin-bottom:1.5rem;">Latest Insights</h1>
@@ -1503,110 +1507,111 @@ function blogHTML() {
       <div id="blogFeed" style="margin-bottom:6rem;">${SPIN}</div>
     </div>
   </div>`;
-}
+    }
 
-async function loadBlogs() {
-  const res = await fsGetCollection('blogs',{orderBy:'createdAt',orderDir:'desc'});
-  _blogs = res;
-  renderBlogFeed();
-}
+    async function loadBlogs() {
+      const res = await fsGetCollection('blogs', { orderBy: 'createdAt', orderDir: 'desc' });
+      _blogs = res;
+      renderBlogFeed();
+    }
 
-function renderBlogFeed() {
-  const c = document.getElementById('blogFeed');
-  if (!c) return;
-  if (!_blogs.length) { c.innerHTML=`<p style="color:#737373;text-align:center;padding:4rem 0;">No articles yet.</p>`; return; }
-  c.innerHTML = _blogs.map(post=>{
-    const exp = _expandedBlog===post.id;
-    return `
+    function renderBlogFeed() {
+      const c = document.getElementById('blogFeed');
+      if (!c) return;
+      if (!_blogs.length) { c.innerHTML = `<p style="color:#737373;text-align:center;padding:4rem 0;">No articles yet.</p>`; return; }
+      c.innerHTML = _blogs.map(post => {
+        const exp = _expandedBlog === post.id;
+        return `
     <div id="bcard-${post.id}" style="border-radius:1.5rem;overflow:hidden;margin-bottom:2rem;cursor:pointer;" class="glass-card reveal">
-      <div style="display:flex;flex-direction:column;min-height:${exp?'30rem':'16rem'};">
+      <div style="display:flex;flex-direction:column;min-height:${exp ? '30rem' : '16rem'};">
         <div class="bl-img" style="position:relative;flex:1;min-height:14rem;overflow:hidden;">
-          <img src="${post.coverImage||'images/gallery/gallery-1.jpg'}" alt="${post.title}" style="width:100%;height:100%;min-height:14rem;object-fit:cover;transition:transform 0.6s;">
+          <img src="${post.coverImage || 'images/gallery/gallery-1.jpg'}" alt="${post.title}" style="width:100%;height:100%;min-height:14rem;object-fit:cover;transition:transform 0.6s;">
           <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.8),rgba(0,0,0,0.3),transparent);pointer-events:none;"></div>
-          <span style="position:absolute;top:1rem;left:1rem;background:#fff;color:#000;font-size:0.7rem;font-weight:700;padding:0.25rem 0.75rem;border-radius:9999px;text-transform:uppercase;z-index:10;">${post.category||'Article'}</span>
+          <span style="position:absolute;top:1rem;left:1rem;background:#fff;color:#000;font-size:0.7rem;font-weight:700;padding:0.25rem 0.75rem;border-radius:9999px;text-transform:uppercase;z-index:10;">${post.category || 'Article'}</span>
           <div class="glass-corner">${IC.arrow}</div>
-          ${!exp?`<div style="position:absolute;bottom:1.5rem;left:1.5rem;right:1.5rem;z-index:10;pointer-events:none;">
+          ${!exp ? `<div style="position:absolute;bottom:1.5rem;left:1.5rem;right:1.5rem;z-index:10;pointer-events:none;">
             <h3 style="font-family:'Space Grotesk',sans-serif;font-weight:700;color:#fff;font-size:clamp(1.25rem,3vw,1.75rem);line-height:1.2;margin-bottom:0.5rem;">${post.title}</h3>
             <div style="display:flex;align-items:center;gap:0.75rem;font-size:0.75rem;color:#d4d4d4;">
-              <span>${IC.cal} ${fmtDate(post.createdAt)}</span><span>${IC.clock} ${post.readTime||'5 min read'}</span>
+              <span>${IC.cal} ${fmtDate(post.createdAt)}</span><span>${IC.clock} ${post.readTime || '5 min read'}</span>
             </div>
-          </div>`:''}
+          </div>`: ''}
         </div>
-        ${exp?`<div style="flex:1;flex-direction:column;justify-content:space-between;padding:2rem;background:#050505;display:flex;">
+        ${exp ? `<div style="flex:1;flex-direction:column;justify-content:space-between;padding:2rem;background:#050505;display:flex;">
           <div>
             <div style="display:flex;justify-content:space-between;padding-bottom:1rem;border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:1.5rem;font-size:0.75rem;color:#a3a3a3;">
               <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
                 <span>${IC.cal} ${fmtDate(post.createdAt)}</span>
-                <span>🧑 ${post.authorName||'E-Cell Team'}</span>
-                <span>${IC.clock} ${post.readTime||'5 min read'}</span>
+                <span>🧑 ${post.authorName || 'E-Cell Team'}</span>
+                <span>${IC.clock} ${post.readTime || '5 min read'}</span>
               </div>
               <button class="bl-close" style="background:none;border:none;color:#fff;cursor:pointer;font-weight:600;text-transform:uppercase;font-size:0.8rem;">Close ✕</button>
             </div>
             <h2 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.75rem;line-height:1.3;margin-bottom:1.5rem;">${post.title}</h2>
-            <div style="color:#cbd5e1;font-size:0.875rem;line-height:1.7;max-height:22rem;overflow-y:auto;padding-right:0.5rem;">${post.content||''}</div>
+            <div style="color:#cbd5e1;font-size:0.875rem;line-height:1.7;max-height:22rem;overflow-y:auto;padding-right:0.5rem;">${post.content || ''}</div>
           </div>
           <div style="display:flex;justify-content:space-between;padding-top:1rem;border-top:1px solid rgba(255,255,255,0.1);margin-top:1.5rem;">
-            <span style="font-family:monospace;text-transform:uppercase;color:#fff;font-size:0.8rem;">🔖 ${post.category||'Article'}</span>
+            <span style="font-family:monospace;text-transform:uppercase;color:#fff;font-size:0.8rem;">🔖 ${post.category || 'Article'}</span>
             <button class="bl-close" style="background:none;border:none;color:#fff;cursor:pointer;font-weight:600;text-transform:uppercase;font-size:0.8rem;">Close ↑</button>
           </div>
-        </div>`:''}
+        </div>`: ''}
       </div>
     </div>`;
-  }).join('');
+      }).join('');
 
-  _blogs.forEach(post=>{
-    const card = document.getElementById('bcard-'+post.id);
-    if (!card) return;
-    card.querySelector('.bl-img').addEventListener('click',()=>{ _expandedBlog=post.id; renderBlogFeed(); });
-    card.querySelectorAll('.bl-close').forEach(btn=>btn.addEventListener('click',ev=>{ ev.stopPropagation(); _expandedBlog=null; renderBlogFeed(); }));
-  });
-  
-  if (typeof revealObserver === 'function') revealObserver();
-}
+      _blogs.forEach(post => {
+        const card = document.getElementById('bcard-' + post.id);
+        if (!card) return;
+        card.querySelector('.bl-img').addEventListener('click', () => { _expandedBlog = post.id; renderBlogFeed(); });
+        card.querySelectorAll('.bl-close').forEach(btn => btn.addEventListener('click', ev => { ev.stopPropagation(); _expandedBlog = null; renderBlogFeed(); }));
+      });
 
-// ═══════════════════════════════════════════════════════════════════
-//  SPA ROUTER
-// ═══════════════════════════════════════════════════════════════════
-function route() {
-  const hash = window.location.hash || '#/';
-  const root = document.getElementById('app-root');
-  if (!root) return;
-
-  renderNavbar(hash);
-  renderFooter();
-
-  if (hash === '#/' || hash === '' || hash === '#/contact') {
-    root.innerHTML = homeHTML();
-    loadHome().catch(console.error);
-    if (hash === '#/contact') {
-      setTimeout(()=>{ const f=document.getElementById('contactForm'); if(f) f.scrollIntoView({behavior:'smooth',block:'center'}); }, 400);
+      if (typeof revealObserver === 'function') revealObserver();
     }
-  } else if (hash === '#/about') {
-    root.innerHTML = aboutHTML();
-    loadAbout().catch(console.error);
-  } else if (hash === '#/events') {
-    root.innerHTML = eventsHTML();
-    loadEvents().catch(console.error);
-  } else if (hash === '#/team') {
-    root.innerHTML = teamHTML();
-    loadTeam().catch(console.error);
-  } else if (hash === '#/blog') {
-    root.innerHTML = blogHTML();
-    loadBlogs().catch(console.error);
-  } else {
-    root.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:#737373;">404 — Page Not Found</div>`;
-  }
 
-  if (hash !== '#/contact') window.scrollTo(0, 0);
-}
+    // ═══════════════════════════════════════════════════════════════════
+    //  SPA ROUTER
+    // ═══════════════════════════════════════════════════════════════════
+    function route() {
+      const hash = window.location.hash || '#/';
+      const root = document.getElementById('app-root');
+      if (!root) return;
 
-window.addEventListener('hashchange', route);
-window.addEventListener('DOMContentLoaded', route);
-window.addEventListener('resize', ()=>{
-  renderCollage();
-  const v=document.getElementById('teamViewer');
-  if(v) v.style.display = window.innerWidth>=1024?'block':'none';
-});
-</script>
+      renderNavbar(hash);
+      renderFooter();
+
+      if (hash === '#/' || hash === '' || hash === '#/contact') {
+        root.innerHTML = homeHTML();
+        loadHome().catch(console.error);
+        if (hash === '#/contact') {
+          setTimeout(() => { const f = document.getElementById('contactForm'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400);
+        }
+      } else if (hash === '#/about') {
+        root.innerHTML = aboutHTML();
+        loadAbout().catch(console.error);
+      } else if (hash === '#/events') {
+        root.innerHTML = eventsHTML();
+        loadEvents().catch(console.error);
+      } else if (hash === '#/team') {
+        root.innerHTML = teamHTML();
+        loadTeam().catch(console.error);
+      } else if (hash === '#/blog') {
+        root.innerHTML = blogHTML();
+        loadBlogs().catch(console.error);
+      } else {
+        root.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:#737373;">404 — Page Not Found</div>`;
+      }
+
+      if (hash !== '#/contact') window.scrollTo(0, 0);
+    }
+
+    window.addEventListener('hashchange', route);
+    window.addEventListener('DOMContentLoaded', route);
+    window.addEventListener('resize', () => {
+      renderCollage();
+      const v = document.getElementById('teamViewer');
+      if (v) v.style.display = window.innerWidth >= 1024 ? 'block' : 'none';
+    });
+  </script>
 </body>
+
 </html>
