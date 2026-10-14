@@ -767,6 +767,19 @@ async function EventsView() {
 
 // ── Blogs CRUD ─────────────────────────────────────────────────────
 
+function getPublicBlogUrl(blogId) {
+  const origin = (location.origin && location.origin !== 'null') ? location.origin : '';
+  let pathname = location.pathname || '';
+  if (pathname.includes('admin.html')) {
+    pathname = pathname.replace(/admin\.html$/, 'index.html');
+  } else if (pathname.endsWith('/admin')) {
+    pathname = pathname.replace(/\/admin$/, '/index.html');
+  } else if (!pathname.endsWith('index.html')) {
+    pathname = pathname.replace(/\/?$/, '/index.html');
+  }
+  return `${origin}${pathname}#/blog?id=${blogId}`;
+}
+
 function renderBlogsTable() {
   const tbody = document.getElementById('blogsCMSBody');
   if (!tbody) return;
@@ -776,7 +789,7 @@ function renderBlogsTable() {
   }
   tbody.innerHTML = cmsBlogs.map((b, idx) => {
     const pubDate = b.publishDate ? new Date(b.publishDate).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : (b.createdAt ? new Date(b.createdAt).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : 'N/A');
-    const blogUrl = `${location.origin}${location.pathname.replace('admin.html','index.html')}#/blogs?id=${b.id}`;
+    const blogUrl = getPublicBlogUrl(b.id);
     return `
     <tr>
       <td>${idx+1}</td>
@@ -816,7 +829,7 @@ function renderBlogsTable() {
         const shareInput = document.getElementById('blogShareUrlInput');
         const copyBtn = document.getElementById('copyShareUrlBtn');
         if (sharePreview && shareInput) {
-          const blogUrl = `${location.origin}${location.pathname.replace('admin.html','index.html')}#/blogs?id=${b.id}`;
+          const blogUrl = getPublicBlogUrl(b.id);
           shareInput.value = blogUrl;
           sharePreview.style.display = 'block';
           if (copyBtn && !copyBtn.dataset.bound) {

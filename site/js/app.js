@@ -126,19 +126,35 @@ function renderFooter() {
 // ── SPA HASH ROUTER ────────────────────────────────────────────────
 
 async function router() {
-  const hash = window.location.hash || '#/';
+  const fullHash = window.location.hash || '#/';
+  const qIdx = fullHash.indexOf('?');
+  let path = (qIdx !== -1 ? fullHash.slice(0, qIdx) : fullHash).trim().toLowerCase();
+  const queryStr = qIdx !== -1 ? fullHash.slice(qIdx + 1) : '';
+
+  const hashParams = new URLSearchParams(queryStr);
+  const searchParams = new URLSearchParams(window.location.search);
+  let id = hashParams.get('id') || searchParams.get('id');
+
+  if (path.startsWith('#/blog/') || path.startsWith('#/blogs/')) {
+    const parts = path.split('/');
+    if (parts.length >= 3 && parts[2]) { id = id || parts[2]; path = '#/blog'; }
+  }
+  if (path === '#/blogs') path = '#/blog';
+  if (path === '#/event') path = '#/events';
+  if (path === '#/home' || path === '') path = '#/';
+
   const root = document.getElementById('app-root');
   if (!root) return;
 
   // Render shared header/footer layout elements
-  renderNavbar(hash);
+  renderNavbar(path);
   renderFooter();
 
-  if (hash === '#/' || hash === '' || hash === '#/contact') {
+  if (path === '#/' || path === '#/contact') {
     root.innerHTML = await PublicViews.HomeView();
     
     // If routing to #/contact, wait for injection and scroll to the form element
-    if (hash === '#/contact') {
+    if (path === '#/contact') {
       setTimeout(() => {
         const contactForm = document.getElementById('contactForm');
         if (contactForm) {
@@ -146,20 +162,20 @@ async function router() {
         }
       }, 300);
     }
-  } else if (hash === '#/about') {
+  } else if (path === '#/about') {
     root.innerHTML = await PublicViews.AboutView();
-  } else if (hash === '#/events') {
+  } else if (path === '#/events') {
     root.innerHTML = await PublicViews.EventsView();
-  } else if (hash === '#/team') {
+  } else if (path === '#/team') {
     root.innerHTML = await PublicViews.TeamView();
-  } else if (hash === '#/blog') {
+  } else if (path === '#/blog') {
     root.innerHTML = await PublicViews.BlogView();
   } else {
     root.innerHTML = `<div style="padding:12rem;text-align:center;font-size:1.5rem;color:#737373;">404 — Page Not Found</div>`;
   }
 
   // Smooth scroll to top on hash changes, except for contact anchor
-  if (hash !== '#/contact') {
+  if (path !== '#/contact' && !id) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }

@@ -1390,7 +1390,7 @@ function renderBlogsFeed() {
     if (shareBtn) {
       shareBtn.addEventListener('click', async (ev) => {
         ev.stopPropagation();
-        const blogUrl = `${location.origin}${location.pathname}#/blogs?id=${post.id}`;
+        const blogUrl = `${location.origin}${location.pathname}#/blog?id=${post.id}`;
         try {
           await navigator.clipboard.writeText(blogUrl);
           shareBtn.textContent = '✅ Link Copied!';

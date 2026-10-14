@@ -618,11 +618,25 @@
       if (blGrid) {
         if (_blogs.length) {
           blGrid.innerHTML = _blogs.slice(0, 2).map(b => `
-        <a href="#/blog" class="blog-card reveal">
-          <div class="blog-card-image"><img src="${b.coverImage || 'images/gallery/gallery-1.jpg'}" alt="${b.title}" loading="lazy"></div>
-          <div class="blog-meta"><span>${fmtDate(b.createdAt)}</span><span class="blog-meta-dot"></span><span>${b.category || 'Article'}</span></div>
-          <h3 style="font-size:1.5rem;font-weight:700;font-family:'Space Grotesk',sans-serif;">${b.title}</h3>
-        </a>`).join('');
+        <div class="blog-card reveal" style="position:relative;">
+          <a href="#/blog?id=${b.id}" style="display:block;text-decoration:none;color:inherit;">
+            <div class="blog-card-image"><img src="${b.coverImage || 'images/gallery/gallery-1.jpg'}" alt="${b.title}" loading="lazy"></div>
+            <div class="blog-meta"><span>${fmtDate(b.publishDate || b.createdAt)}</span><span class="blog-meta-dot"></span><span>${b.category || 'Article'}</span></div>
+            <h3 style="font-size:1.5rem;font-weight:700;font-family:'Space Grotesk',sans-serif;">${b.title}</h3>
+          </a>
+          <button class="bl-share-home" data-id="${b.id}" style="margin-top:0.75rem;background:rgba(96,165,250,0.12);border:1px solid rgba(96,165,250,0.35);border-radius:9999px;color:#60a5fa;font-size:0.7rem;font-weight:600;padding:0.3rem 0.85rem;cursor:pointer;text-transform:uppercase;letter-spacing:0.05em;">&#128279; Share</button>
+        </div>`).join('');
+
+          blGrid.querySelectorAll('.bl-share-home').forEach(btn => {
+            btn.addEventListener('click', async (ev) => {
+              ev.stopPropagation();
+              ev.preventDefault();
+              const id = btn.dataset.id;
+              const origin = (location.origin && location.origin !== 'null') ? location.origin : '';
+              const url = `${origin}${location.pathname}#/blog?id=${id}`;
+              await copyShareLink(url, btn);
+            });
+          });
         } else blGrid.innerHTML = `<p style="color:#737373;text-align:center;padding:2rem;">No insights yet.</p>`;
       }
 
@@ -1509,10 +1523,59 @@
   </div>`;
     }
 
-    async function loadBlogs() {
+    async function copyShareLink(url, btn) {
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url);
+          copied = true;
+        }
+      } catch (e) {
+        copied = false;
+      }
+      if (!copied) {
+        try {
+          const tmp = document.createElement('textarea');
+          tmp.value = url;
+          tmp.setAttribute('readonly', '');
+          tmp.style.position = 'fixed';
+          tmp.style.left = '-9999px';
+          tmp.style.top = '-9999px';
+          document.body.appendChild(tmp);
+          tmp.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(tmp);
+        } catch (e) {
+          copied = false;
+        }
+      }
+      btn.textContent = copied ? '✅ Copied!' : 'Link Ready!';
+      setTimeout(() => { btn.textContent = '🔗 Share'; }, 2500);
+    }
+
+    async function loadBlogs(targetId) {
       const res = await fsGetCollection('blogs', { orderBy: 'createdAt', orderDir: 'desc' });
-      _blogs = res;
+      _blogs = res || [];
+      if (targetId && !_blogs.some(b => b.id === targetId)) {
+        try {
+          const directDoc = await fsGetDoc('blogs', targetId);
+          if (directDoc) _blogs.unshift(directDoc);
+        } catch (e) {
+          console.warn('Could not fetch single blog post:', e);
+        }
+      }
+      if (targetId) {
+        _expandedBlog = targetId;
+      }
       renderBlogFeed();
+      if (targetId) {
+        setTimeout(() => {
+          const target = document.getElementById('bcard-' + targetId);
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 200);
+      }
     }
 
     function renderBlogFeed() {
@@ -1522,7 +1585,7 @@
       c.innerHTML = _blogs.map(post => {
         const exp = _expandedBlog === post.id;
         return `
-    <div id="bcard-${post.id}" style="border-radius:1.5rem;overflow:hidden;margin-bottom:2rem;cursor:pointer;" class="glass-card reveal">
+    <div id="bcard-${post.id}" style="border-radius:1.5rem;overflow:hidden;margin-bottom:2rem;cursor:pointer;${exp ? 'border:1px solid rgba(96,165,250,0.4);box-shadow:0 0 25px rgba(96,165,250,0.12);' : ''}" class="glass-card reveal">
       <div style="display:flex;flex-direction:column;min-height:${exp ? '30rem' : '16rem'};">
         <div class="bl-img" style="position:relative;flex:1;min-height:14rem;overflow:hidden;">
           <img src="${post.coverImage || 'images/gallery/gallery-1.jpg'}" alt="${post.title}" style="width:100%;height:100%;min-height:14rem;object-fit:cover;transition:transform 0.6s;">
@@ -1532,26 +1595,32 @@
           ${!exp ? `<div style="position:absolute;bottom:1.5rem;left:1.5rem;right:1.5rem;z-index:10;pointer-events:none;">
             <h3 style="font-family:'Space Grotesk',sans-serif;font-weight:700;color:#fff;font-size:clamp(1.25rem,3vw,1.75rem);line-height:1.2;margin-bottom:0.5rem;">${post.title}</h3>
             <div style="display:flex;align-items:center;gap:0.75rem;font-size:0.75rem;color:#d4d4d4;">
-              <span>${IC.cal} ${fmtDate(post.createdAt)}</span><span>${IC.clock} ${post.readTime || '5 min read'}</span>
+              <span>${IC.cal} ${fmtDate(post.publishDate || post.createdAt)}</span><span>${IC.clock} ${post.readTime || '5 min read'}</span>
             </div>
           </div>`: ''}
         </div>
+        ${!exp ? `<div style="display:flex;justify-content:flex-end;padding:0.75rem 1.25rem 1rem;background:#050505;border-top:1px solid rgba(255,255,255,0.07);">
+          <button class="bl-share" data-id="${post.id}" style="background:rgba(96,165,250,0.12);border:1px solid rgba(96,165,250,0.35);border-radius:9999px;color:#60a5fa;font-size:0.7rem;font-weight:600;padding:0.3rem 0.85rem;cursor:pointer;text-transform:uppercase;letter-spacing:0.05em;">&#128279; Share</button>
+        </div>` : ''}
         ${exp ? `<div style="flex:1;flex-direction:column;justify-content:space-between;padding:2rem;background:#050505;display:flex;">
           <div>
             <div style="display:flex;justify-content:space-between;padding-bottom:1rem;border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:1.5rem;font-size:0.75rem;color:#a3a3a3;">
               <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
-                <span>${IC.cal} ${fmtDate(post.createdAt)}</span>
-                <span>🧑 ${post.authorName || 'E-Cell Team'}</span>
+                <span>${IC.cal} ${fmtDate(post.publishDate || post.createdAt)}</span>
+                <span>&#129489; ${post.authorName || 'E-Cell Team'}</span>
                 <span>${IC.clock} ${post.readTime || '5 min read'}</span>
               </div>
-              <button class="bl-close" style="background:none;border:none;color:#fff;cursor:pointer;font-weight:600;text-transform:uppercase;font-size:0.8rem;">Close ✕</button>
+              <button class="bl-close" style="background:none;border:none;color:#fff;cursor:pointer;font-weight:600;text-transform:uppercase;font-size:0.8rem;">Close &#10005;</button>
             </div>
             <h2 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.75rem;line-height:1.3;margin-bottom:1.5rem;">${post.title}</h2>
             <div style="color:#cbd5e1;font-size:0.875rem;line-height:1.7;max-height:22rem;overflow-y:auto;padding-right:0.5rem;">${post.content || ''}</div>
           </div>
-          <div style="display:flex;justify-content:space-between;padding-top:1rem;border-top:1px solid rgba(255,255,255,0.1);margin-top:1.5rem;">
-            <span style="font-family:monospace;text-transform:uppercase;color:#fff;font-size:0.8rem;">🔖 ${post.category || 'Article'}</span>
-            <button class="bl-close" style="background:none;border:none;color:#fff;cursor:pointer;font-weight:600;text-transform:uppercase;font-size:0.8rem;">Close ↑</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:1rem;border-top:1px solid rgba(255,255,255,0.1);margin-top:1.5rem;">
+            <span style="font-family:monospace;text-transform:uppercase;color:#fff;font-size:0.8rem;">&#128278; ${post.category || 'Article'}</span>
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+              <button class="bl-share" data-id="${post.id}" style="background:rgba(96,165,250,0.12);border:1px solid rgba(96,165,250,0.35);border-radius:9999px;color:#60a5fa;font-size:0.7rem;font-weight:600;padding:0.3rem 0.85rem;cursor:pointer;text-transform:uppercase;letter-spacing:0.05em;">&#128279; Share</button>
+              <button class="bl-close" style="background:none;border:none;color:#fff;cursor:pointer;font-weight:600;text-transform:uppercase;font-size:0.8rem;">Close &#8593;</button>
+            </div>
           </div>
         </div>`: ''}
       </div>
@@ -1561,8 +1630,31 @@
       _blogs.forEach(post => {
         const card = document.getElementById('bcard-' + post.id);
         if (!card) return;
-        card.querySelector('.bl-img').addEventListener('click', () => { _expandedBlog = post.id; renderBlogFeed(); });
-        card.querySelectorAll('.bl-close').forEach(btn => btn.addEventListener('click', ev => { ev.stopPropagation(); _expandedBlog = null; renderBlogFeed(); }));
+        card.querySelector('.bl-img').addEventListener('click', () => {
+          _expandedBlog = post.id;
+          if (history.replaceState) {
+            history.replaceState(null, '', location.pathname + '#/blog?id=' + post.id);
+          }
+          renderBlogFeed();
+        });
+        card.querySelectorAll('.bl-close').forEach(btn => btn.addEventListener('click', ev => {
+          ev.stopPropagation();
+          _expandedBlog = null;
+          if (history.replaceState) {
+            history.replaceState(null, '', location.pathname + '#/blog');
+          }
+          renderBlogFeed();
+        }));
+
+        // Share button — copies blog URL to clipboard
+        card.querySelectorAll('.bl-share').forEach(btn => {
+          btn.addEventListener('click', async (ev) => {
+            ev.stopPropagation();
+            const origin = (location.origin && location.origin !== 'null') ? location.origin : '';
+            const url = `${origin}${location.pathname}#/blog?id=${post.id}`;
+            await copyShareLink(url, btn);
+          });
+        });
       });
 
       if (typeof revealObserver === 'function') revealObserver();
@@ -1571,37 +1663,77 @@
     // ═══════════════════════════════════════════════════════════════════
     //  SPA ROUTER
     // ═══════════════════════════════════════════════════════════════════
+    function getParsedRoute() {
+      const fullHash = window.location.hash || '#/';
+      const qIdx = fullHash.indexOf('?');
+      let path = (qIdx !== -1 ? fullHash.slice(0, qIdx) : fullHash).trim().toLowerCase();
+      const queryStr = qIdx !== -1 ? fullHash.slice(qIdx + 1) : '';
+
+      const hashParams = new URLSearchParams(queryStr);
+      const searchParams = new URLSearchParams(window.location.search);
+      let id = hashParams.get('id') || searchParams.get('id');
+
+      // Check path-based IDs, e.g. #/blog/some-id or #/blogs/some-id
+      if (path.startsWith('#/blog/') || path.startsWith('#/blogs/')) {
+        const parts = path.split('/');
+        if (parts.length >= 3 && parts[2]) {
+          id = id || parts[2];
+          path = '#/blog';
+        }
+      } else if (path.startsWith('#/events/') || path.startsWith('#/event/')) {
+        const parts = path.split('/');
+        if (parts.length >= 3 && parts[2]) {
+          id = id || parts[2];
+          path = '#/events';
+        }
+      }
+
+      // Normalize route synonyms
+      if (path === '#/blogs') path = '#/blog';
+      if (path === '#/event') path = '#/events';
+      if (path === '#/home' || path === '') path = '#/';
+
+      return { path, id, fullHash };
+    }
+
     function route() {
-      const hash = window.location.hash || '#/';
+      const { path, id } = getParsedRoute();
       const root = document.getElementById('app-root');
       if (!root) return;
 
-      renderNavbar(hash);
+      renderNavbar(path);
       renderFooter();
 
-      if (hash === '#/' || hash === '' || hash === '#/contact') {
+      if (path === '#/' || path === '#/contact') {
         root.innerHTML = homeHTML();
         loadHome().catch(console.error);
-        if (hash === '#/contact') {
+        if (path === '#/contact') {
           setTimeout(() => { const f = document.getElementById('contactForm'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400);
         }
-      } else if (hash === '#/about') {
+      } else if (path === '#/about') {
         root.innerHTML = aboutHTML();
         loadAbout().catch(console.error);
-      } else if (hash === '#/events') {
+      } else if (path === '#/events') {
         root.innerHTML = eventsHTML();
-        loadEvents().catch(console.error);
-      } else if (hash === '#/team') {
+        loadEvents().then(() => {
+          if (id) {
+            setTimeout(() => {
+              const el = document.getElementById('event-card-' + id) || document.querySelector(`[data-event-id="${id}"]`);
+              if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 200);
+          }
+        }).catch(console.error);
+      } else if (path === '#/team') {
         root.innerHTML = teamHTML();
         loadTeam().catch(console.error);
-      } else if (hash === '#/blog') {
+      } else if (path === '#/blog') {
         root.innerHTML = blogHTML();
-        loadBlogs().catch(console.error);
+        loadBlogs(id).catch(console.error);
       } else {
         root.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:#737373;">404 — Page Not Found</div>`;
       }
 
-      if (hash !== '#/contact') window.scrollTo(0, 0);
+      if (path !== '#/contact' && !id) window.scrollTo(0, 0);
     }
 
     window.addEventListener('hashchange', route);
