@@ -34,7 +34,7 @@ function renderNavbar(currentHash) {
   nav.style.display = 'flex';
   nav.innerHTML = `
     <a href="#/" style="display:flex;align-items:center;gap:0.5rem;">
-      <img src="images/logo.png" alt="E-CELL Logo" class="navbar-logo">
+      <img src="images/ecell-logo.png" alt="E-CELL Logo" class="navbar-logo">
       <span class="navbar-brand">SPEC E-CELL</span>
     </a>
     <ul class="navbar-links">
