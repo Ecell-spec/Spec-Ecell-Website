@@ -8,9 +8,12 @@
   <link rel="icon" href="images/ecell-logo.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,700;1,6..96,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,600;6..96,700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
+      --font-heading: 'Bodoni Moda', serif;
+      --font-subheading: 'Cormorant Garamond', serif;
+      --font-body: 'Manrope', sans-serif;
       --bg: #ffffff;
       --paper: #f7f3eb;
       --paper-2: #f2eadf;
@@ -29,7 +32,7 @@
       margin: 0; padding: 0;
       background: var(--bg);
       color: var(--ink);
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: var(--font-body);
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
@@ -60,7 +63,7 @@
       display: inline-flex;
       align-items: center;
       gap: 0.3rem;
-      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-family: var(--font-subheading);
       font-style: italic;
       font-size: 1rem;
       color: var(--ink);
@@ -82,9 +85,9 @@
     .adm-view-site:hover::after { transform: scaleX(1); }
 
     .adm-head { text-align: right; max-width: 680px; margin-left: auto; }
-    .adm-kicker { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 0.94rem; color: var(--charcoal); margin: 0 0 0.1rem; }
+    .adm-kicker { font-family: var(--font-subheading); font-size: 0.94rem; color: var(--charcoal); margin: 0 0 0.1rem; }
     .adm-title {
-      font-family: 'Bodoni Moda', 'Cormorant Garamond', Georgia, serif;
+      font-family: var(--font-heading);
       font-weight: 400;
       font-size: clamp(2.3rem, 4.6vw, 3.85rem);
       line-height: 0.95;
@@ -99,7 +102,7 @@
     .adm-title .t-black { color: var(--ink); }
     .adm-title .t-maroon { color: var(--maroon); }
     .adm-desc {
-      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-family: var(--font-subheading);
       font-size: 1.02rem;
       font-style: italic;
       color: var(--charcoal);
@@ -144,7 +147,7 @@
       gap: 0.68rem;
       text-decoration: none;
       color: var(--charcoal);
-      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-family: var(--font-subheading);
       font-style: italic;
       font-size: 0.96rem;
       cursor: pointer;
@@ -183,7 +186,7 @@
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 0.44rem 0.75rem;
-      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-family: var(--font-subheading);
       font-style: italic;
       font-size: 0.95rem;
       font-weight: 600;
@@ -211,7 +214,7 @@
       border: 1px solid var(--ink);
       border-radius: 999px;
       padding: 0.32rem 0.85rem;
-      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-family: var(--font-subheading);
       font-style: italic;
       font-weight: 600;
       cursor: pointer;
@@ -251,7 +254,7 @@
       transition: transform 0.25s ease, background 0.25s ease, color 0.25s ease;
     }
     .adm-add-lbl {
-      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-family: var(--font-subheading);
       font-style: italic;
       font-size: 1rem;
       color: var(--charcoal);
@@ -303,7 +306,7 @@
       flex-direction: column;
     }
     .adm-pcard-title {
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: var(--font-subheading);
       font-size: 0.96rem;
       font-weight: 700;
       color: var(--ink);
@@ -357,7 +360,7 @@
       box-shadow: var(--shadow);
     }
     .adm-sec-h {
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: var(--font-subheading);
       font-size: 1.18rem;
       font-weight: 700;
       color: var(--ink);
@@ -372,7 +375,7 @@
       gap: 0.4rem;
       padding: 0.54rem 1.05rem;
       border-radius: 999px;
-      font-family: 'Inter', sans-serif;
+      font-family: var(--font-body);
       font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
@@ -405,7 +408,7 @@
     }
     .adm-stat-card:hover { transform: translateY(-3px); }
     .adm-stat-val {
-      font-family: 'Bodoni Moda', Georgia, serif;
+      font-family: var(--font-heading);
       font-size: 2.2rem;
       font-weight: 500;
       line-height: 1;
@@ -428,7 +431,7 @@
       border: 1px solid rgba(17, 17, 17, 0.26);
       border-radius: 9px;
       padding: 0.56rem 0.78rem;
-      font-family: 'Inter', sans-serif;
+      font-family: var(--font-body);
       font-size: 0.82rem;
       color: var(--ink);
       outline: none;
@@ -437,7 +440,7 @@
     .adm-inp::placeholder, .adm-textarea::placeholder {
       color: #8c8c8c;
       font-style: italic;
-      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-family: var(--font-subheading);
       font-size: 0.96rem;
     }
     .adm-inp:focus, .adm-select:focus, .adm-textarea:focus {
@@ -595,7 +598,7 @@
       border: 1px solid var(--border);
       border-radius: 0 0 9px 9px;
       background: #fff;
-      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-family: var(--font-subheading);
       font-size: 1.15rem;
       line-height: 1.65;
       outline: none;
@@ -855,7 +858,7 @@
               ${ILLU.key}
             </div>
             <h1 class="adm-title" style="transform-origin:left top;font-size:2.6rem;margin-bottom:0.35rem;"><span class="t-black">ADMIN</span> <span class="t-maroon">ACCESS</span></h1>
-            <p style="font-family:'Cormorant Garamond',serif;font-size:1rem;color:var(--charcoal);margin:0 0 1.35rem;">Authorised SPEC E-Cell administrators only.</p>
+            <p style="font-family:var(--font-subheading);font-size:1rem;color:var(--charcoal);margin:0 0 1.35rem;">Authorised SPEC E-Cell administrators only.</p>
             <form id="admLoginForm">
               <div class="adm-field"><label class="adm-lbl">Admin Email</label><input class="adm-inp" type="email" id="admEmail" placeholder="admin@spececell.in" required></div>
               <div class="adm-field"><label class="adm-lbl">Password</label>
@@ -1493,7 +1496,7 @@
               </div>
               <p style="font-size:0.8rem;color:var(--charcoal);line-height:1.5;margin:0 0 1.15rem;">${esc(state.description)}</p>
               <div style="border-top:1px solid var(--border);padding-top:1rem;">
-                <h4 style="font-family:'Playfair Display',serif;font-size:1rem;margin:0 0 0.75rem;color:var(--maroon);">Details to Be Filled by Participants</h4>
+                <h4 style="font-family:var(--font-subheading);font-size:1rem;margin:0 0 0.75rem;color:var(--maroon);">Details to Be Filled by Participants</h4>
                 ${state.customFields.map(f => `
                   <div class="adm-field"><label class="adm-lbl">${esc(f.label)}${f.required ? ' *' : ''}</label>
                     <input class="adm-inp" placeholder="${esc(f.type)}" disabled>
@@ -1858,7 +1861,7 @@
             ${list.map(m => `
               <div class="adm-card">
                 <div style="display:flex;justify-content:space-between;margin-bottom:0.5rem;"><span class="adm-badge adm-badge-maroon">${esc(m.status || 'NEW')}</span><span style="font-size:0.72rem;color:var(--muted);">${fmtIST(m.createdAt)}</span></div>
-                <div style="font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;">${esc(m.fullName)}</div>
+                <div style="font-family:var(--font-subheading);font-size:1.1rem;font-weight:700;">${esc(m.fullName)}</div>
                 <div style="font-size:0.82rem;margin:0.35rem 0 0.75rem;"><a href="tel:${esc(m.phone)}" style="color:var(--ink);">${esc(m.phone)}</a> &bull; <a href="mailto:${esc(m.email)}" style="color:var(--maroon);">${esc(m.email)}</a></div>
                 <select class="adm-select" data-est="${m.id}" style="margin-bottom:0.5rem;">${['NEW', 'VIEWED', 'CONTACTED', 'FOLLOW-UP', 'RESOLVED'].map(s => `<option value="${s}"${(m.status || 'NEW') === s ? ' selected' : ''}>${s}</option>`).join('')}</select>
                 <input class="adm-inp" placeholder="Private admin note..." value="${esc(m.note || '')}" data-enote="${m.id}">
