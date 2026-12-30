@@ -1399,6 +1399,7 @@
           maxParticipants: ev?.maxParticipants || 100,
           isPaid: !!(ev?.isPaid && parseFloat(ev?.ticketPrice) > 0),
           ticketPrice: ev?.isPaid ? ev.ticketPrice : '',
+          upiId: ev?.upiId || '',
           status: ev?.status || 'Registration Open',
           bannerImage: ev?.bannerImage || '',
           description: ev?.description || '',
@@ -1437,7 +1438,7 @@
                   </select>
                 </div>
               </div>
-              <div class="adm-field" id="ewAmtWrap" style="display:${state.isPaid ? 'block' : 'none'};"><label class="adm-lbl" for="ewAmt">Registration Amount (&#8377;) *</label><input class="adm-inp" type="number" id="ewAmt" value="${esc(state.ticketPrice)}" placeholder="50"></div>
+              <div class="adm-field" id="ewAmtWrap" style="display:${state.isPaid ? 'block' : 'none'};"><label class="adm-lbl" for="ewAmt">Registration Amount (&#8377;) *</label><input class="adm-inp" type="number" id="ewAmt" value="${esc(state.ticketPrice)}" placeholder="50" min="0.01" step="0.01"><label class="adm-lbl" for="ewUpi">Payment recipient UPI ID or UPI payment link</label><input class="adm-inp" id="ewUpi" value="${esc(state.upiId)}" placeholder="club@bank"></div>
               <div class="adm-field"><label class="adm-lbl" for="ewImg">Image URL *</label><input class="adm-inp" type="url" id="ewImg" value="${esc(state.bannerImage)}" placeholder="https://..."></div>
               <div class="adm-field"><label class="adm-lbl" for="ewDesc">Description</label><textarea class="adm-textarea" id="ewDesc" placeholder="Event overview, rounds, eligibility...">${esc(state.description)}</textarea></div>
               <div style="display:flex;justify-content:flex-end;"><button type="button" class="adm-btn" id="ewNext1">Next &rarr;</button></div>`);
@@ -1452,6 +1453,22 @@
               state.maxParticipants = Number(document.getElementById('ewCap').value) || 100;
               state.isPaid = document.getElementById('ewPriceType').value === 'paid';
               state.ticketPrice = state.isPaid ? document.getElementById('ewAmt').value.trim() : 'Free';
+              state.upiId = '';
+              if (state.isPaid) {
+                const raw = document.getElementById('ewUpi').value.trim();
+                let payee = raw;
+                if (/^upi:/i.test(raw)) {
+                  try {
+                    const link = new URL(raw);
+                    if (link.hostname !== 'pay') throw new Error();
+                    payee = link.searchParams.get('pa') || '';
+                  } catch { return toast('Enter a valid UPI payment link'); }
+                }
+                if (!/^[a-z0-9._-]+@[a-z0-9.-]+$/i.test(payee)) return toast('Enter the payment recipient UPI ID');
+                if (!/^\d+(?:\.\d{1,2})?$/.test(state.ticketPrice) || Number(state.ticketPrice) <= 0)
+                  return toast('Enter a positive amount in rupees with up to two decimal places');
+                state.upiId = payee;
+              }
               state.status = document.getElementById('ewStatus').value;
               state.bannerImage = document.getElementById('ewImg').value.trim();
               state.description = document.getElementById('ewDesc').value.trim();
