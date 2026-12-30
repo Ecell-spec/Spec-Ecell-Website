@@ -2,21 +2,23 @@
   "name": "SPEC E-Cell — Entrepreneurship Cell, St. Peter's Engineering College",
   "short_name": "SPEC E-Cell",
   "description": "Discover SPEC E-Cell at St. Peter's Engineering College, Hyderabad. Explore startup opportunities, entrepreneurship events, workshops and student innovations.",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#7A212A",
   "lang": "en-IN",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "id": "./",
+  "scope": "./"
 }

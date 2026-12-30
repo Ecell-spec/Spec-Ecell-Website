@@ -38,24 +38,32 @@
       100% { transform: scale(1); opacity: 1; }
     }
   </style>
-</head>
+<style>
+  body {overflow:auto;min-height:100dvh}
+  #reader video {max-height:68dvh}
+  #resultOverlay,.result-card {box-sizing:border-box}
+  .result-card {max-height:90dvh;overflow:auto;padding:clamp(1rem,5vw,2.5rem)}
+  button {min-height:44px}
+  :focus-visible {outline:3px solid #fbbf24;outline-offset:3px}
+  @media(prefers-reduced-motion:reduce){.result-card{animation:none}}
+  </style></head>
 <body>
 
-  <div class="header">
-    <h2 style="margin:0;font-size:1.25rem;">SPEC E-Cell Scanner</h2>
+  <header class="header">
+    <h1 style="margin:0;font-size:1.25rem;">SPEC E-Cell Scanner</h1>
     <p style="margin:0;color:#a3a3a3;font-size:0.8rem;">Point camera at QR Code</p>
-  </div>
+  </header>
 
-  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:1rem;">
+  <main aria-label="QR scanner" style="flex:1;display:flex;align-items:center;justify-content:center;padding:1rem;">
     <div id="reader"></div>
-  </div>
+  </main>
 
   <div class="status-box" id="statusBox" style="display:none;">
     <div class="idle">Ready to scan...</div>
   </div>
 
   <div id="resultOverlay">
-    <div class="result-card" id="resultCard">
+    <div class="result-card" id="resultCard" role="status" aria-live="polite" aria-atomic="true">
       <!-- Result content injected here -->
     </div>
   </div>
@@ -93,7 +101,7 @@ async function getAll(collectionName, options = {}) {
     return snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
   } catch (err) {
     console.error(`Error fetching ${collectionName}:`, err);
-    return [];
+    throw err;
   }
 }
 
@@ -102,8 +110,7 @@ async function getById(collectionName, docId) {
     const snap = await getDoc(doc(db, collectionName, docId));
     return snap.exists() ? { id: snap.id, ...snap.data() } : null;
   } catch (err) {
-    console.error(`Error fetching ${collectionName}/${docId}:`, err);
-    return null;
+    throw err;
   }
 }
 
@@ -184,16 +191,26 @@ function isLoggedIn() {
     let isProcessing = false;
     let allRegistrations = [];
 
+    function escapeText(value) {
+      const span = document.createElement('span');
+      span.textContent = String(value ?? '');
+      return span.innerHTML;
+    }
+
     // Pre-fetch registrations to make scanning blazing fast
     async function init() {
       resultOverlay.style.display = 'flex';
       resultCard.innerHTML = '<div class="idle">Loading database...</div>';
       try {
         allRegistrations = await getAll('registrations');
+        if (!allRegistrations.length) {
+          resultCard.innerHTML = 'No registrations yet. <button onclick="location.reload()">Refresh registrations</button>';
+          return;
+        }
         resultOverlay.style.display = 'none';
         startScanner();
       } catch (err) {
-        resultCard.innerHTML = `<div class="error">Failed to connect to database.<br><span class="details">${err.message}</span></div>`;
+        resultCard.innerHTML = `<div class="error">Registrations could not be loaded. Check your connection and access. <button onclick="location.reload()">Retry</button></div>`;
       }
     }
 
@@ -239,13 +256,14 @@ function isLoggedIn() {
             return;
           }
           if (liveDoc.status && liveDoc.status !== 'APPROVED') {
-            resultCard.innerHTML = `<div class="error" style="font-size:1.5rem;margin-bottom:1rem;">❌ Pass Not Approved</div><span class="details" style="display:block;margin-bottom:1.5rem;">This pass is currently ${liveDoc.status}.</span>
+            resultCard.innerHTML = `<div class="error" style="font-size:1.5rem;margin-bottom:1rem;">❌ Pass Not Approved</div><span class="details" style="display:block;margin-bottom:1.5rem;">This pass is currently ${escapeText(liveDoc.status)}.</span>
               <button onclick="resetScanner()" style="width:100%;padding:1rem;background:#444;color:#fff;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Next Scan</button>`;
             return;
           }
           match = liveDoc; // Update match with fresh data
         } catch (err) {
-          console.error("Live check failed, using cached data.", err);
+          resultCard.innerHTML = 'Could not verify this pass. Reconnect and <button onclick="resetScanner()">scan again</button>.';
+          return;
         }
 
         if (match.attended === true || String(match.attended) === 'true' || String(match.attended) === '1') {
@@ -255,7 +273,7 @@ function isLoggedIn() {
             </div>
             <div class="error" style="font-size:1.5rem; color:#f87171; margin-bottom: 0.5rem; font-weight:700;">Already Scanned!</div>
             <div style="background:rgba(255,255,255,0.05);border-radius:1rem;padding:1rem;margin-bottom:1.5rem;">
-              <span class="details" style="color:#fff; font-size:1.25rem; font-weight: 600; display:block;">${match.name}</span>
+              <span class="details" style="color:#fff; font-size:1.25rem; font-weight: 600; display:block;">${escapeText(match.name)}</span>
               <span class="details" style="color:#fca5a5; font-size:0.95rem; display:block; margin-top:0.25rem;">This pass has already been used.</span>
             </div>
             <button onclick="resetScanner()" style="width:100%;padding:1rem;background:#ef4444;color:#000;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Next Scan</button>`;
@@ -271,20 +289,20 @@ function isLoggedIn() {
             </div>
             <div class="success" style="font-size:1.5rem; color:#10b981; margin-bottom: 0.5rem; font-weight:700;">Verified!</div>
             <div style="background:rgba(255,255,255,0.05);border-radius:1rem;padding:1rem;margin-bottom:1.5rem;">
-              <span class="details" style="color:#fff; font-size:1.25rem; font-weight: 600; display:block;">${match.name}</span>
-              <span class="details" style="color:#a3a3a3; font-size:0.9rem; display:block; margin-top:0.25rem;">Roll No: ${match.studentId || 'N/A'}</span>
+              <span class="details" style="color:#fff; font-size:1.25rem; font-weight: 600; display:block;">${escapeText(match.name)}</span>
+              <span class="details" style="color:#a3a3a3; font-size:0.9rem; display:block; margin-top:0.25rem;">Roll No: ${escapeText(match.studentId || 'N/A')}</span>
             </div>
             <button onclick="resetScanner()" style="width:100%;padding:1rem;background:#10b981;color:#000;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Next Scan</button>`;
         } catch (err) {
-          resultCard.innerHTML = `<div class="error" style="font-size:1.5rem;margin-bottom:1rem;">❌ Failed to update</div><span class="details" style="display:block;margin-bottom:1.5rem;">${err.message}</span>
+          resultCard.innerHTML = `<div class="error" style="font-size:1.5rem;margin-bottom:1rem;">❌ Failed to update</div><span class="details" style="display:block;margin-bottom:1.5rem;">${escapeText(err.message)}</span>
             <button onclick="resetScanner()" style="width:100%;padding:1rem;background:#444;color:#fff;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Try Again</button>`;
         }
       }, (err) => {
         // Ignore normal scan frame errors
       }).catch(err => {
         resultOverlay.style.display = 'flex';
-        resultCard.innerHTML = `<div class="error" style="font-size:1.5rem;margin-bottom:1rem;">❌ Camera Error</div><span class="details" style="display:block;margin-bottom:1.5rem;">${err.message}</span>
-          <button onclick="resetScanner()" style="width:100%;padding:1rem;background:#444;color:#fff;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Try Again</button>`;
+        resultCard.innerHTML = `<div class="error" style="font-size:1.5rem;margin-bottom:1rem;">❌ Camera Error</div><span class="details" style="display:block;margin-bottom:1.5rem;">Allow camera access in your browser and check that the camera is available.</span>
+          <button onclick="location.reload()" style="width:100%;padding:1rem;background:#444;color:#fff;border:none;border-radius:0.75rem;font-size:1.1rem;font-weight:bold;cursor:pointer;">Try Again</button>`;
       });
     }
 
@@ -294,6 +312,7 @@ function isLoggedIn() {
       resultCard.innerHTML = '';
     };
 
+    new MutationObserver(() => resultCard.querySelector('button')?.focus()).observe(resultCard, {childList:true});
     // Start
     init();
   </script>

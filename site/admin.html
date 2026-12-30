@@ -638,9 +638,16 @@
       .adm-grid-5 { grid-template-columns: 1fr; }
     }
   </style>
-</head>
+<style>
+    :focus-visible { outline:3px solid #9a5800; outline-offset:3px }
+    #admin-read-error { padding:1rem; background:#fff3cc; color:#482900; text-align:center }
+    #admBody { min-width:0; max-width:100%; overflow-x:auto }
+    @media(max-width:640px){.adm-inp,.adm-textarea,select {font-size:16px} .adm-shell {min-width:0}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+  </style></head>
 <body>
-  <div id="admin-root"></div>
+  <div id="admin-read-error" role="alert" hidden>Some records could not be loaded. Check your connection and access, then <button onclick="location.reload()">retry</button>.</div>
+  <div id="admin-root"><p role="status">Opening admin workspace…</p></div>
   <div class="adm-modal-bg" id="admModalBg" role="dialog" aria-modal="true"><div class="adm-modal" id="admModal"></div></div>
   <div class="adm-toast-wrap" id="admToastWrap"></div>
 
@@ -671,7 +678,7 @@
         const q = c.length ? query(collection(db, col), ...c) : collection(db, col);
         const snap = await getDocs(q);
         return snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      } catch (err) { console.error(`getAll(${col})`, err); return []; }
+      } catch (err) { console.error(`getAll(${col})`, err); document.getElementById("admin-read-error").hidden = false; return []; }
     }
     async function createDoc(col, data) {
       const ref = await addDoc(collection(db, col), { ...data, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
@@ -860,10 +867,10 @@
             <h1 class="adm-title" style="transform-origin:left top;font-size:2.6rem;margin-bottom:0.35rem;"><span class="t-black">ADMIN</span> <span class="t-maroon">ACCESS</span></h1>
             <p style="font-family:var(--font-subheading);font-size:1rem;color:var(--charcoal);margin:0 0 1.35rem;">Authorised SPEC E-Cell administrators only.</p>
             <form id="admLoginForm">
-              <div class="adm-field"><label class="adm-lbl">Admin Email</label><input class="adm-inp" type="email" id="admEmail" placeholder="admin@spececell.in" required></div>
-              <div class="adm-field"><label class="adm-lbl">Password</label>
+              <div class="adm-field"><label class="adm-lbl" for="admEmail">Admin Email</label><input class="adm-inp" type="email" id="admEmail" autocomplete="username" placeholder="admin@spececell.in" required></div>
+              <div class="adm-field"><label class="adm-lbl" for="admPass">Password</label>
                 <div style="position:relative;">
-                  <input class="adm-inp" type="password" id="admPass" placeholder="Enter password" required style="padding-right:3.5rem;">
+                  <input class="adm-inp" type="password" id="admPass" autocomplete="current-password" placeholder="Enter password" required style="padding-right:3.5rem;">
                   <button type="button" id="admTogglePw" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:0.72rem;font-weight:700;color:var(--maroon);cursor:pointer;">Show</button>
                 </div>
               </div>
@@ -871,7 +878,7 @@
                 <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;"><input type="checkbox" id="admRemember" checked> Remember me</label>
                 <button type="button" id="admForgotBtn" style="background:none;border:none;color:var(--maroon);font-weight:600;cursor:pointer;padding:0;">Forgot password?</button>
               </div>
-              <div id="admLoginErr" style="color:var(--maroon);font-size:0.78rem;min-height:1rem;margin-bottom:0.7rem;"></div>
+              <div id="admLoginErr" role="alert" style="color:var(--maroon);font-size:0.78rem;min-height:1rem;margin-bottom:0.7rem;"></div>
               <button type="submit" class="adm-btn" style="width:100%;" id="admSignInBtn">Sign In &#8599;</button>
             </form>
             <div style="text-align:center;margin-top:1.1rem;"><a href="index.html" class="adm-view-site">&larr; Back to Website</a></div>
@@ -905,7 +912,7 @@
     // ── 3. Dashboard ────────────────────────────────────────────
     async function renderDashboard() {
       const root = document.getElementById('admin-root');
-      root.innerHTML = shellHTML('#/dashboard', '&ndash; Overview', 'ADMIN', 'DASHBOARD', 'Real-time overview of events, registrations, content and audit logs.', `<p style="color:var(--muted);">Loading dashboard...</p>`);
+      root.innerHTML = shellHTML('#/dashboard', '&ndash; Overview', 'ADMIN', 'DASHBOARD', 'Real-time overview of events, registrations, content and audit logs.', `<p role="status" style="color:var(--muted);">Loading dashboard...</p>`);
       bindShellNav();
 
       const [events, regs, blogs, enquiries, logs] = await Promise.all([
@@ -1000,7 +1007,7 @@
     // ── 4. About Us & Milestones ────────────────────────────────
     async function renderAbout() {
       const root = document.getElementById('admin-root');
-      root.innerHTML = shellHTML('#/about', '&ndash; Story &amp; Timeline', 'ABOUT', 'US', 'Manage About Us cards and golden spiral milestones.', `<p style="color:var(--muted);">Loading...</p>`);
+      root.innerHTML = shellHTML('#/about', '&ndash; Story &amp; Timeline', 'ABOUT', 'US', 'Manage About Us cards and golden spiral milestones.', `<p role="status" style="color:var(--muted);">Loading...</p>`);
       bindShellNav();
 
       const ab = await getSiteDoc('about');
@@ -1098,8 +1105,8 @@
         const cur = idx >= 0 ? cards[idx] : { title: '', body: '' };
         openModal(`
           <h3 class="adm-sec-h">${idx >= 0 ? 'Edit' : 'Add'} About Card</h3>
-          <div class="adm-field" style="margin-top:1rem;"><label class="adm-lbl">Title *</label><input class="adm-inp" id="acT" value="${esc(cur.title)}" placeholder="Card title"></div>
-          <div class="adm-field"><label class="adm-lbl">Description *</label><textarea class="adm-textarea" id="acB" placeholder="Card description">${esc(cur.body)}</textarea></div>
+          <div class="adm-field" style="margin-top:1rem;"><label class="adm-lbl" for="acT">Title *</label><input class="adm-inp" id="acT" value="${esc(cur.title)}" placeholder="Card title"></div>
+          <div class="adm-field"><label class="adm-lbl" for="acB">Description *</label><textarea class="adm-textarea" id="acB" placeholder="Card description">${esc(cur.body)}</textarea></div>
           <div style="display:flex;justify-content:flex-end;"><button type="button" class="adm-btn" id="acSave">Save</button></div>`);
         document.getElementById('acSave').onclick = () => {
           const item = { title: document.getElementById('acT').value.trim(), body: document.getElementById('acB').value.trim() };
@@ -1113,10 +1120,10 @@
         const cur = idx >= 0 ? milestones[idx] : { title: '', date: '', imageUrl: '', description: '' };
         openModal(`
           <h3 class="adm-sec-h">${idx >= 0 ? 'Edit' : 'Add'} Milestone</h3>
-          <div class="adm-field" style="margin-top:1rem;"><label class="adm-lbl">Title *</label><input class="adm-inp" id="msT" value="${esc(cur.title)}" placeholder="Milestone title"></div>
-          <div class="adm-field"><label class="adm-lbl">Date *</label><input class="adm-inp" type="date" id="msD" value="${esc(cur.date)}"></div>
-          <div class="adm-field"><label class="adm-lbl">Image Link</label><input class="adm-inp" type="url" id="msI" value="${esc(cur.imageUrl)}" placeholder="https://..."></div>
-          <div class="adm-field"><label class="adm-lbl">Description</label><textarea class="adm-textarea" id="msDesc" placeholder="Milestone details...">${esc(cur.description || cur.shortDesc)}</textarea></div>
+          <div class="adm-field" style="margin-top:1rem;"><label class="adm-lbl" for="msT">Title *</label><input class="adm-inp" id="msT" value="${esc(cur.title)}" placeholder="Milestone title"></div>
+          <div class="adm-field"><label class="adm-lbl" for="msD">Date *</label><input class="adm-inp" type="date" id="msD" value="${esc(cur.date)}"></div>
+          <div class="adm-field"><label class="adm-lbl" for="msI">Image Link</label><input class="adm-inp" type="url" id="msI" value="${esc(cur.imageUrl)}" placeholder="https://..."></div>
+          <div class="adm-field"><label class="adm-lbl" for="msDesc">Description</label><textarea class="adm-textarea" id="msDesc" placeholder="Milestone details...">${esc(cur.description || cur.shortDesc)}</textarea></div>
           <div style="display:flex;justify-content:flex-end;"><button type="button" class="adm-btn" id="msPub">Publish</button></div>`);
         document.getElementById('msPub').onclick = async (e) => {
           const item = {
@@ -1141,7 +1148,7 @@
     // ── 5. Our Achievements ─────────────────────────────────────
     async function renderAchievements() {
       const root = document.getElementById('admin-root');
-      root.innerHTML = shellHTML('#/achievements', '&ndash; Milestones', 'OUR', 'ACHIEVEMENTS', 'Compact editorial achievement cards (4 per row).', `<p style="color:var(--muted);">Loading...</p>`);
+      root.innerHTML = shellHTML('#/achievements', '&ndash; Milestones', 'OUR', 'ACHIEVEMENTS', 'Compact editorial achievement cards (4 per row).', `<p role="status" style="color:var(--muted);">Loading...</p>`);
       bindShellNav();
 
       const docData = await getSiteDoc('achievements');
@@ -1191,15 +1198,15 @@
         openModal(`
           <h3 class="adm-sec-h">${idx >= 0 ? 'Edit' : 'Add'} Achievement</h3>
           <div class="adm-grid-2" style="margin-top:1rem;">
-            <div class="adm-field"><label class="adm-lbl">Order</label><input class="adm-inp" type="number" id="afOrd" value="${esc(cur.order)}"></div>
-            <div class="adm-field"><label class="adm-lbl">Title *</label><input class="adm-inp" id="afTit" value="${esc(cur.title)}" placeholder="Top 16 in India"></div>
-            <div class="adm-field"><label class="adm-lbl">Subtitle</label><input class="adm-inp" id="afSub" value="${esc(cur.subtitle)}" placeholder="NEC 2025"></div>
-            <div class="adm-field"><label class="adm-lbl">Date</label><input class="adm-inp" type="date" id="afDt" value="${esc(cur.date)}"></div>
+            <div class="adm-field"><label class="adm-lbl" for="afOrd">Order</label><input class="adm-inp" type="number" id="afOrd" value="${esc(cur.order)}"></div>
+            <div class="adm-field"><label class="adm-lbl" for="afTit">Title *</label><input class="adm-inp" id="afTit" value="${esc(cur.title)}" placeholder="Top 16 in India"></div>
+            <div class="adm-field"><label class="adm-lbl" for="afSub">Subtitle</label><input class="adm-inp" id="afSub" value="${esc(cur.subtitle)}" placeholder="NEC 2025"></div>
+            <div class="adm-field"><label class="adm-lbl" for="afDt">Date</label><input class="adm-inp" type="date" id="afDt" value="${esc(cur.date)}"></div>
           </div>
-          <div class="adm-field"><label class="adm-lbl">Image Link *</label><input class="adm-inp" type="url" id="afImg" value="${esc(cur.coverImage)}" placeholder="https://..."></div>
-          <div class="adm-field"><label class="adm-lbl">Short Description</label><input class="adm-inp" id="afSDesc" value="${esc(cur.shortDesc)}" placeholder="Brief summary for card"></div>
-          <div class="adm-field"><label class="adm-lbl">Team Details</label><input class="adm-inp" id="afTeam" value="${esc(cur.teamDetails)}" placeholder="Participating team members"></div>
-          <div class="adm-field"><label class="adm-lbl">Description</label><textarea class="adm-textarea" id="afDet" placeholder="Full achievement details...">${esc(cur.detail)}</textarea></div>
+          <div class="adm-field"><label class="adm-lbl" for="afImg">Image Link *</label><input class="adm-inp" type="url" id="afImg" value="${esc(cur.coverImage)}" placeholder="https://..."></div>
+          <div class="adm-field"><label class="adm-lbl" for="afSDesc">Short Description</label><input class="adm-inp" id="afSDesc" value="${esc(cur.shortDesc)}" placeholder="Brief summary for card"></div>
+          <div class="adm-field"><label class="adm-lbl" for="afTeam">Team Details</label><input class="adm-inp" id="afTeam" value="${esc(cur.teamDetails)}" placeholder="Participating team members"></div>
+          <div class="adm-field"><label class="adm-lbl" for="afDet">Description</label><textarea class="adm-textarea" id="afDet" placeholder="Full achievement details...">${esc(cur.detail)}</textarea></div>
           <div style="display:flex;justify-content:flex-end;gap:0.65rem;">
             <button type="button" class="adm-btn adm-btn-outline" id="afDraft">Save Draft</button>
             <button type="button" class="adm-btn" id="afPub">Publish</button>
@@ -1233,7 +1240,7 @@
     // ── 6. Our Team ─────────────────────────────────────────────
     async function renderTeam() {
       const root = document.getElementById('admin-root');
-      root.innerHTML = shellHTML('#/team', '&ndash; Core &amp; Alumni', 'OUR', 'TEAM', 'Compact portrait cards (5 per row). Photos via URL only.', `<p style="color:var(--muted);">Loading...</p>`);
+      root.innerHTML = shellHTML('#/team', '&ndash; Core &amp; Alumni', 'OUR', 'TEAM', 'Compact portrait cards (5 per row). Photos via URL only.', `<p role="status" style="color:var(--muted);">Loading...</p>`);
       bindShellNav();
 
       let members = await getAll('team_members');
@@ -1275,27 +1282,27 @@
         openModal(`
           <h3 class="adm-sec-h">${m ? 'Edit' : 'Add'} Team Member</h3>
           <div class="adm-grid-2" style="margin-top:1rem;">
-            <div class="adm-field"><label class="adm-lbl">Role *</label><input class="adm-inp" id="tmRole" value="${esc(cur.role)}" placeholder="e.g. Operations"></div>
-            <div class="adm-field"><label class="adm-lbl">Position *</label>
+            <div class="adm-field"><label class="adm-lbl" for="tmRole">Role *</label><input class="adm-inp" id="tmRole" value="${esc(cur.role)}" placeholder="e.g. Operations"></div>
+            <div class="adm-field"><label class="adm-lbl" for="tmPos">Position *</label>
               <select class="adm-select" id="tmPos">
                 ${['President', 'Vice President', 'Lead', 'Coordinator', 'Executive', 'Member', 'Alumni'].map(p => `<option value="${p}"${cur.position === p ? ' selected' : ''}>${p}</option>`).join('')}
               </select>
             </div>
           </div>
-          <div class="adm-field"><label class="adm-lbl">Full Name *</label><input class="adm-inp" id="tmName" value="${esc(cur.name)}" placeholder="Enter full name"></div>
+          <div class="adm-field"><label class="adm-lbl" for="tmName">Full Name *</label><input class="adm-inp" id="tmName" value="${esc(cur.name)}" placeholder="Enter full name"></div>
           <div class="adm-grid-3">
-            <div class="adm-field"><label class="adm-lbl">Year *</label><input class="adm-inp" id="tmYear" value="${esc(cur.academicYear)}" placeholder="e.g. 3rd Year"></div>
-            <div class="adm-field"><label class="adm-lbl">Department *</label><input class="adm-inp" id="tmDept" value="${esc(cur.department || cur.branch)}" placeholder="e.g. CSE"></div>
-            <div class="adm-field"><label class="adm-lbl">Gender *</label>
+            <div class="adm-field"><label class="adm-lbl" for="tmYear">Year *</label><input class="adm-inp" id="tmYear" value="${esc(cur.academicYear)}" placeholder="e.g. 3rd Year"></div>
+            <div class="adm-field"><label class="adm-lbl" for="tmDept">Department *</label><input class="adm-inp" id="tmDept" value="${esc(cur.department || cur.branch)}" placeholder="e.g. CSE"></div>
+            <div class="adm-field"><label class="adm-lbl" for="tmGen">Gender *</label>
               <select class="adm-select" id="tmGen">
                 ${['Male', 'Female', 'Other'].map(g => `<option value="${g}"${cur.gender === g ? ' selected' : ''}>${g}</option>`).join('')}
               </select>
             </div>
           </div>
-          <div class="adm-field"><label class="adm-lbl">LinkedIn URL *</label><input class="adm-inp" type="url" id="tmLi" value="${esc(cur.linkedin)}" placeholder="https://linkedin.com/in/..."></div>
-          <div class="adm-field"><label class="adm-lbl">Portfolio URL</label><input class="adm-inp" type="url" id="tmPort" value="${esc(cur.portfolio)}" placeholder="https://..."></div>
-          <div class="adm-field"><label class="adm-lbl">Image Link *</label><input class="adm-inp" type="url" id="tmImg" value="${esc(cur.photoUrl || cur.image)}" placeholder="https://..."></div>
-          <div class="adm-field"><label class="adm-lbl">Description</label><textarea class="adm-textarea" id="tmBio" placeholder="Short bio...">${esc(cur.bio)}</textarea></div>
+          <div class="adm-field"><label class="adm-lbl" for="tmLi">LinkedIn URL *</label><input class="adm-inp" type="url" id="tmLi" value="${esc(cur.linkedin)}" placeholder="https://linkedin.com/in/..."></div>
+          <div class="adm-field"><label class="adm-lbl" for="tmPort">Portfolio URL</label><input class="adm-inp" type="url" id="tmPort" value="${esc(cur.portfolio)}" placeholder="https://..."></div>
+          <div class="adm-field"><label class="adm-lbl" for="tmImg">Image Link *</label><input class="adm-inp" type="url" id="tmImg" value="${esc(cur.photoUrl || cur.image)}" placeholder="https://..."></div>
+          <div class="adm-field"><label class="adm-lbl" for="tmBio">Description</label><textarea class="adm-textarea" id="tmBio" placeholder="Short bio...">${esc(cur.bio)}</textarea></div>
           <div style="display:flex;justify-content:flex-end;"><button type="button" class="adm-btn" id="tmPub">Publish</button></div>`);
 
         document.getElementById('tmPub').onclick = async (e) => {
@@ -1333,7 +1340,7 @@
     // ── 7. Events (5-per-row & 3-Step Creation) ──────────────────
     async function renderEvents() {
       const root = document.getElementById('admin-root');
-      root.innerHTML = shellHTML('#/events', '&ndash; Physical Tickets', 'MANAGE', 'EVENTS', 'Compact event cards (5 per row) with 3-step creation & registration tracking.', `<p style="color:var(--muted);">Loading...</p>`);
+      root.innerHTML = shellHTML('#/events', '&ndash; Physical Tickets', 'MANAGE', 'EVENTS', 'Compact event cards (5 per row) with 3-step creation & registration tracking.', `<p role="status" style="color:var(--muted);">Loading...</p>`);
       bindShellNav();
 
       const [rawEvents, regs] = await Promise.all([getAll('events'), getAll('registrations')]);
@@ -1407,32 +1414,32 @@
             openModal(`
               <div style="font-size:0.72rem;font-weight:700;color:var(--maroon);letter-spacing:0.1em;text-transform:uppercase;">Step 1 of 3 &mdash; Event Information</div>
               <h3 class="adm-sec-h" style="margin-bottom:1rem;">${ev ? 'Edit' : 'Create'} Event</h3>
-              <div class="adm-field"><label class="adm-lbl">Event Name *</label><input class="adm-inp" id="ewTitle" value="${esc(state.title)}" placeholder="e.g. The Venture Games 2026"></div>
+              <div class="adm-field"><label class="adm-lbl" for="ewTitle">Event Name *</label><input class="adm-inp" id="ewTitle" value="${esc(state.title)}" placeholder="e.g. The Venture Games 2026"></div>
               <div class="adm-grid-3">
-                <div class="adm-field"><label class="adm-lbl">Date *</label><input class="adm-inp" type="date" id="ewDate" value="${esc(state.date)}"></div>
-                <div class="adm-field"><label class="adm-lbl">From *</label><input class="adm-inp" type="time" id="ewFrom" value="${esc(state.fromTime)}"></div>
-                <div class="adm-field"><label class="adm-lbl">To *</label><input class="adm-inp" type="time" id="ewTo" value="${esc(state.toTime)}"></div>
+                <div class="adm-field"><label class="adm-lbl" for="ewDate">Date *</label><input class="adm-inp" type="date" id="ewDate" value="${esc(state.date)}"></div>
+                <div class="adm-field"><label class="adm-lbl" for="ewFrom">From *</label><input class="adm-inp" type="time" id="ewFrom" value="${esc(state.fromTime)}"></div>
+                <div class="adm-field"><label class="adm-lbl" for="ewTo">To *</label><input class="adm-inp" type="time" id="ewTo" value="${esc(state.toTime)}"></div>
               </div>
               <div class="adm-grid-2">
-                <div class="adm-field"><label class="adm-lbl">Venue *</label><input class="adm-inp" id="ewVenue" value="${esc(state.venue)}" placeholder="e.g. SPEC Auditorium"></div>
-                <div class="adm-field"><label class="adm-lbl">Capacity *</label><input class="adm-inp" type="number" id="ewCap" value="${esc(state.maxParticipants)}"></div>
+                <div class="adm-field"><label class="adm-lbl" for="ewVenue">Venue *</label><input class="adm-inp" id="ewVenue" value="${esc(state.venue)}" placeholder="e.g. SPEC Auditorium"></div>
+                <div class="adm-field"><label class="adm-lbl" for="ewCap">Capacity *</label><input class="adm-inp" type="number" id="ewCap" value="${esc(state.maxParticipants)}"></div>
               </div>
               <div class="adm-grid-2">
-                <div class="adm-field"><label class="adm-lbl">Price *</label>
+                <div class="adm-field"><label class="adm-lbl" for="ewPriceType">Price *</label>
                   <select class="adm-select" id="ewPriceType">
                     <option value="free"${!state.isPaid ? ' selected' : ''}>Free</option>
                     <option value="paid"${state.isPaid ? ' selected' : ''}>Paid</option>
                   </select>
                 </div>
-                <div class="adm-field"><label class="adm-lbl">Status *</label>
+                <div class="adm-field"><label class="adm-lbl" for="ewStatus">Status *</label>
                   <select class="adm-select" id="ewStatus">
                     ${['Upcoming', 'Registration Open', 'Live', 'Registration Closed', 'Completed'].map(s => `<option value="${s}"${state.status === s ? ' selected' : ''}>${s}</option>`).join('')}
                   </select>
                 </div>
               </div>
-              <div class="adm-field" id="ewAmtWrap" style="display:${state.isPaid ? 'block' : 'none'};"><label class="adm-lbl">Registration Amount (&#8377;) *</label><input class="adm-inp" type="number" id="ewAmt" value="${esc(state.ticketPrice)}" placeholder="50"></div>
-              <div class="adm-field"><label class="adm-lbl">Image URL *</label><input class="adm-inp" type="url" id="ewImg" value="${esc(state.bannerImage)}" placeholder="https://..."></div>
-              <div class="adm-field"><label class="adm-lbl">Description</label><textarea class="adm-textarea" id="ewDesc" placeholder="Event overview, rounds, eligibility...">${esc(state.description)}</textarea></div>
+              <div class="adm-field" id="ewAmtWrap" style="display:${state.isPaid ? 'block' : 'none'};"><label class="adm-lbl" for="ewAmt">Registration Amount (&#8377;) *</label><input class="adm-inp" type="number" id="ewAmt" value="${esc(state.ticketPrice)}" placeholder="50"></div>
+              <div class="adm-field"><label class="adm-lbl" for="ewImg">Image URL *</label><input class="adm-inp" type="url" id="ewImg" value="${esc(state.bannerImage)}" placeholder="https://..."></div>
+              <div class="adm-field"><label class="adm-lbl" for="ewDesc">Description</label><textarea class="adm-textarea" id="ewDesc" placeholder="Event overview, rounds, eligibility...">${esc(state.description)}</textarea></div>
               <div style="display:flex;justify-content:flex-end;"><button type="button" class="adm-btn" id="ewNext1">Next &rarr;</button></div>`);
 
             document.getElementById('ewPriceType').onchange = (e) => { document.getElementById('ewAmtWrap').style.display = e.target.value === 'paid' ? 'block' : 'none'; };
@@ -1537,7 +1544,7 @@
     // ── 8. Show Registrations (Per Event) ─────────────────────────
     async function renderEventRegistrations(eventId) {
       const root = document.getElementById('admin-root');
-      root.innerHTML = shellHTML('#/events', '&ndash; Participant Desk', 'EVENT', 'REGISTRATIONS', 'Manage registrations, attendance and exports for this event.', `<p style="color:var(--muted);">Loading...</p>`);
+      root.innerHTML = shellHTML('#/events', '&ndash; Participant Desk', 'EVENT', 'REGISTRATIONS', 'Manage registrations, attendance and exports for this event.', `<p role="status" style="color:var(--muted);">Loading...</p>`);
       bindShellNav();
 
       const [events, allRegs] = await Promise.all([getAll('events'), getAll('registrations')]);
@@ -1639,7 +1646,7 @@
     // ── 9. Gallery (5-per-row, URL-only) ────────────────────────
     async function renderGallery() {
       const root = document.getElementById('admin-root');
-      root.innerHTML = shellHTML('#/gallery', '&ndash; Memory Wall', 'OUR', 'GALLERY', 'Compact gallery wall (5 per row). Image URLs only.', `<p style="color:var(--muted);">Loading...</p>`);
+      root.innerHTML = shellHTML('#/gallery', '&ndash; Memory Wall', 'OUR', 'GALLERY', 'Compact gallery wall (5 per row). Image URLs only.', `<p role="status" style="color:var(--muted);">Loading...</p>`);
       bindShellNav();
 
       let [photos, events] = await Promise.all([getAll('gallery', { orderByField: 'order', orderDir: 'asc' }), getAll('events')]);
@@ -1680,11 +1687,11 @@
         const cur = p || { imageUrl: '', title: '', eventName: '', caption: '', order: photos.length + 1 };
         openModal(`
           <h3 class="adm-sec-h">${p ? 'Edit' : 'Add'} Gallery Image</h3>
-          <div class="adm-field" style="margin-top:1rem;"><label class="adm-lbl">Image URL *</label><input class="adm-inp" type="url" id="glUrl" value="${esc(cur.imageUrl)}" placeholder="https://..."></div>
+          <div class="adm-field" style="margin-top:1rem;"><label class="adm-lbl" for="glUrl">Image URL *</label><input class="adm-inp" type="url" id="glUrl" value="${esc(cur.imageUrl)}" placeholder="https://..."></div>
           <img id="glPrev" src="${isValidUrl(cur.imageUrl) ? fmtImg(cur.imageUrl) : ''}" style="display:${isValidUrl(cur.imageUrl) ? 'block' : 'none'};max-height:150px;border-radius:8px;margin-bottom:0.85rem;border:1px solid var(--border);">
           <div class="adm-grid-2">
-            <div class="adm-field"><label class="adm-lbl">Image Title</label><input class="adm-inp" id="glTit" value="${esc(cur.title)}" placeholder="Title"></div>
-            <div class="adm-field"><label class="adm-lbl">Associated Event</label>
+            <div class="adm-field"><label class="adm-lbl" for="glTit">Image Title</label><input class="adm-inp" id="glTit" value="${esc(cur.title)}" placeholder="Title"></div>
+            <div class="adm-field"><label class="adm-lbl" for="glEv">Associated Event</label>
               <select class="adm-select" id="glEv">
                 <option value="General">General</option>
                 ${events.map(e => `<option value="${esc(e.title)}"${cur.eventName === e.title ? ' selected' : ''}>${esc(e.title)}</option>`).join('')}
@@ -1692,8 +1699,8 @@
             </div>
           </div>
           <div class="adm-grid-2">
-            <div class="adm-field"><label class="adm-lbl">Caption</label><input class="adm-inp" id="glCap" value="${esc(cur.caption)}" placeholder="Short caption"></div>
-            <div class="adm-field"><label class="adm-lbl">Display Order</label><input class="adm-inp" type="number" id="glOrd" value="${esc(cur.order || 1)}"></div>
+            <div class="adm-field"><label class="adm-lbl" for="glCap">Caption</label><input class="adm-inp" id="glCap" value="${esc(cur.caption)}" placeholder="Short caption"></div>
+            <div class="adm-field"><label class="adm-lbl" for="glOrd">Display Order</label><input class="adm-inp" type="number" id="glOrd" value="${esc(cur.order || 1)}"></div>
           </div>
           <div style="display:flex;justify-content:flex-end;"><button type="button" class="adm-btn" id="glPub">Publish</button></div>`);
 
@@ -1729,7 +1736,7 @@
     // ── 10. Blogs, FAQs, Enquiries, Settings (Preserved) ────────
     async function renderBlogs() {
       const root = document.getElementById('admin-root');
-      root.innerHTML = shellHTML('#/blogs', '&ndash; Editorial Desk', 'MANAGE', 'BLOGS', 'Write, edit and publish SPEC E-Cell articles.', `<p style="color:var(--muted);">Loading...</p>`);
+      root.innerHTML = shellHTML('#/blogs', '&ndash; Editorial Desk', 'MANAGE', 'BLOGS', 'Write, edit and publish SPEC E-Cell articles.', `<p role="status" style="color:var(--muted);">Loading...</p>`);
       bindShellNav();
       let blogs = await getAll('blogs', { orderByField: 'createdAt', orderDir: 'desc' });
       let tab = 'all';
@@ -1769,10 +1776,10 @@
         openModal(`
           <h3 class="adm-sec-h">${post ? 'Edit' : 'Write'} Blog</h3>
           <div class="adm-grid-2" style="margin-top:1rem;">
-            <div class="adm-field"><label class="adm-lbl">Title *</label><input class="adm-inp" id="bfT" value="${esc(cur.title)}"></div>
-            <div class="adm-field"><label class="adm-lbl">Category</label><input class="adm-inp" id="bfC" value="${esc(cur.category)}"></div>
-            <div class="adm-field"><label class="adm-lbl">Author</label><input class="adm-inp" id="bfA" value="${esc(cur.authorName)}"></div>
-            <div class="adm-field"><label class="adm-lbl">Cover Image URL</label><input class="adm-inp" id="bfI" value="${esc(cur.coverImage)}"></div>
+            <div class="adm-field"><label class="adm-lbl" for="bfT">Title *</label><input class="adm-inp" id="bfT" value="${esc(cur.title)}"></div>
+            <div class="adm-field"><label class="adm-lbl" for="bfC">Category</label><input class="adm-inp" id="bfC" value="${esc(cur.category)}"></div>
+            <div class="adm-field"><label class="adm-lbl" for="bfA">Author</label><input class="adm-inp" id="bfA" value="${esc(cur.authorName)}"></div>
+            <div class="adm-field"><label class="adm-lbl" for="bfI">Cover Image URL</label><input class="adm-inp" id="bfI" value="${esc(cur.coverImage)}"></div>
           </div>
           <div class="adm-field"><label class="adm-lbl">Content</label>
             <div class="adm-toolbar">
@@ -1782,7 +1789,7 @@
               <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" data-cmd="insertUnorderedList">&bull; List</button>
               <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" data-cmd="formatBlock" data-val="BLOCKQUOTE">&ldquo; Quote</button>
             </div>
-            <div class="adm-editor" id="bfEd" contenteditable="true">${cur.content || '<p>Write your article...</p>'}</div>
+            <div class="adm-editor" id="bfEd" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Blog content">${cur.content || '<p>Write your article...</p>'}</div>
           </div>
           <div style="display:flex;justify-content:flex-end;gap:0.65rem;">
             <button type="button" class="adm-btn adm-btn-outline" id="bfDraft">Save Draft</button>
@@ -1804,7 +1811,7 @@
 
     async function renderFAQs() {
       const root = document.getElementById('admin-root');
-      root.innerHTML = shellHTML('#/faqs', '&ndash; Questions &amp; Answers', 'MANAGE', 'FAQs', 'Add, edit and publish homepage FAQs.', `<p style="color:var(--muted);">Loading...</p>`);
+      root.innerHTML = shellHTML('#/faqs', '&ndash; Questions &amp; Answers', 'MANAGE', 'FAQs', 'Add, edit and publish homepage FAQs.', `<p role="status" style="color:var(--muted);">Loading...</p>`);
       bindShellNav();
       const hp = await getSiteDoc('homepage');
       let faqs = Array.isArray(hp.faq) ? hp.faq : [];
@@ -1831,7 +1838,7 @@
       }
       function openFaqModal(i) {
         const cur = i >= 0 ? faqs[i] : { question: '', answer: '' };
-        openModal(`<h3 class="adm-sec-h">${i >= 0 ? 'Edit' : 'Add'} FAQ</h3><div class="adm-field" style="margin-top:1rem;"><label class="adm-lbl">Question *</label><input class="adm-inp" id="fqQ" value="${esc(cur.question)}"></div><div class="adm-field"><label class="adm-lbl">Answer *</label><textarea class="adm-textarea" id="fqA">${esc(cur.answer)}</textarea></div><div style="display:flex;justify-content:flex-end;"><button type="button" class="adm-btn" id="fqSave">Publish</button></div>`);
+        openModal(`<h3 class="adm-sec-h">${i >= 0 ? 'Edit' : 'Add'} FAQ</h3><div class="adm-field" style="margin-top:1rem;"><label class="adm-lbl" for="fqQ">Question *</label><input class="adm-inp" id="fqQ" value="${esc(cur.question)}"></div><div class="adm-field"><label class="adm-lbl" for="fqA">Answer *</label><textarea class="adm-textarea" id="fqA">${esc(cur.answer)}</textarea></div><div style="display:flex;justify-content:flex-end;"><button type="button" class="adm-btn" id="fqSave">Publish</button></div>`);
         document.getElementById('fqSave').onclick = async () => {
           const item = { question: document.getElementById('fqQ').value.trim(), answer: document.getElementById('fqA').value.trim() };
           if (!item.question) return toast('Question required');
@@ -1846,7 +1853,7 @@
 
     async function renderEnquiries() {
       const root = document.getElementById('admin-root');
-      root.innerHTML = shellHTML('#/enquiries', '&ndash; Drop Your Idea', 'IDEA', 'INBOX', 'Private submissions from Contact Us.', `<p style="color:var(--muted);">Loading...</p>`);
+      root.innerHTML = shellHTML('#/enquiries', '&ndash; Drop Your Idea', 'IDEA', 'INBOX', 'Private submissions from Contact Us.', `<p role="status" style="color:var(--muted);">Loading...</p>`);
       bindShellNav();
       let items = await getAll('contacts', { orderByField: 'createdAt', orderDir: 'desc' });
       let q = '', st = 'all';
@@ -1878,7 +1885,7 @@
     // ── 10. Audit Logs Page ─────────────────────────────────────
     async function renderAuditLogs() {
       const root = document.getElementById('admin-root');
-      root.innerHTML = shellHTML('#/audit-logs', '&ndash; System History', 'AUDIT', 'LOGS', 'Track every change, action and update made across the SPEC E-Cell website.', `<p style="color:var(--muted);">Loading...</p>`);
+      root.innerHTML = shellHTML('#/audit-logs', '&ndash; System History', 'AUDIT', 'LOGS', 'Track every change, action and update made across the SPEC E-Cell website.', `<p role="status" style="color:var(--muted);">Loading...</p>`);
       bindShellNav();
 
       const logs = await getAll('audit_logs', { orderByField: 'timestamp', orderDir: 'desc', limitCount: 250 });
@@ -1965,23 +1972,23 @@
 
     async function renderSettings() {
       const root = document.getElementById('admin-root');
-      root.innerHTML = shellHTML('#/settings', '&ndash; Configuration', 'WEBSITE', 'SETTINGS', 'General website branding, contact details and footer controls.', `<p style="color:var(--muted);">Loading...</p>`);
+      root.innerHTML = shellHTML('#/settings', '&ndash; Configuration', 'WEBSITE', 'SETTINGS', 'General website branding, contact details and footer controls.', `<p role="status" style="color:var(--muted);">Loading...</p>`);
       bindShellNav();
       const st = await getSiteDoc('settings');
       document.getElementById('admBody').innerHTML = `
         <div class="adm-grid-2">
           <div class="adm-card-white">
             <h2 class="adm-sec-h">General &amp; Contact</h2>
-            <div class="adm-field"><label class="adm-lbl">Website Name</label><input class="adm-inp" id="stName" value="${esc(st.siteName || 'SPEC E-CELL')}"></div>
-            <div class="adm-field"><label class="adm-lbl">Official Email</label><input class="adm-inp" id="stEmail" value="${esc(st.email || 'ecell@stpetershyd.com')}"></div>
-            <div class="adm-field"><label class="adm-lbl">Phone Number</label><input class="adm-inp" id="stPhone" value="${esc(st.phone || '099592 22269')}"></div>
-            <div class="adm-field"><label class="adm-lbl">College Address</label><textarea class="adm-textarea" id="stAddr" style="min-height:66px;">${esc(st.address || 'St Peters College Rd, Maisammaguda, Hyderabad, Telangana 500100')}</textarea></div>
+            <div class="adm-field"><label class="adm-lbl" for="stName">Website Name</label><input class="adm-inp" id="stName" value="${esc(st.siteName || 'SPEC E-CELL')}"></div>
+            <div class="adm-field"><label class="adm-lbl" for="stEmail">Official Email</label><input class="adm-inp" id="stEmail" value="${esc(st.email || 'ecell@stpetershyd.com')}"></div>
+            <div class="adm-field"><label class="adm-lbl" for="stPhone">Phone Number</label><input class="adm-inp" id="stPhone" value="${esc(st.phone || '099592 22269')}"></div>
+            <div class="adm-field"><label class="adm-lbl" for="stAddr">College Address</label><textarea class="adm-textarea" id="stAddr" style="min-height:66px;">${esc(st.address || 'St Peters College Rd, Maisammaguda, Hyderabad, Telangana 500100')}</textarea></div>
           </div>
           <div class="adm-card">
             <h2 class="adm-sec-h">Social &amp; Footer</h2>
-            <div class="adm-field"><label class="adm-lbl">Instagram URL</label><input class="adm-inp" id="stIg" value="${esc(st.instagram || '')}"></div>
-            <div class="adm-field"><label class="adm-lbl">LinkedIn URL</label><input class="adm-inp" id="stLi" value="${esc(st.linkedin || '')}"></div>
-            <div class="adm-field"><label class="adm-lbl">Footer Description</label><textarea class="adm-textarea" id="stFoot" style="min-height:66px;">${esc(st.footerDesc || 'Fostering innovation, entrepreneurship, and leadership among students.')}</textarea></div>
+            <div class="adm-field"><label class="adm-lbl" for="stIg">Instagram URL</label><input class="adm-inp" id="stIg" value="${esc(st.instagram || '')}"></div>
+            <div class="adm-field"><label class="adm-lbl" for="stLi">LinkedIn URL</label><input class="adm-inp" id="stLi" value="${esc(st.linkedin || '')}"></div>
+            <div class="adm-field"><label class="adm-lbl" for="stFoot">Footer Description</label><textarea class="adm-textarea" id="stFoot" style="min-height:66px;">${esc(st.footerDesc || 'Fostering innovation, entrepreneurship, and leadership among students.')}</textarea></div>
             <button type="button" class="adm-btn" id="stSave">Publish Settings</button>
             <button type="button" class="adm-btn adm-btn-outline" id="stSitemap" style="margin-left:0.5rem;">Download sitemap.xml</button>
           </div>
