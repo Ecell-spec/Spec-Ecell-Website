@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title>Admin Console — SPEC E-Cell</title>
   <link rel="icon" href="images/ecell-logo.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1979,8 +1980,22 @@
             <div class="adm-field"><label class="adm-lbl">LinkedIn URL</label><input class="adm-inp" id="stLi" value="${esc(st.linkedin || '')}"></div>
             <div class="adm-field"><label class="adm-lbl">Footer Description</label><textarea class="adm-textarea" id="stFoot" style="min-height:66px;">${esc(st.footerDesc || 'Fostering innovation, entrepreneurship, and leadership among students.')}</textarea></div>
             <button type="button" class="adm-btn" id="stSave">Publish Settings</button>
+            <button type="button" class="adm-btn adm-btn-outline" id="stSitemap" style="margin-left:0.5rem;">Download sitemap.xml</button>
           </div>
         </div>`;
+      document.getElementById('stSitemap').onclick = async (e) => {
+        const btn = e.target; btn.disabled = true; btn.textContent = 'Generating...';
+        const [evs, bls] = await Promise.all([getAll('events'), getAll('blogs')]);
+        const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        const origin = 'https://e-cell.spechyd.ac.in';
+        const urls = ['/', '/about-us', '/achievements', '/team', '/events', '/blog'];
+        evs.filter(x => (x.status || '').toLowerCase() !== 'draft').forEach(x => urls.push('/events/' + (slug(x.title) || x.id)));
+        bls.filter(x => (x.status || 'published').toLowerCase() === 'published').forEach(x => urls.push('/blog/' + (slug(x.title) || x.id)));
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...new Set(urls)].map(u => `  <url><loc>${origin}${u}</loc></url>`).join('\n')}\n</urlset>\n`;
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' })); a.download = 'sitemap.xml'; a.click();
+        btn.disabled = false; btn.textContent = 'Download sitemap.xml';
+        toast('Generated sitemap.xml from published content');
+      };
       document.getElementById('stSave').onclick = async (e) => {
         e.target.disabled = true;
         const payload = { siteName: document.getElementById('stName').value.trim(), email: document.getElementById('stEmail').value.trim(), phone: document.getElementById('stPhone').value.trim(), address: document.getElementById('stAddr').value.trim(), instagram: document.getElementById('stIg').value.trim(), linkedin: document.getElementById('stLi').value.trim(), footerDesc: document.getElementById('stFoot').value.trim() };
