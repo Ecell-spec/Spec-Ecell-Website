@@ -44,7 +44,7 @@ const context = vm.createContext({
   Drive: {Files: {create(metadata, blob) {
     uploads.push({id: metadata.parents[0], blob});
     return {id: 'proof', webViewLink: 'https://drive.example.test/private-proof'};
-  }}},
+  }}, Permissions: {list: () => ({permissions:[{role:'owner'}]})}},
   PropertiesService: {getScriptProperties: () => ({getProperty: key => ({
     REGISTRATION_BRIDGE_SECRET: 'test-only', PROOF_FOLDER_ID: 'test-private-folder',
   })[key]})},

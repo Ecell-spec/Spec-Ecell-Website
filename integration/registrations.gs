@@ -62,6 +62,14 @@ function saveEventRegistration_(event, input, proofBlob) {
         proofBlob,
         { fields: 'id,webViewLink' }
       );
+      const permissions = Drive.Permissions.list(file.id, { fields: 'permissions(id,type,role),nextPageToken' });
+      if (permissions.nextPageToken) throw new Error('Could not verify proof privacy.');
+      for (const permission of permissions.permissions) {
+        if (permission.type === 'domain' || permission.type === 'anyone') Drive.Permissions.remove(file.id, permission.id);
+      }
+      const verified = Drive.Permissions.list(file.id, { fields: 'permissions(role),nextPageToken' });
+      if (verified.nextPageToken || verified.permissions.some(permission => permission.role !== 'owner'))
+        throw new Error('Proof must be owner-only.');
       proofUrl = file.webViewLink || 'https://drive.google.com/open?id=' + file.id;
     }
     const responses = input.customResponses || {};
