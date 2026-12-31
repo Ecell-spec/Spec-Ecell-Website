@@ -52,7 +52,7 @@ const context = vm.createContext({
   Utilities: {
     getUuid: require('node:crypto').randomUUID,
     base64Decode: value => Buffer.from(value, 'base64'),
-    newBlob: (bytes, mime) => ({bytes, mime, setName(name) { this.name = name; return this; }}),
+    newBlob: (bytes, mime) => ({bytes, mime, copyBlob() { return this; }, setName(name) { this.name = name; return this; }}),
   },
   ContentService: {MimeType: {JSON: 'json'}, createTextOutput: value => ({
     setMimeType: () => JSON.parse(value),

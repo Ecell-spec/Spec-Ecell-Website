@@ -83,14 +83,49 @@ function saveEventRegistration_(event, input, proofBlob) {
 function sendRegistrationPass_(event, row, qrBlob, expectedPass) {
   withRegistrationLock_(() => {
     const tab = eventSheet_(event);
-    const [pass, email, , , status, , , sent] = tab.getRange(row, 1, 1, 8).getValues()[0];
+    const [pass, email, name, , status, , , sent] = tab.getRange(row, 1, 1, 8).getValues()[0];
     if (pass !== expectedPass || !email) throw new Error('Registration row changed.');
     if (sent) return;
+    const escape = value => String(value ?? '').replace(/[&<>"']/g, ch =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+    const payment = status === 'Payment unverified'
+      ? 'We received your payment proof. Your entry pass is active while the team verifies your payment.'
+      : 'This event has no registration fee.';
+    const title = String(event.title).replace(/[\r\n]+/g, ' ').trim();
+    const qr = qrBlob.setName('SPEC-ECell-entry-pass.png');
     MailApp.sendEmail({
       to: email,
-      subject: 'SPEC E-Cell entry pass: ' + event.title,
-      body: 'Show the attached entry QR at check-in. Pass: ' + pass + '\nPayment status: ' + status,
-      attachments: [qrBlob.setName('entry-qr.png')]
+      name: 'SPEC E-Cell',
+      subject: 'Your entry pass | ' + title,
+      body: 'Hi ' + name + ',\n\nYou are registered for ' + title +
+        '. Show the attached QR at check-in. You can save it for offline access.\n\n' +
+        payment + '\n\nSee you there,\nSPEC E-Cell',
+      htmlBody: `
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f5efea;font-family:Arial,sans-serif;color:#261c1d">
+          <tr><td align="center" style="padding:24px 12px">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#fff;border:1px solid #e1d4cf;border-radius:14px">
+              <tr><td style="padding:24px;background:#7a212a;color:#fff;border-radius:13px 13px 0 0">
+                <p style="margin:0 0 12px;font-size:12px;font-weight:bold;letter-spacing:2px">SPEC E-CELL</p>
+                <h1 style="margin:0;font:30px Georgia,serif">Your entry pass</h1>
+              </td></tr>
+              <tr><td style="padding:24px;font-size:15px;line-height:1.55">
+                <p style="margin:0 0 8px">Hi ${escape(name)},</p>
+                <p style="margin:0 0 18px">You’re registered for <strong>${escape(title)}</strong>.</p>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e1d4cf;border-radius:10px">
+                  <tr><td align="center" style="padding:18px">
+                    <img src="cid:entryQR" width="200" height="200" alt="Your event check-in QR code" style="display:block;background:#fff;max-width:100%;height:auto">
+                    <p style="margin:12px 0 0;font-weight:bold">Show this QR at check-in</p>
+                    <p style="margin:3px 0 0;font-size:13px;color:#54464a">Save the attached pass if you’ll be offline.</p>
+                  </td></tr>
+                </table>
+                <p style="margin:18px 0 0;padding:12px;background:#f8f0ea;border-radius:8px"><strong>Payment status:</strong> ${escape(payment)}</p>
+                <p style="margin:18px 0 0;color:#54464a">See you there,<br><strong>SPEC E-Cell</strong><br>St. Peter’s Engineering College</p>
+              </td></tr>
+            </table>
+          </td></tr>
+        </table>`,
+      inlineImages: { entryQR: qr },
+      attachments: [qr.copyBlob()],
     });
     tab.getRange(row, 8).setValue(new Date());
   });
