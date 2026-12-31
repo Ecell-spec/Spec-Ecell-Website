@@ -3,9 +3,28 @@
 <h1>SPEC E-Cell Staging</h1><label>Local operator token <input id="token" type="password" autocomplete="off"></label>
 <form id="admin"><h2>Staging Admin</h2><label>Event sheet <input type="url" name="sheetUrl" required></label><button>Save sheet</button></form>
 <form id="register"><h2>Test registration</h2><label>Email <select name="email"><option>24bk5a6201@stpetershyd.com</option><option>23bk1a6215@stpetershyd.com</option></select></label><label>Name <input name="fullName" required maxlength="100"></label><label>Synthetic proof <input type="file" name="proof" accept="image/png,image/jpeg" required></label><button>Register</button></form>
-<form id="scan"><h2>Staging check-in</h2><label>Scanned QR text <input name="qrPayload" required></label><button>Check in</button></form>
+<img id="pass" hidden width="220" alt="Staging entry pass">
+<form id="scan"><h2>Staging check-in</h2><label>Scan a QR image <input type="file" id="scanImage" accept="image/*" capture="environment"></label><label>Scanned QR text <input name="qrPayload" required></label><button>Check in</button></form>
 <output role="status"></output>
+<script src="/jsqr.js"></script>
 <script>
+document.querySelector('#scanImage').addEventListener('change', async e => {
+  const field = document.querySelector('[name=qrPayload]');
+  field.value = '';
+  try {
+    const image = await createImageBitmap(e.target.files[0]);
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image,0,0);
+    image.close();
+    const code = jsQR(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
+    if (!code) throw new Error();
+    field.value = code.data;
+    status.textContent = 'QR read. Select Check in.';
+  } catch { status.textContent = 'Could not read the QR. Try a clearer image.'; }
+});
 const status = document.querySelector('output');
 for (const [id, route] of [['admin','/configure'],['register','/register'],['scan','/attendance']]) {
   const form = document.getElementById(id);
@@ -27,8 +46,12 @@ for (const [id, route] of [['admin','/configure'],['register','/register'],['sca
       const response = await fetch(route, {method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer ' + document.querySelector('#token').value},body:JSON.stringify(data)});
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
-      if (result.qrPayload) document.querySelector('[name=qrPayload]').value = result.qrPayload;
-      status.textContent = result.configured ? 'Staging sheet saved for this session.' : result.status || (result.emailSent ? 'Registered. QR email sent.' : 'Registered. Email could not be sent.');
+      if (result.qr) {
+        const pass = document.querySelector('#pass');
+        pass.src = 'data:image/png;base64,' + result.qr;
+        pass.hidden = false;
+      }
+      status.textContent = result.configured ? 'Staging sheet saved for this event.' : result.status || (result.emailSent ? 'Registered. QR email sent.' : 'Registered. Email could not be sent.');
     } catch (error) { status.textContent = error.message; }
     finally { button.disabled = false; }
   });

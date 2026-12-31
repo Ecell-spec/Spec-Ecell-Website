@@ -52,3 +52,11 @@ Admin saves an optional normalized registrationSheetUrl on each events document.
 ## Registration server bridge
 
 Deploy integration/bridge.gs together with integration/registrations.gs only after configuring a dedicated server gateway. Store REGISTRATION_BRIDGE_SECRET on the gateway and in Apps Script properties. Keep it out of public JavaScript. Set PROOF_FOLDER_ID to a restricted Drive folder accessible to the organizer. The gateway must load events by ID from Firestore, verify staff identity for attendance, rate-limit registrations and validate fields. Generate QR PNGs on the gateway with payload event ID plus pass UUID and call sendPass with the matching row and pass. The scanner submits those two identifiers to the staff gateway. The homepage submits registration and proof to the gateway and uses the returned pass. Do not switch either client until the gateway is deployed and tested.
+
+## Staging website verification
+
+The standalone loopback page in staging-gateway/preview.html uses a local operator token and a persistent event-to-sheet mapping. It accepts the dedicated staging workbook only. The scan control reads QR images, including camera captures on supported phones. The original event is staging-qr-test. The separate staging-website-test uses a new tab in the same workbook.
+
+For a new Apps Script version, combine integration/bridge.gs, integration/registrations.gs and integration/staging-resources.gs in Code.gs, retain the existing manifest and script properties, and update the existing staging deployment. The new template includes the inline QR only. Do not deploy to production.
+
+Install dependencies in staging-gateway and run node staging-gateway/test-website.cjs with Chrome installed. The default test uses simulated Google services. The optional --verify-existing mode requires STAGING_REGISTRATION_BRIDGE_SECRET in the server environment and checks the existing staging passes by decoding images and issuing repeat scans. It does not submit new registrations or send mail.

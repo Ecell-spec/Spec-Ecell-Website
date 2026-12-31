@@ -11,11 +11,15 @@ const bridgeUrl = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.tes
 if (!sheet || !bridgeUrl || !STAGING_REGISTRATION_BRIDGE_SECRET || !STAGING_OPERATOR_TOKEN) {
   throw new Error('Configure the dedicated staging sheet, Apps Script URL and both server-side tokens.');
 }
+const eventId = process.env.STAGING_EVENT_ID || 'staging-website-test';
+if (!['staging-website-test','staging-qr-test'].includes(eventId)) throw new Error('Unknown test event.');
 const event = {
-  id: 'staging-qr-test', title: 'SPEC E-Cell staging test', status: 'Registration Open',
-  isPaid: true, registrationSheetUrl: STAGING_SHEET_URL, maxParticipants: 2,
+  id: eventId, title: eventId === 'staging-website-test' ? 'SPEC E-Cell website test' : 'SPEC E-Cell staging test', status: 'Registration Open',
+  isPaid: true, registrationSheetUrl: null, maxParticipants: 2,
 };
-let configured = false;
+const configPath = process.env.STAGING_CONFIG_PATH;
+if (!process.env.STAGING_CONFIG_PATH) throw new Error('Configure private staging storage.');
+if (fs.existsSync(configPath) && JSON.parse(fs.readFileSync(configPath))[eventId] === STAGING_SHEET_URL) event.registrationSheetUrl = STAGING_SHEET_URL;
 const operatorToken = Buffer.from('Bearer ' + STAGING_OPERATOR_TOKEN);
 async function invoke(action, fields) {
   const response = await fetch(STAGING_REGISTRATION_BRIDGE_URL, {
@@ -28,7 +32,7 @@ async function invoke(action, fields) {
   return result;
 }
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   const reply = (status, result) => {
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(result));
@@ -36,6 +40,10 @@ http.createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/') {
     res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'});
     return res.end(fs.readFileSync(path.join(__dirname, 'preview.html')));
+  }
+  if (req.method === 'GET' && req.url === '/jsqr.js') {
+    res.writeHead(200, {'Content-Type':'text/javascript'});
+    return res.end(fs.readFileSync(require.resolve('jsqr')));
   }
   const auth = Buffer.from(req.headers.authorization || '');
   if (auth.length !== operatorToken.length || !timingSafeEqual(auth, operatorToken))
@@ -54,13 +62,17 @@ http.createServer(async (req, res) => {
     if (req.url === '/configure') {
       const sheet = String(data.sheetUrl || '').trim().split(/[?#]/, 1)[0];
       if (sheet !== STAGING_SHEET_URL) return reply(400, {error: 'Use the dedicated staging workbook.'});
-      configured = true;
+      const config = fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath)) : {};
+      config[eventId] = sheet;
+      fs.writeFileSync(configPath, JSON.stringify(config), {mode: 0o600});
+      event.registrationSheetUrl = sheet;
       return reply(200, {configured: true});
     }
-    if (!configured) return reply(409, {error: 'Save the staging event sheet first.'});
+    if (!event.registrationSheetUrl) return reply(409, {error: 'Save the staging event sheet first.'});
     if (req.url === '/attendance') {
-      const pass = /^staging-qr-test:([0-9a-f-]{36})$/i.exec(String(data.qrPayload || ''))?.[1];
-      if (!pass) return reply(400, { error: 'Invalid staging QR.' });
+      const [id, pass, extra] = String(data.qrPayload || '').split(':');
+      if (id !== eventId || extra !== undefined || !/^[0-9a-f-]{36}$/i.test(pass || ''))
+        return reply(400, {error: 'Invalid staging QR.'});
       return reply(200, await invoke('attendance', { pass }));
     }
     let pass;
@@ -79,13 +91,16 @@ http.createServer(async (req, res) => {
     }
     const qrPayload = event.id + ':' + pass;
     try {
-      const qr = (await QRCode.toBuffer(qrPayload)).toString('base64');
+      const qr = (await QRCode.toBuffer(qrPayload, {width: 400})).toString('base64');
       await invoke('sendPass', { pass, row, qr });
-      return reply(200, { pass, row, qrPayload, emailSent: true });
+      return reply(200, { pass, row, qrPayload, qr, emailSent: true });
     } catch {
       return reply(200, { pass, row, qrPayload, emailSent: false });
     }
-  } catch {
+  } catch (error) {
+    console.error('Staging:', error.message);
     return reply(502, { error: 'The staging request could not complete.' });
   }
-}).listen(8793, '127.0.0.1', () => console.log('Staging gateway listening on loopback port 8793.'));
+});
+if (require.main === module) server.listen(8793, '127.0.0.1', () => console.log('Staging gateway listening on loopback port 8793.'));
+module.exports = server;

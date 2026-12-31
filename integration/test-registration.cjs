@@ -41,7 +41,8 @@ const context = vm.createContext({
     }};
   }},
   MailApp: {sendEmail: message => messages.push(message)},
-  Drive: {Files: {create(metadata, blob) {
+  STAGING_PROOF_FOLDER: "test-private-folder",
+  Drive: {Files: {get: () => ({shared:false}), create(metadata, blob) {
     uploads.push({id: metadata.parents[0], blob});
     return {id: 'proof', webViewLink: 'https://drive.example.test/private-proof'};
   }}, Permissions: {list: () => ({permissions:[{role:'owner'}]})}},
@@ -62,6 +63,7 @@ const context = vm.createContext({
   console,
 });
 for (const file of ['registrations.gs','bridge.gs']) vm.runInContext(fs.readFileSync(__dirname + '/' + file, 'utf8'), context);
+module.exports = {context, books, messages, uploads};
 const event = {id:'synthetic', title:'Test Event', status:'Registration Open', isPaid:true,
   registrationSheetUrl:'https://docs.google.com/spreadsheets/d/test-workbook/edit',
   customFields:[{label:'Team'}]};
@@ -77,6 +79,8 @@ const tab = books.get('test-workbook').get('Registrations synthetic');
 assert.equal(tab.rows[1][4], 'Payment unverified');
 assert.equal(tab.rows[1][8], 'Example Team');
 assert.equal(send({action:'sendPass',pass:row.pass,row:row.row,qr:image}).ok, true);
+assert.equal(messages[0].attachments, undefined);
+assert.ok(messages[0].inlineImages.entryQR);
 assert.equal(messages[0].to, 'participant@example.test');
 assert.equal(send({action:'attendance',pass:row.pass}, 'wrong').code, 'unauthorized');
 assert.equal(send({action:'attendance',pass:row.pass,event:{...event,

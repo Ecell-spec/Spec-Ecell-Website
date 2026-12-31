@@ -57,6 +57,8 @@ function saveEventRegistration_(event, input, proofBlob) {
     if (event.isPaid) {
       const folderId = PropertiesService.getScriptProperties().getProperty('PROOF_FOLDER_ID');
       if (!folderId) throw new Error('Payment proof storage is not configured.');
+      if (folderId !== STAGING_PROOF_FOLDER || Drive.Files.get(folderId, { fields: 'shared' }).shared !== false)
+        throw new Error('Proof folder is not private.');
       const file = Drive.Files.create(
         { name: pass, parents: [folderId] },
         proofBlob,
@@ -68,7 +70,7 @@ function saveEventRegistration_(event, input, proofBlob) {
         if (permission.type === 'domain' || permission.type === 'anyone') Drive.Permissions.remove(file.id, permission.id);
       }
       const verified = Drive.Permissions.list(file.id, { fields: 'permissions(role),nextPageToken' });
-      if (verified.nextPageToken || verified.permissions.some(permission => permission.role !== 'owner'))
+      if (verified.nextPageToken || verified.permissions.length !== 1 || verified.permissions.some(permission => permission.role !== 'owner'))
         throw new Error('Proof must be owner-only.');
       proofUrl = file.webViewLink || 'https://drive.google.com/open?id=' + file.id;
     }
@@ -140,7 +142,7 @@ function markEventAttendance_(event, pass) {
     const cell = tab.getRange(match.getRow(), 7);
     const previous = cell.getValue();
     if (previous) return { status: 'already checked in', checkedInAt: previous };
-    const now = new Date();
+    const now = new Date(Math.floor(Date.now() / 1000) * 1000);
     cell.setValue(now);
     return { status: 'checked in', checkedInAt: now };
   });
