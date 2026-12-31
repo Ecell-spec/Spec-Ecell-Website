@@ -48,3 +48,7 @@ Headless Chrome and axe-core examined the rendered home, contact, team, blog, ev
 ## Per-event registration destination
 
 Admin saves an optional normalized registrationSheetUrl on each events document. The Google backend must resolve this field from the trusted event ID for both registration and attendance. Never accept a destination from participant or scanner input, and never fall back to a shared workbook. A missing or inaccessible workbook must report a setup error once the integration is enabled. Each workbook must grant the organizer account edit access while remaining restricted. Saving a URL does not initialize or connect that workbook yet.
+
+## Registration server bridge
+
+Deploy integration/bridge.gs together with integration/registrations.gs only after configuring a dedicated server gateway. Store REGISTRATION_BRIDGE_SECRET on the gateway and in Apps Script properties. Keep it out of public JavaScript. Set PROOF_FOLDER_ID to a restricted Drive folder accessible to the organizer. The gateway must load events by ID from Firestore, verify staff identity for attendance, rate-limit registrations and validate fields. Generate QR PNGs on the gateway with payload event ID plus pass UUID and call sendPass with the matching row and pass. The scanner submits those two identifiers to the staff gateway. The homepage submits registration and proof to the gateway and uses the returned pass. Do not switch either client until the gateway is deployed and tested.

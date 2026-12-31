@@ -67,11 +67,12 @@ function saveEventRegistration_(event, input, proofBlob) {
   });
 }
 
-function sendRegistrationPass_(event, row, qrBlob) {
+function sendRegistrationPass_(event, row, qrBlob, expectedPass) {
   withRegistrationLock_(() => {
     const tab = eventSheet_(event);
     const [pass, email, , , status, , , sent] = tab.getRange(row, 1, 1, 8).getValues()[0];
-    if (!pass || !email || sent) return;
+    if (pass !== expectedPass || !email) throw new Error('Registration row changed.');
+    if (sent) return;
     MailApp.sendEmail({
       to: email,
       subject: 'SPEC E-Cell entry pass: ' + event.title,
