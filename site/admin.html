@@ -1400,6 +1400,7 @@
           isPaid: !!(ev?.isPaid && parseFloat(ev?.ticketPrice) > 0),
           ticketPrice: ev?.isPaid ? ev.ticketPrice : '',
           upiId: ev?.upiId || '',
+          registrationSheetUrl: ev?.registrationSheetUrl || '',
           status: ev?.status || 'Registration Open',
           bannerImage: ev?.bannerImage || '',
           description: ev?.description || '',
@@ -1439,6 +1440,11 @@
                 </div>
               </div>
               <div class="adm-field" id="ewAmtWrap" style="display:${state.isPaid ? 'block' : 'none'};"><label class="adm-lbl" for="ewAmt">Registration Amount (&#8377;) *</label><input class="adm-inp" type="number" id="ewAmt" value="${esc(state.ticketPrice)}" placeholder="50" min="0.01" step="0.01"><label class="adm-lbl" for="ewUpi">Payment recipient UPI ID or UPI payment link</label><input class="adm-inp" id="ewUpi" value="${esc(state.upiId)}" placeholder="club@bank"></div>
+              <div class="adm-field">
+                <label class="adm-lbl" for="ewSheet">Event registration Google Sheet</label>
+                <input class="adm-inp" type="url" id="ewSheet" value="${esc(state.registrationSheetUrl)}" placeholder="https://docs.google.com/spreadsheets/d/..." aria-describedby="ewSheetHelp">
+                <p id="ewSheetHelp">Paste this event’s spreadsheet link. Give the E-Cell organizer account edit access and keep sharing restricted.</p>
+              </div>
               <div class="adm-field"><label class="adm-lbl" for="ewImg">Image URL *</label><input class="adm-inp" type="url" id="ewImg" value="${esc(state.bannerImage)}" placeholder="https://..."></div>
               <div class="adm-field"><label class="adm-lbl" for="ewDesc">Description</label><textarea class="adm-textarea" id="ewDesc" placeholder="Event overview, rounds, eligibility...">${esc(state.description)}</textarea></div>
               <div style="display:flex;justify-content:flex-end;"><button type="button" class="adm-btn" id="ewNext1">Next &rarr;</button></div>`);
@@ -1468,6 +1474,13 @@
                 if (!/^\d+(?:\.\d{1,2})?$/.test(state.ticketPrice) || Number(state.ticketPrice) <= 0)
                   return toast('Enter a positive amount in rupees with up to two decimal places');
                 state.upiId = payee;
+              }
+              const sheetLink = document.getElementById('ewSheet').value.trim();
+              state.registrationSheetUrl = '';
+              if (sheetLink) {
+                const match = /^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]+)(?:[/?#]|$)/.exec(sheetLink);
+                if (!match || match[1] === 'e') return toast('Paste an editable Google Sheets workbook link');
+                state.registrationSheetUrl = 'https://docs.google.com/spreadsheets/d/' + match[1] + '/edit';
               }
               state.status = document.getElementById('ewStatus').value;
               state.bannerImage = document.getElementById('ewImg').value.trim();
