@@ -14,7 +14,8 @@ const sheet = 'https://docs.google.com/spreadsheets/d/1X7giI7UxKuv0-0t6eooAAGQ5p
 const url = 'https://script.google.com/macros/s/AKfycby_lkY3sOd5NmnM0CwqpTu1Enm2DIoAkAGQ4QTHSPdwRMk93UCnpXxXRIWthkT9zjMi/exec';
 const secret = live ? process.env.STAGING_REGISTRATION_BRIDGE_SECRET : 'test-only';
 const utc = fresh && process.argv.includes('--utc');
-const eventId = existing ? 'staging-qr-test' : utc ? 'staging-utc-test' : 'staging-website-test';
+const admin = fresh && process.argv.includes('--admin');
+const eventId = existing ? 'staging-qr-test' : utc ? 'staging-utc-test' : admin ? 'staging-admin-test' : 'staging-website-test';
 const token = randomUUID();
 Object.assign(process.env, {STAGING_SHEET_URL:sheet, STAGING_REGISTRATION_BRIDGE_URL:url,
   STAGING_REGISTRATION_BRIDGE_SECRET:secret, STAGING_EVENT_ID:eventId, STAGING_OPERATOR_TOKEN:token,
@@ -44,13 +45,27 @@ async function run() {
     await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
     const page = await browser.newPage();
     const address = 'http://127.0.0.1:' + server.address().port;
-    await page.goto(address);
+    const externalRequests = [];
+    await page.route('**/*', route => {
+      if (route.request().url().startsWith(address + '/')) return route.continue();
+      externalRequests.push(route.request().url());
+      return route.abort();
+    });
+    await page.goto(address + '/admin.html');
+    await page.selectOption('#event', eventId);
     await page.fill('#token',token);
     await page.fill('[name=sheetUrl]',sheet);
     await page.click('#admin button');
     await page.getByText('Staging sheet saved for this event.').waitFor();
     assert.equal(JSON.parse(fs.readFileSync(file))[eventId],sheet);
     console.log('Admin saved staging sheet.');
+    if (admin) {
+      await page.click('#print button');
+      await page.getByText('Print view ready.').waitFor();
+      const href = await page.locator('#printLink').getAttribute('href');
+      assert.ok(href.startsWith(sheet + '?gid='));
+      console.log('Print tab:',href);
+    }
     const saved = new Set();
     if (fresh) {
       const response = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
@@ -107,10 +122,11 @@ async function run() {
       assert.ok(result.ok && result.rows.length === emails.length);
       for (const row of result.rows) {
         assert.ok(emails.includes(row.email) && row.privateProof && row.sent && row.checkedIn);
-        if (utc) assert.equal(row.checkedInAt, scannedTimes.get(row.email));
+        if (utc || admin) assert.equal(row.checkedInAt, scannedTimes.get(row.email));
         console.log(row);
       }
     }
+    assert.ok(!externalRequests.some(url => /firebase|firestore|googleapis.*identitytoolkit/.test(url)));
     if (!live) {
       const rows = local.books.get(sheet.split('/')[5]).get('Registrations '+eventId).rows;
       assert.equal(rows.length,3);

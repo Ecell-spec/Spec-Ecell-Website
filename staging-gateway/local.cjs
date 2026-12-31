@@ -11,17 +11,14 @@ const bridgeUrl = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.tes
 if (!sheet || !bridgeUrl || !STAGING_REGISTRATION_BRIDGE_SECRET || !STAGING_OPERATOR_TOKEN) {
   throw new Error('Configure the dedicated staging sheet, Apps Script URL and both server-side tokens.');
 }
-const eventId = process.env.STAGING_EVENT_ID || 'staging-website-test';
-if (!['staging-website-test','staging-qr-test','staging-utc-test'].includes(eventId)) throw new Error('Unknown test event.');
-const event = {
-  id: eventId, title: eventId === 'staging-website-test' ? 'SPEC E-Cell website test' : 'SPEC E-Cell staging test', status: 'Registration Open',
-  isPaid: true, registrationSheetUrl: null, maxParticipants: 2,
-};
+const events = ['staging-qr-test', 'staging-website-test', 'staging-utc-test', 'staging-admin-test'];
+const defaultEventId = process.env.STAGING_EVENT_ID || 'staging-admin-test';
+if (!events.includes(defaultEventId)) throw new Error('Unknown test event.');
 const configPath = process.env.STAGING_CONFIG_PATH;
-if (!process.env.STAGING_CONFIG_PATH) throw new Error('Configure private staging storage.');
-if (fs.existsSync(configPath) && JSON.parse(fs.readFileSync(configPath))[eventId] === STAGING_SHEET_URL) event.registrationSheetUrl = STAGING_SHEET_URL;
+if (!configPath) throw new Error('Configure private staging storage.');
+const readConfig = () => fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath)) : {};
 const operatorToken = Buffer.from('Bearer ' + STAGING_OPERATOR_TOKEN);
-async function invoke(action, fields) {
+async function invoke(event, action, fields) {
   const response = await fetch(STAGING_REGISTRATION_BRIDGE_URL, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...fields, action, event, secret: STAGING_REGISTRATION_BRIDGE_SECRET }),
@@ -37,9 +34,13 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(result));
   };
-  if (req.method === 'GET' && req.url === '/') {
-    res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'});
-    return res.end(fs.readFileSync(path.join(__dirname, 'preview.html')));
+  if (req.method === 'GET' && ['/', '/admin.html'].includes(req.url)) {
+    const original = fs.readFileSync(path.join(__dirname, '../site/admin.html'), 'utf8');
+    const head = original.slice(0, original.indexOf('</head>')).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+    const preview = fs.readFileSync(path.join(__dirname, 'preview.html'), 'utf8').split('<body>')[1];
+    res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+      'Content-Security-Policy': "default-src 'none'; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:"});
+    return res.end(head + '</head><body>' + preview);
   }
   if (req.method === 'GET' && req.url === '/jsqr.js') {
     res.writeHead(200, {'Content-Type':'text/javascript'});
@@ -48,7 +49,7 @@ const server = http.createServer(async (req, res) => {
   const auth = Buffer.from(req.headers.authorization || '');
   if (auth.length !== operatorToken.length || !timingSafeEqual(auth, operatorToken))
     return reply(401, { error: 'Operator authorization required.' });
-  if (req.method !== 'POST' || !['/register', '/attendance', '/retry-email', '/configure'].includes(req.url))
+  if (req.method !== 'POST' || !['/register', '/attendance', '/retry-email', '/configure', '/print'].includes(req.url))
     return reply(404, { error: 'Unknown route.' });
   try {
     let length = 0;
@@ -59,21 +60,27 @@ const server = http.createServer(async (req, res) => {
       chunks.push(chunk);
     }
     const data = JSON.parse(Buffer.concat(chunks));
+    const eventId = data.eventId || defaultEventId;
+    if (!events.includes(eventId)) return reply(400, {error: 'Unknown staging event.'});
+    const config = readConfig();
+    const event = {id:eventId, registrationSheetUrl:config[eventId] === STAGING_SHEET_URL ? STAGING_SHEET_URL : null};
     if (req.url === '/configure') {
       const sheet = String(data.sheetUrl || '').trim().split(/[?#]/, 1)[0];
       if (sheet !== STAGING_SHEET_URL) return reply(400, {error: 'Use the dedicated staging workbook.'});
-      const config = fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath)) : {};
       config[eventId] = sheet;
       fs.writeFileSync(configPath, JSON.stringify(config), {mode: 0o600});
-      event.registrationSheetUrl = sheet;
       return reply(200, {configured: true});
     }
     if (!event.registrationSheetUrl) return reply(409, {error: 'Save the staging event sheet first.'});
+    if (req.url === '/print') {
+      const result = await invoke(event, 'formatAttendance', {});
+      return reply(200, {printUrl: event.registrationSheetUrl + '?gid=' + encodeURIComponent(result.gid)});
+    }
     if (req.url === '/attendance') {
       const [id, pass, extra] = String(data.qrPayload || '').split(':');
       if (id !== eventId || extra !== undefined || !/^[0-9a-f-]{36}$/i.test(pass || ''))
         return reply(400, {error: 'Invalid staging QR.'});
-      return reply(200, await invoke('attendance', { pass }));
+      return reply(200, await invoke(event, 'attendance', { pass }));
     }
     let pass;
     let row;
@@ -85,14 +92,14 @@ const server = http.createServer(async (req, res) => {
       if (!allowed.has(data.email) || typeof data.fullName !== 'string' ||
           !data.fullName.trim() || data.fullName.length > 100 || !data.proof)
         return reply(400, { error: 'Use an approved participant, a test name and a synthetic proof.' });
-      ({ pass, row } = await invoke('register', {
+      ({ pass, row } = await invoke(event, 'register', {
         registration: { email: data.email, fullName: data.fullName }, proof: data.proof,
       }));
     }
     const qrPayload = event.id + ':' + pass;
     try {
       const qr = (await QRCode.toBuffer(qrPayload, {width: 400})).toString('base64');
-      await invoke('sendPass', { pass, row, qr });
+      await invoke(event, 'sendPass', { pass, row, qr });
       return reply(200, { pass, row, qrPayload, qr, emailSent: true });
     } catch {
       return reply(200, { pass, row, qrPayload, emailSent: false });

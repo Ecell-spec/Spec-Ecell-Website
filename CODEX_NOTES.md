@@ -60,3 +60,9 @@ The standalone loopback page in staging-gateway/preview.html uses a local operat
 For a new Apps Script version, combine integration/bridge.gs, integration/registrations.gs and integration/staging-resources.gs in Code.gs, retain the existing manifest and script properties, and update the existing staging deployment. The new template includes the inline QR only. Do not deploy to production.
 
 Install dependencies in staging-gateway and run node staging-gateway/test-website.cjs with Chrome installed. The default test uses simulated Google services. The optional --verify-existing mode requires STAGING_REGISTRATION_BRIDGE_SECRET in the server environment and checks the existing staging passes by decoding images and issuing repeat scans. It does not submit new registrations or send mail.
+
+### Staging Admin route
+
+The staging gateway serves /admin.html from the Admin document head and its staging controls. It omits the production Admin scripts, blocks external browser API requests, and uses only the private staging workbook. The selected event ID controls the saved workbook, registration tab, QR namespace, attendance row, and printable tab. The Google bridge allowlists the workbook and event IDs. The regular production Admin page is outside this route.
+
+Set the gateway environment values STAGING_SHEET_URL, STAGING_REGISTRATION_BRIDGE_URL, STAGING_REGISTRATION_BRIDGE_SECRET, STAGING_OPERATOR_TOKEN and STAGING_CONFIG_PATH before starting node staging-gateway/local.cjs. Use private storage for the configuration file and keep the bridge secret out of the browser. The staging-only operator token is entered in the local page. Run node staging-gateway/test-website.cjs for a simulated test. The --live-website --admin option creates real staging records and sends email to both approved test addresses when the staging-admin-test event is empty.

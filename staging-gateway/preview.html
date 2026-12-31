@@ -1,11 +1,11 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SPEC E-Cell Staging</title>
-<style>body{max-width:42rem;margin:auto;padding:1rem;font:1rem system-ui;background:#faf5f1;color:#261c1d}h1,h2{color:#7a212a;font-family:Georgia}form,output{display:block;background:white;margin:1rem 0;padding:1rem;border:1px solid #ddd;border-radius:8px}label{display:block;margin:.6rem 0}input,button,select{font:inherit;padding:.5rem;max-width:100%}button{background:#7a212a;color:white;border:0;border-radius:4px}</style>
-<h1>SPEC E-Cell Staging</h1><label>Local operator token <input id="token" type="password" autocomplete="off"></label>
+<body><style>body{max-width:42rem;margin:auto;padding:1rem;font:1rem system-ui;background:#faf5f1;color:#261c1d}h1,h2{color:#7a212a;font-family:Georgia}form,output{display:block;background:white;margin:1rem 0;padding:1rem;border:1px solid #ddd;border-radius:8px}label{display:block;margin:.6rem 0}input,button,select{font:inherit;padding:.5rem;max-width:100%}button{background:#7a212a;color:white;border:0;border-radius:4px}</style>
+<h1>SPEC E-Cell Admin · Staging</h1><p>Only the private staging workbook is accepted.</p>
+<label>Event <select id="event"><option value="staging-admin-test">Admin workflow test</option><option value="staging-website-test">Website test</option><option value="staging-utc-test">UTC scanner test</option><option value="staging-qr-test">Original QR test</option></select></label><label>Local operator token <input id="token" type="password" autocomplete="off"></label>
 <form id="admin"><h2>Staging Admin</h2><label>Event sheet <input type="url" name="sheetUrl" required></label><button>Save sheet</button></form>
 <form id="register"><h2>Test registration</h2><label>Email <select name="email"><option>24bk5a6201@stpetershyd.com</option><option>23bk1a6215@stpetershyd.com</option></select></label><label>Name <input name="fullName" required maxlength="100"></label><label>Synthetic proof <input type="file" name="proof" accept="image/png,image/jpeg" required></label><button>Register</button></form>
 <img id="pass" hidden width="220" alt="Staging entry pass">
 <form id="scan"><h2>Staging check-in</h2><label>Scan a QR image <input type="file" id="scanImage" accept="image/*" capture="environment"></label><label>Scanned QR text <input name="qrPayload" required></label><button>Check in</button></form>
-<output role="status"></output>
+<form id="print"><h2>Printable attendance</h2><button>Prepare print view</button> <a id="printLink" hidden target="_blank" rel="noopener">Open the print tab</a></form><output role="status"></output>
 <script src="/jsqr.js"></script>
 <script>
 document.querySelector('#scanImage').addEventListener('change', async e => {
@@ -26,7 +26,15 @@ document.querySelector('#scanImage').addEventListener('change', async e => {
   } catch { status.textContent = 'Could not read the QR. Try a clearer image.'; }
 });
 const status = document.querySelector('output');
-for (const [id, route] of [['admin','/configure'],['register','/register'],['scan','/attendance']]) {
+document.querySelector('#event').addEventListener('change', () => {
+  const link = document.querySelector('#printLink');
+  link.hidden = true;
+  link.removeAttribute('href');
+  document.querySelector('#pass').hidden = true;
+  document.querySelector('[name=qrPayload]').value = '';
+  status.textContent = '';
+});
+for (const [id, route] of [['admin','/configure'],['register','/register'],['scan','/attendance'],['print','/print']]) {
   const form = document.getElementById(id);
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -35,6 +43,7 @@ for (const [id, route] of [['admin','/configure'],['register','/register'],['sca
     status.textContent = 'Working…';
     try {
       const data = Object.fromEntries(new FormData(form));
+      data.eventId = document.querySelector('#event').value;
       if (id === 'register') {
         if (data.proof.size > 2000000) throw new Error('Choose a proof under 2 MB.');
         const mime = data.proof.type;
@@ -51,9 +60,14 @@ for (const [id, route] of [['admin','/configure'],['register','/register'],['sca
         pass.src = 'data:image/png;base64,' + result.qr;
         pass.hidden = false;
       }
-      status.textContent = result.configured ? 'Staging sheet saved for this event.' : result.status || (result.emailSent ? 'Registered. QR email sent.' : 'Registered. Email could not be sent.');
+      if (result.printUrl) {
+        const link = document.querySelector('#printLink');
+        link.href = result.printUrl;
+        link.hidden = false;
+      }
+      status.textContent = result.printUrl ? 'Print view ready.' : result.configured ? 'Staging sheet saved for this event.' : result.status || (result.emailSent ? 'Registered. QR email sent.' : 'Registered. Email could not be sent.');
     } catch (error) { status.textContent = error.message; }
     finally { button.disabled = false; }
   });
 }
-</script></html>
+</script></body></html>
