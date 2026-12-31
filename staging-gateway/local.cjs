@@ -1,4 +1,6 @@
 const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
 const { timingSafeEqual } = require('node:crypto');
 const QRCode = require('qrcode');
 
@@ -13,6 +15,7 @@ const event = {
   id: 'staging-qr-test', title: 'SPEC E-Cell staging test', status: 'Registration Open',
   isPaid: true, registrationSheetUrl: STAGING_SHEET_URL, maxParticipants: 2,
 };
+let configured = false;
 const operatorToken = Buffer.from('Bearer ' + STAGING_OPERATOR_TOKEN);
 async function invoke(action, fields) {
   const response = await fetch(STAGING_REGISTRATION_BRIDGE_URL, {
@@ -30,10 +33,14 @@ http.createServer(async (req, res) => {
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(result));
   };
+  if (req.method === 'GET' && req.url === '/') {
+    res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'});
+    return res.end(fs.readFileSync(path.join(__dirname, 'preview.html')));
+  }
   const auth = Buffer.from(req.headers.authorization || '');
   if (auth.length !== operatorToken.length || !timingSafeEqual(auth, operatorToken))
     return reply(401, { error: 'Operator authorization required.' });
-  if (req.method !== 'POST' || !['/register', '/attendance', '/retry-email'].includes(req.url))
+  if (req.method !== 'POST' || !['/register', '/attendance', '/retry-email', '/configure'].includes(req.url))
     return reply(404, { error: 'Unknown route.' });
   try {
     let length = 0;
@@ -44,6 +51,13 @@ http.createServer(async (req, res) => {
       chunks.push(chunk);
     }
     const data = JSON.parse(Buffer.concat(chunks));
+    if (req.url === '/configure') {
+      const sheet = String(data.sheetUrl || '').trim().split(/[?#]/, 1)[0];
+      if (sheet !== STAGING_SHEET_URL) return reply(400, {error: 'Use the dedicated staging workbook.'});
+      configured = true;
+      return reply(200, {configured: true});
+    }
+    if (!configured) return reply(409, {error: 'Save the staging event sheet first.'});
     if (req.url === '/attendance') {
       const pass = /^staging-qr-test:([0-9a-f-]{36})$/i.exec(String(data.qrPayload || ''))?.[1];
       if (!pass) return reply(400, { error: 'Invalid staging QR.' });

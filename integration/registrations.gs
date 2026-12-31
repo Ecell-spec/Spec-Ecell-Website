@@ -98,7 +98,7 @@ function sendRegistrationPass_(event, row, qrBlob, expectedPass, resend) {
       name: 'SPEC E-Cell',
       subject: 'Your entry pass | ' + title,
       body: 'Hi ' + name + ',\n\nYou are registered for ' + title +
-        '. Show the attached QR at check-in. You can save it for offline access.\n\n' +
+        '. Show the QR in this email at check-in.\n\n' +
         payment + '\n\nSee you there,\nSPEC E-Cell',
       htmlBody: `
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f5efea;font-family:Arial,sans-serif;color:#261c1d">
@@ -115,7 +115,7 @@ function sendRegistrationPass_(event, row, qrBlob, expectedPass, resend) {
                   <tr><td align="center" style="padding:18px">
                     <img src="cid:entryQR" width="200" height="200" alt="Your event check-in QR code" style="display:block;background:#fff;max-width:100%;height:auto">
                     <p style="margin:12px 0 0;font-weight:bold">Show this QR at check-in</p>
-                    <p style="margin:3px 0 0;font-size:13px;color:#54464a">Save the attached pass if you’ll be offline.</p>
+                    <p style="margin:3px 0 0;font-size:13px;color:#54464a">Save a screenshot if you’ll be offline.</p>
                   </td></tr>
                 </table>
                 <p style="margin:18px 0 0;padding:12px;background:#f8f0ea;border-radius:8px"><strong>Payment status:</strong> ${escape(payment)}</p>
@@ -125,7 +125,6 @@ function sendRegistrationPass_(event, row, qrBlob, expectedPass, resend) {
           </td></tr>
         </table>`,
       inlineImages: { entryQR: qr },
-      attachments: [qr.copyBlob()],
     });
     tab.getRange(row, 8).setValue(new Date());
   });

@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SPEC E-Cell Staging</title>
+<style>body{max-width:42rem;margin:auto;padding:1rem;font:1rem system-ui;background:#faf5f1;color:#261c1d}h1,h2{color:#7a212a;font-family:Georgia}form,output{display:block;background:white;margin:1rem 0;padding:1rem;border:1px solid #ddd;border-radius:8px}label{display:block;margin:.6rem 0}input,button,select{font:inherit;padding:.5rem;max-width:100%}button{background:#7a212a;color:white;border:0;border-radius:4px}</style>
+<h1>SPEC E-Cell Staging</h1><label>Local operator token <input id="token" type="password" autocomplete="off"></label>
+<form id="admin"><h2>Staging Admin</h2><label>Event sheet <input type="url" name="sheetUrl" required></label><button>Save sheet</button></form>
+<form id="register"><h2>Test registration</h2><label>Email <select name="email"><option>24bk5a6201@stpetershyd.com</option><option>23bk1a6215@stpetershyd.com</option></select></label><label>Name <input name="fullName" required maxlength="100"></label><label>Synthetic proof <input type="file" name="proof" accept="image/png,image/jpeg" required></label><button>Register</button></form>
+<form id="scan"><h2>Staging check-in</h2><label>Scanned QR text <input name="qrPayload" required></label><button>Check in</button></form>
+<output role="status"></output>
+<script>
+const status = document.querySelector('output');
+for (const [id, route] of [['admin','/configure'],['register','/register'],['scan','/attendance']]) {
+  const form = document.getElementById(id);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    status.textContent = 'Working…';
+    try {
+      const data = Object.fromEntries(new FormData(form));
+      if (id === 'register') {
+        if (data.proof.size > 2000000) throw new Error('Choose a proof under 2 MB.');
+        const mime = data.proof.type;
+        const bytes = new Uint8Array(await data.proof.arrayBuffer());
+        const chunks = [];
+        for (let i = 0; i < bytes.length; i += 8192) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
+        data.proof = {mime, base64:btoa(chunks.join(''))};
+      }
+      const response = await fetch(route, {method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer ' + document.querySelector('#token').value},body:JSON.stringify(data)});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      if (result.qrPayload) document.querySelector('[name=qrPayload]').value = result.qrPayload;
+      status.textContent = result.configured ? 'Staging sheet saved for this session.' : result.status || (result.emailSent ? 'Registered. QR email sent.' : 'Registered. Email could not be sent.');
+    } catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+  });
+}
+</script></html>
