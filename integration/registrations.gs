@@ -80,12 +80,12 @@ function saveEventRegistration_(event, input, proofBlob) {
   });
 }
 
-function sendRegistrationPass_(event, row, qrBlob, expectedPass) {
+function sendRegistrationPass_(event, row, qrBlob, expectedPass, resend) {
   withRegistrationLock_(() => {
     const tab = eventSheet_(event);
     const [pass, email, name, , status, , , sent] = tab.getRange(row, 1, 1, 8).getValues()[0];
     if (pass !== expectedPass || !email) throw new Error('Registration row changed.');
-    if (sent) return;
+    if (sent && !resend) return;
     const escape = value => String(value ?? '').replace(/[&<>"']/g, ch =>
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
     const payment = status === 'Payment unverified'

@@ -21,11 +21,20 @@ function doPost(e) {
       const proof = event.isPaid ? registrationProof_(body.proof) : null;
       return reply({ ok: true, ...saveEventRegistration_(event, body.registration, proof) });
     }
+    if (body.action === 'lookupSamplePass') {
+      if (!STAGING_EMAILS.includes(body.email)) return reply({ ok: false, code: 'invalid_participant' });
+      const tab = eventSheet_(event);
+      const count = tab.getLastRow() - 1;
+      const found = count > 0 && tab.getRange(2, 2, count, 1).createTextFinder(body.email).matchEntireCell(true).findNext();
+      if (!found) return reply({ ok: false, code: 'missing_registration' });
+      const row = found.getRow();
+      return reply({ ok: true, row, pass: tab.getRange(row, 1).getValue() });
+    }
     if (body.action === 'sendPass') {
       if (!Number.isSafeInteger(body.row) || body.row < 2 || !/^[0-9a-f-]{36}$/i.test(body.pass || ''))
         return reply({ ok: false, code: 'invalid_pass' });
       const qr = registrationProof_({ mime: 'image/png', base64: body.qr });
-      sendRegistrationPass_(event, body.row, qr, body.pass);
+      sendRegistrationPass_(event, body.row, qr, body.pass, body.resend === true);
       return reply({ ok: true });
     }
     return reply({ ok: false, code: 'invalid_action' });
