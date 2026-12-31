@@ -9,6 +9,20 @@ function doPost(e) {
     if (!secret || body.secret !== secret) return reply({ ok: false, code: 'unauthorized' });
     const event = stagingEvent_(body.event);
     if (!event || !/^[\w-]{1,90}$/.test(event.id || '')) return reply({ ok: false, code: 'invalid_event' });
+    if (body.action === 'verifyWebsiteTest' && event.id === 'staging-website-test') {
+      const tab = eventSheet_(event);
+      const count = tab.getLastRow() - 1;
+      const rows = count > 0 ? tab.getRange(2, 1, count, 8).getValues() : [];
+      return reply({ok: true, rows: rows.map(([pass, email, , , payment, proof, scan, sent]) => {
+        const id = String(proof).match(/(?:\/d\/|[?&]id=)([\w-]+)/)?.[1];
+        const file = Drive.Files.get(id, {fields: 'parents,shared'});
+        const permissions = Drive.Permissions.list(id, {fields: 'permissions(role),nextPageToken'});
+        return {email, payment, checkedIn: !!scan, sent: !!sent,
+          privateProof: file.shared === false && file.parents.includes(STAGING_PROOF_FOLDER) &&
+            !permissions.nextPageToken && permissions.permissions.length === 1 &&
+            permissions.permissions[0].role === 'owner'};
+      })});
+    }
     if (body.action === 'attendance') {
       if (typeof body.pass !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.pass))
         return reply({ ok: false, code: 'invalid_pass' });

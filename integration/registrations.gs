@@ -142,7 +142,8 @@ function markEventAttendance_(event, pass) {
     const cell = tab.getRange(match.getRow(), 7);
     const previous = cell.getValue();
     if (previous) return { status: 'already checked in', checkedInAt: previous };
-    const now = new Date(Math.floor(Date.now() / 1000) * 1000);
+    // Store UTC as text so Sheets cannot reinterpret the time in its own timezone.
+    const now = new Date().toISOString();
     cell.setValue(now);
     return { status: 'checked in', checkedInAt: now };
   });
