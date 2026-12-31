@@ -1,0 +1,77 @@
+const http = require('node:http');
+const { timingSafeEqual } = require('node:crypto');
+const QRCode = require('qrcode');
+
+const { STAGING_SHEET_URL, STAGING_REGISTRATION_BRIDGE_URL, STAGING_REGISTRATION_BRIDGE_SECRET, STAGING_OPERATOR_TOKEN } = process.env;
+const allowed = new Set(['24bk5a6201@stpetershyd.com', '23bk1a6215@stpetershyd.com']);
+const sheet = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\/edit$/.test(STAGING_SHEET_URL || '');
+const bridgeUrl = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(STAGING_REGISTRATION_BRIDGE_URL || '');
+if (!sheet || !bridgeUrl || !STAGING_REGISTRATION_BRIDGE_SECRET || !STAGING_OPERATOR_TOKEN) {
+  throw new Error('Configure the dedicated staging sheet, Apps Script URL and both server-side tokens.');
+}
+const event = {
+  id: 'staging-qr-test', title: 'SPEC E-Cell staging test', status: 'Registration Open',
+  isPaid: true, registrationSheetUrl: STAGING_SHEET_URL, maxParticipants: 2,
+};
+const operatorToken = Buffer.from('Bearer ' + STAGING_OPERATOR_TOKEN);
+async function invoke(action, fields) {
+  const response = await fetch(STAGING_REGISTRATION_BRIDGE_URL, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...fields, action, event, secret: STAGING_REGISTRATION_BRIDGE_SECRET }),
+    signal: AbortSignal.timeout(20000),
+  });
+  const result = await response.json();
+  if (!response.ok || !result.ok) throw new Error('Staging Google bridge rejected the operation.');
+  return result;
+}
+
+http.createServer(async (req, res) => {
+  const reply = (status, result) => {
+    res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(result));
+  };
+  const auth = Buffer.from(req.headers.authorization || '');
+  if (auth.length !== operatorToken.length || !timingSafeEqual(auth, operatorToken))
+    return reply(401, { error: 'Operator authorization required.' });
+  if (req.method !== 'POST' || !['/register', '/attendance', '/retry-email'].includes(req.url))
+    return reply(404, { error: 'Unknown route.' });
+  try {
+    let length = 0;
+    const chunks = [];
+    for await (const chunk of req) {
+      length += chunk.length;
+      if (length > 2900000) return reply(413, { error: 'Proof is too large.' });
+      chunks.push(chunk);
+    }
+    const data = JSON.parse(Buffer.concat(chunks));
+    if (req.url === '/attendance') {
+      const pass = /^staging-qr-test:([0-9a-f-]{36})$/i.exec(String(data.qrPayload || ''))?.[1];
+      if (!pass) return reply(400, { error: 'Invalid staging QR.' });
+      return reply(200, await invoke('attendance', { pass }));
+    }
+    let pass;
+    let row;
+    if (req.url === '/retry-email') {
+      ({ pass, row } = data);
+      if (!/^[0-9a-f-]{36}$/i.test(pass || '') || !Number.isSafeInteger(row) || row < 2)
+        return reply(400, { error: 'Invalid saved staging pass.' });
+    } else {
+      if (!allowed.has(data.email) || typeof data.fullName !== 'string' ||
+          !data.fullName.trim() || data.fullName.length > 100 || !data.proof)
+        return reply(400, { error: 'Use an approved participant, a test name and a synthetic proof.' });
+      ({ pass, row } = await invoke('register', {
+        registration: { email: data.email, fullName: data.fullName }, proof: data.proof,
+      }));
+    }
+    const qrPayload = event.id + ':' + pass;
+    try {
+      const qr = (await QRCode.toBuffer(qrPayload)).toString('base64');
+      await invoke('sendPass', { pass, row, qr });
+      return reply(200, { pass, row, qrPayload, emailSent: true });
+    } catch {
+      return reply(200, { pass, row, qrPayload, emailSent: false });
+    }
+  } catch {
+    return reply(502, { error: 'The staging request could not complete.' });
+  }
+}).listen(8793, '127.0.0.1', () => console.log('Staging gateway listening on loopback port 8793.'));
