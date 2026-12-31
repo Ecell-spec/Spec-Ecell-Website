@@ -4,14 +4,14 @@ const path = require('node:path');
 const { timingSafeEqual } = require('node:crypto');
 const QRCode = require('qrcode');
 
-const { STAGING_SHEET_URL, STAGING_REGISTRATION_BRIDGE_URL, STAGING_REGISTRATION_BRIDGE_SECRET, STAGING_OPERATOR_TOKEN } = process.env;
+const { STAGING_SHEET_URL, STAGING_SECOND_SHEET_URL, STAGING_REGISTRATION_BRIDGE_URL, STAGING_REGISTRATION_BRIDGE_SECRET, STAGING_OPERATOR_TOKEN } = process.env;
 const allowed = new Set(['24bk5a6201@stpetershyd.com', '23bk1a6215@stpetershyd.com']);
 const sheet = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\/edit$/.test(STAGING_SHEET_URL || '');
 const bridgeUrl = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(STAGING_REGISTRATION_BRIDGE_URL || '');
 if (!sheet || !bridgeUrl || !STAGING_REGISTRATION_BRIDGE_SECRET || !STAGING_OPERATOR_TOKEN) {
   throw new Error('Configure the dedicated staging sheet, Apps Script URL and both server-side tokens.');
 }
-const events = ['staging-qr-test', 'staging-website-test', 'staging-utc-test', 'staging-admin-test'];
+const events = ['staging-qr-test', 'staging-website-test', 'staging-utc-test', 'staging-admin-test', 'staging-route-a', 'staging-route-b'];
 const defaultEventId = process.env.STAGING_EVENT_ID || 'staging-admin-test';
 if (!events.includes(defaultEventId)) throw new Error('Unknown test event.');
 const configPath = process.env.STAGING_CONFIG_PATH;
@@ -63,10 +63,13 @@ const server = http.createServer(async (req, res) => {
     const eventId = data.eventId || defaultEventId;
     if (!events.includes(eventId)) return reply(400, {error: 'Unknown staging event.'});
     const config = readConfig();
-    const event = {id:eventId, registrationSheetUrl:config[eventId] === STAGING_SHEET_URL ? STAGING_SHEET_URL : null};
+    const target = eventId === 'staging-route-b' ? STAGING_SECOND_SHEET_URL : STAGING_SHEET_URL;
+    if (!/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\/edit$/.test(target || ''))
+      return reply(409, {error: 'Configure the approved workbook for this staging event.'});
+    const event = {id:eventId, registrationSheetUrl:config[eventId] === target ? target : null};
     if (req.url === '/configure') {
       const sheet = String(data.sheetUrl || '').trim().split(/[?#]/, 1)[0];
-      if (sheet !== STAGING_SHEET_URL) return reply(400, {error: 'Use the dedicated staging workbook.'});
+      if (sheet !== target) return reply(400, {error: 'Use the approved workbook for this staging event.'});
       config[eventId] = sheet;
       fs.writeFileSync(configPath, JSON.stringify(config), {mode: 0o600});
       return reply(200, {configured: true});

@@ -15,21 +15,28 @@ const url = 'https://script.google.com/macros/s/AKfycby_lkY3sOd5NmnM0CwqpTu1Enm2
 const secret = live ? process.env.STAGING_REGISTRATION_BRIDGE_SECRET : 'test-only';
 const utc = fresh && process.argv.includes('--utc');
 const admin = fresh && process.argv.includes('--admin');
-const eventId = existing ? 'staging-qr-test' : utc ? 'staging-utc-test' : admin ? 'staging-admin-test' : 'staging-website-test';
+const route = process.env.STAGING_TEST_ROUTE;
+const secondSheet = 'https://docs.google.com/spreadsheets/d/1P_bjWJ177uOkSuY9pLog8xriZT0h3kHCc9E4A-xkhvw/edit';
+const eventId = route ? 'staging-route-' + route : existing ? 'staging-qr-test' : utc ? 'staging-utc-test' : admin ? 'staging-admin-test' : 'staging-website-test';
 const token = randomUUID();
-Object.assign(process.env, {STAGING_SHEET_URL:sheet, STAGING_REGISTRATION_BRIDGE_URL:url,
+Object.assign(process.env, {STAGING_SHEET_URL:sheet, STAGING_SECOND_SHEET_URL:secondSheet, STAGING_REGISTRATION_BRIDGE_URL:url,
   STAGING_REGISTRATION_BRIDGE_SECRET:secret, STAGING_EVENT_ID:eventId, STAGING_OPERATOR_TOKEN:token,
   STAGING_CONFIG_PATH:file});
 const server = require('./local.cjs');
 const qr = require('qrcode');
 const emails = utc ? ['24bk5a6201@stpetershyd.com'] : ['24bk5a6201@stpetershyd.com','23bk1a6215@stpetershyd.com'];
-const event = {id:eventId,registrationSheetUrl:sheet};
+const destination = route === 'b' ? secondSheet : sheet;
+const event = {id:eventId,registrationSheetUrl:destination};
 if (live && !secret) throw new Error('Missing staging credentials.');
 if (!live) {
   local.context.STAGING_PROOF_FOLDER = '1LltHY69Sfg4OKFRFY8MGBB6kgj31fT40';
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../integration/staging-resources.gs'),'utf8'),local.context);
   local.context.PropertiesService.getScriptProperties = () => ({getProperty: key =>
     key === 'PROOF_FOLDER_ID' ? local.context.STAGING_PROOF_FOLDER : secret});
+  local.context.formatStagingAttendance_ = event => {
+    assert.equal(event.registrationSheetUrl,destination);
+    return {gid: 12345};
+  };
   global.fetch = async (_url, options) => Response.json(local.context.doPost({postData:{contents:options.body}}));
 }
 async function existingPass(email) {
@@ -54,16 +61,22 @@ async function run() {
     await page.goto(address + '/admin.html');
     await page.selectOption('#event', eventId);
     await page.fill('#token',token);
-    await page.fill('[name=sheetUrl]',sheet);
+    if (route) {
+      await page.fill('[name=sheetUrl]', route === 'a' ? secondSheet : sheet);
+      await page.click('#admin button');
+      await page.getByText('Use the approved workbook for this staging event.').waitFor();
+      console.log('Wrong workbook rejected.');
+    }
+    await page.fill('[name=sheetUrl]',destination);
     await page.click('#admin button');
     await page.getByText('Staging sheet saved for this event.').waitFor();
-    assert.equal(JSON.parse(fs.readFileSync(file))[eventId],sheet);
+    assert.equal(JSON.parse(fs.readFileSync(file))[eventId],destination);
     console.log('Admin saved staging sheet.');
-    if (admin) {
+    if (admin || route) {
       await page.click('#print button');
       await page.getByText('Print view ready.').waitFor();
       const href = await page.locator('#printLink').getAttribute('href');
-      assert.ok(href.startsWith(sheet + '?gid='));
+      assert.ok(href.startsWith(destination + '?gid='));
       console.log('Print tab:',href);
     }
     const saved = new Set();
@@ -107,6 +120,16 @@ async function run() {
         await page.click('#scan button');
         return (await reply).json();
       };
+      if (route) {
+        await page.selectOption('#event',route === 'a' ? 'staging-route-b' : 'staging-route-a');
+        await page.setInputFiles('#scanImage',{name:'entry.png',mimeType:'image/png',buffer:png});
+        await page.getByText('QR read. Select Check in.').waitFor();
+        const other = await scan();
+        assert.ok(other.error);
+        await page.selectOption('#event',eventId);
+        await page.setInputFiles('#scanImage',{name:'entry.png',mimeType:'image/png',buffer:png});
+        await page.getByText('QR read. Select Check in.').waitFor();
+      }
       const first = await scan();
       assert.equal(first.status,existing || saved.has(email) ? 'already checked in' : 'checked in');
       const second = await scan();
@@ -128,7 +151,7 @@ async function run() {
     }
     assert.ok(!externalRequests.some(url => /firebase|firestore|googleapis.*identitytoolkit/.test(url)));
     if (!live) {
-      const rows = local.books.get(sheet.split('/')[5]).get('Registrations '+eventId).rows;
+      const rows = local.books.get(destination.split('/')[5]).get('Registrations '+eventId).rows;
       assert.equal(rows.length,3);
       assert.ok(rows.slice(1).every(r=>r[5] && r[6] && r[7]));
       assert.deepEqual(rows.slice(1).map(r=>r[1]), emails);
