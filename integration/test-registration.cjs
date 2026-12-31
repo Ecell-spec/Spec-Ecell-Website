@@ -57,6 +57,8 @@ const context = vm.createContext({
   ContentService: {MimeType: {JSON: 'json'}, createTextOutput: value => ({
     setMimeType: () => JSON.parse(value),
   })},
+  stagingEvent_: event => event,
+  STAGING_EMAILS: ['participant@example.test'],
   console,
 });
 for (const file of ['registrations.gs','bridge.gs']) vm.runInContext(fs.readFileSync(__dirname + '/' + file, 'utf8'), context);

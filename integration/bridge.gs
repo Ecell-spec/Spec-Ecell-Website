@@ -7,7 +7,7 @@ function doPost(e) {
     const secret = settings.getProperty('REGISTRATION_BRIDGE_SECRET');
     const body = JSON.parse(e.postData.contents);
     if (!secret || body.secret !== secret) return reply({ ok: false, code: 'unauthorized' });
-    const event = body.event;
+    const event = stagingEvent_(body.event);
     if (!event || !/^[\w-]{1,90}$/.test(event.id || '')) return reply({ ok: false, code: 'invalid_event' });
     if (body.action === 'attendance') {
       if (typeof body.pass !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.pass))
@@ -17,6 +17,7 @@ function doPost(e) {
     if (body.action === 'register') {
       if (!['Registration Open', 'Live'].includes(event.status))
         return reply({ ok: false, code: 'registration_closed' });
+      if (!STAGING_EMAILS.includes(body.registration?.email)) return reply({ ok: false, code: 'invalid_participant' });
       const proof = event.isPaid ? registrationProof_(body.proof) : null;
       return reply({ ok: true, ...saveEventRegistration_(event, body.registration, proof) });
     }
