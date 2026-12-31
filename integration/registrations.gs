@@ -57,7 +57,12 @@ function saveEventRegistration_(event, input, proofBlob) {
     if (event.isPaid) {
       const folderId = PropertiesService.getScriptProperties().getProperty('PROOF_FOLDER_ID');
       if (!folderId) throw new Error('Payment proof storage is not configured.');
-      proofUrl = DriveApp.getFolderById(folderId).createFile(proofBlob.setName(pass)).getUrl();
+      const file = Drive.Files.create(
+        { name: pass, parents: [folderId] },
+        proofBlob,
+        { fields: 'id,webViewLink' }
+      );
+      proofUrl = file.webViewLink || 'https://drive.google.com/open?id=' + file.id;
     }
     const responses = input.customResponses || {};
     tab.appendRow([pass, sheetText_(email), sheetText_(input.fullName), new Date(),
