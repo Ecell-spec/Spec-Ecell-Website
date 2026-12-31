@@ -30,3 +30,7 @@ The public entry is a hash-routed HTML/CSS/JavaScript application. Admin and sca
 | audit_logs | Staff activity, ordered by timestamp |
 
 The scanner looks up a registration by confirmation code or document ID, re-reads its status, then marks attendance. Firebase Authentication handles staff sign-in. Firestore rules govern access. Use the deployed authorization setup when provisioning staff.
+
+### Preview without contacting production APIs
+
+Run python preview.py from a full checkout and use http://127.0.0.1:8091/. On Windows, py preview.py works too. This port is separate from the older server on 8080. The server blocks cross-origin API requests, external form submissions and service workers in preview documents. Live data and sign-in are unavailable in this mode. Use a separate test backend and organizer-owned test sheet for registration and scanner integration tests. Source edits deploy only through an explicit deployment.
