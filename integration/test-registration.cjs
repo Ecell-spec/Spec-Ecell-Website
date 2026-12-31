@@ -19,6 +19,7 @@ const makeTab = () => {
       return {
         getValues: values,
         getDisplayValues: values,
+        setNumberFormat() { return this; },
         getValue: () => values()[0][0],
         setValue: value => { rows[row - 1][col - 1] = value; },
         setValues: ([values]) => values.forEach((value, i) => { rows[row - 1][col - 1 + i] = value; }),

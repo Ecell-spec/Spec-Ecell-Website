@@ -12,7 +12,7 @@ if (!sheet || !bridgeUrl || !STAGING_REGISTRATION_BRIDGE_SECRET || !STAGING_OPER
   throw new Error('Configure the dedicated staging sheet, Apps Script URL and both server-side tokens.');
 }
 const eventId = process.env.STAGING_EVENT_ID || 'staging-website-test';
-if (!['staging-website-test','staging-qr-test'].includes(eventId)) throw new Error('Unknown test event.');
+if (!['staging-website-test','staging-qr-test','staging-utc-test'].includes(eventId)) throw new Error('Unknown test event.');
 const event = {
   id: eventId, title: eventId === 'staging-website-test' ? 'SPEC E-Cell website test' : 'SPEC E-Cell staging test', status: 'Registration Open',
   isPaid: true, registrationSheetUrl: null, maxParticipants: 2,

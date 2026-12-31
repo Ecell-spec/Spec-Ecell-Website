@@ -1,4 +1,4 @@
-const STAGING_EVENTS = ['staging-qr-test', 'staging-website-test'];
+const STAGING_EVENTS = ['staging-qr-test', 'staging-website-test', 'staging-utc-test'];
 const STAGING_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1X7giI7UxKuv0-0t6eooAAGQ5phs2Wu-B7gf9nWb1JNs/edit';
 const STAGING_PROOF_FOLDER = '1LltHY69Sfg4OKFRFY8MGBB6kgj31fT40';
 const STAGING_EMAILS = ['24bk5a6201@stpetershyd.com', '23bk1a6215@stpetershyd.com'];
@@ -8,7 +8,10 @@ function stagingEvent_(supplied) {
     throw new Error('Staging resources only.');
   return {
     id: supplied.id, registrationSheetUrl: STAGING_SHEET_URL,
-    title: supplied.id === 'staging-website-test' ? 'SPEC E-Cell website test' : 'SPEC E-Cell staging test', status: 'Registration Open', isPaid: true,
+    title: ({
+      'staging-website-test': 'SPEC E-Cell website test',
+      'staging-utc-test': 'SPEC E-Cell UTC scanner test',
+    })[supplied.id] || 'SPEC E-Cell staging test', status: 'Registration Open', isPaid: true,
     maxParticipants: 2,
   };
 }

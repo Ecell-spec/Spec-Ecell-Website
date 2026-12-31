@@ -13,14 +13,15 @@ const file = path.join(os.tmpdir(), randomUUID() + '.json');
 const sheet = 'https://docs.google.com/spreadsheets/d/1X7giI7UxKuv0-0t6eooAAGQ5phs2Wu-B7gf9nWb1JNs/edit';
 const url = 'https://script.google.com/macros/s/AKfycby_lkY3sOd5NmnM0CwqpTu1Enm2DIoAkAGQ4QTHSPdwRMk93UCnpXxXRIWthkT9zjMi/exec';
 const secret = live ? process.env.STAGING_REGISTRATION_BRIDGE_SECRET : 'test-only';
-const eventId = existing ? 'staging-qr-test' : 'staging-website-test';
+const utc = fresh && process.argv.includes('--utc');
+const eventId = existing ? 'staging-qr-test' : utc ? 'staging-utc-test' : 'staging-website-test';
 const token = randomUUID();
 Object.assign(process.env, {STAGING_SHEET_URL:sheet, STAGING_REGISTRATION_BRIDGE_URL:url,
   STAGING_REGISTRATION_BRIDGE_SECRET:secret, STAGING_EVENT_ID:eventId, STAGING_OPERATOR_TOKEN:token,
   STAGING_CONFIG_PATH:file});
 const server = require('./local.cjs');
 const qr = require('qrcode');
-const emails = ['24bk5a6201@stpetershyd.com','23bk1a6215@stpetershyd.com'];
+const emails = utc ? ['24bk5a6201@stpetershyd.com'] : ['24bk5a6201@stpetershyd.com','23bk1a6215@stpetershyd.com'];
 const event = {id:eventId,registrationSheetUrl:sheet};
 if (live && !secret) throw new Error('Missing staging credentials.');
 if (!live) {
@@ -61,6 +62,7 @@ async function run() {
         saved.add(row.email);
       }
     }
+    const scannedTimes = new Map();
     for (const email of emails) {
       let png;
       if (existing || saved.has(email)) png = await existingPass(email);
@@ -95,15 +97,17 @@ async function run() {
       const second = await scan();
       assert.equal(second.status,'already checked in');
       assert.equal(first.checkedInAt,second.checkedInAt);
-      console.log(email,first.status,'repeat timestamp matched');
+      scannedTimes.set(email, first.checkedInAt);
+      console.log(email,first.status,first.checkedInAt,'repeat timestamp matched');
     }
     if (fresh) {
       const response = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({event,secret,action:'verifyWebsiteTest'}),signal:AbortSignal.timeout(30000)});
       const result = await response.json();
-      assert.ok(result.ok && result.rows.length === 2);
+      assert.ok(result.ok && result.rows.length === emails.length);
       for (const row of result.rows) {
         assert.ok(emails.includes(row.email) && row.privateProof && row.sent && row.checkedIn);
+        if (utc) assert.equal(row.checkedInAt, scannedTimes.get(row.email));
         console.log(row);
       }
     }
